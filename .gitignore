@@ -1,0 +1,18 @@
+# .NET
+bin/
+obj/
+.vs/
+.idea/
+TestResults/
+coverage/
+*.user
+*.suo
+.env
+
+# Node / Tailwind
+node_modules/
+npm-debug.log*
+
+# IDE and OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,95 @@
+@page "/system-status"
+@using Crab.Contracts
+@using Crab.Web.ApiClients
+@inject CrabApiClient ApiClient
+@inject ILogger<SystemStatus> Logger
+
+<PageTitle>CRAB · System Status</PageTitle>
+
+<section class="max-w-3xl">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-sm font-semibold uppercase tracking-widest text-cyan-700">Foundation check</p>
+            <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950">System Status</h1>
+            <p class="mt-3 text-slate-600">A small end-to-end check between the browser, Crab.Web, and Crab.Api.</p>
+        </div>
+        <button type="button" @onclick="RefreshAsync" disabled="@isLoading" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60">
+            @(isLoading ? "Refreshing…" : "Refresh")
+        </button>
+    </div>
+
+    @if (isLoading && systemInfo is null)
+    {
+        <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" role="status">
+            <p class="text-slate-600">Connecting to the API…</p>
+        </div>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-6 shadow-sm" role="alert">
+            <p class="font-semibold text-rose-900">API unavailable</p>
+            <p class="mt-2 text-sm text-rose-800">@errorMessage</p>
+            <p class="mt-3 text-sm text-rose-800">Confirm Crab.Api is running, then select Refresh.</p>
+        </div>
+    }
+    else if (systemInfo is not null)
+    {
+        <div class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm">
+            <div class="flex items-center gap-3" role="status">
+                <span class="flex h-3 w-3 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                <p class="font-semibold text-emerald-900">API connected</p>
+            </div>
+
+            <dl class="mt-6 grid gap-5 sm:grid-cols-2">
+                <div>
+                    <dt class="text-sm text-emerald-800">Application</dt>
+                    <dd class="mt-1 font-medium text-slate-950">@systemInfo.ApplicationName</dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-emerald-800">Environment</dt>
+                    <dd class="mt-1 font-medium text-slate-950">@systemInfo.Environment</dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-emerald-800">API version</dt>
+                    <dd class="mt-1 font-medium text-slate-950">@systemInfo.Version</dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-emerald-800">Server time (UTC)</dt>
+                    <dd class="mt-1 font-medium text-slate-950">@systemInfo.ServerTimeUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</dd>
+                </div>
+            </dl>
+        </div>
+    }
+</section>
+
+@code {
+    private SystemInfoResponse? systemInfo;
+    private string? errorMessage;
+    private bool isLoading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            systemInfo = await ApiClient.GetSystemInfoAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Unable to load system information from the API.");
+            systemInfo = null;
+            errorMessage = "The system status could not be loaded right now.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

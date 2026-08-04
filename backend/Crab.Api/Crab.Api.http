@@ -1,0 +1,10 @@
+@baseUrl = https://localhost:7101
+
+### Health check
+GET {{baseUrl}}/health
+
+### System information
+GET {{baseUrl}}/api/system/info
+
+### OpenAPI document
+GET {{baseUrl}}/openapi/v1.json

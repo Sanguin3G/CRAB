@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <Target Name="BuildTailwindCss" BeforeTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
-    <Error Condition="!Exists('$(MSBuildProjectDirectory)\node_modules\.bin\tailwindcss.cmd')" Text="Tailwind dependencies are missing. Run 'npm ci --prefix frontend/Crab.Web' before building." />
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/node_modules/@tailwindcss/cli/package.json')" Text="Tailwind dependencies are missing. Run 'npm ci --prefix frontend/Crab.Web' before building." />
     <Exec Command="npm run css:build" WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
 

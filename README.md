@@ -4,7 +4,7 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Phase 0 is complete. The repository currently includes:
+Day 2 — CRM workspace shell and CRM client configuration. The repository includes:
 
 - an ASP.NET Core controller-based API;
 - a Blazor Web App using global Interactive Server rendering;
@@ -13,9 +13,13 @@ Phase 0 is complete. The repository currently includes:
 - health checks and built-in OpenAPI;
 - API integration tests;
 - a browser -> `Crab.Web` -> `Crab.Api` system-status path;
+- a responsive `/workspace` shell with honest CRM and assistant empty states;
+- a fixed, clearly labeled demo Relationship Manager identity;
+- a global light/dark theme toggle with `crab-theme` persistence;
+- disabled CRM client configuration prepared in `Crab.Api`;
 - GitHub Actions CI.
 
-CRM, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
+CRM calls, customer data, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
 
 ## Repository structure
 
@@ -74,6 +78,7 @@ Expected URLs:
 - System information: `https://localhost:7101/api/system/info`
 - OpenAPI JSON: `https://localhost:7101/openapi/v1.json`
 - Web: `https://localhost:7201`
+- Workspace: `https://localhost:7201/workspace`
 - System Status: `https://localhost:7201/system-status`
 
 ## Tests and formatting
@@ -88,6 +93,8 @@ dotnet format CRAB.sln --verify-no-changes
 `.env.example` lists future configuration names only. No credentials are required for Phase 0. Do not commit `.env`, API keys, CRM tokens, LLM credentials, database passwords, customer information, or API exports.
 
 Future local secrets should use .NET Secret Manager, with deployment-specific secret storage later.
+
+The demo identity is configuration only; CRAB has no login or authentication system. CRM integration is disabled by default, and the `/workspace` search and assistant controls do not call external services yet.
 
 ## Git workflow
 
@@ -118,4 +125,4 @@ docs: update integration proposal
 4. Context management and persistence
 5. Evaluation, hardening, and demo preparation
 
-See [docs/architecture.md](docs/architecture.md), [docs/development-setup.md](docs/development-setup.md), [docs/scope.md](docs/scope.md), [docs/integration-proposal.md](docs/integration-proposal.md), and [docs/demo-script.md](docs/demo-script.md).
+See [docs/architecture.md](docs/architecture.md), [docs/development-setup.md](docs/development-setup.md), [docs/scope.md](docs/scope.md), [docs/crm-api-notes.md](docs/crm-api-notes.md), [docs/integration-proposal.md](docs/integration-proposal.md), and [docs/demo-script.md](docs/demo-script.md).

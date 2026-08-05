@@ -1,30 +1,41 @@
 @inherits LayoutComponentBase
+@inject IOptions<DemoUserOptions> DemoUserOptions
 
-<div class="min-h-screen bg-slate-50 text-slate-900">
-    <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <a href="/" class="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:ring-offset-2">
+<div class="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-6">
+            <a href="/" class="flex min-w-0 items-center gap-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
                 <span class="text-3xl" aria-hidden="true">🦀</span>
-                <span>
-                    <span class="block text-lg font-semibold tracking-wide text-slate-950">CRAB</span>
-                    <span class="block text-xs text-slate-500">Customer Relationship Assistant for Banking</span>
+                <span class="min-w-0">
+                    <span class="block text-lg font-semibold tracking-wide text-slate-950 dark:text-white">CRAB</span>
+                    <span class="block truncate text-xs text-slate-500 dark:text-slate-400">Customer Relationship Assistant for Banking</span>
                 </span>
             </a>
 
-            <nav aria-label="Main navigation" class="flex items-center gap-2 text-sm font-medium">
-                <NavLink href="/" Match="NavLinkMatch.All" class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-cyan-600">Home</NavLink>
-                <NavLink href="/system-status" class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-cyan-600">System Status</NavLink>
+            <nav aria-label="Main navigation" class="order-3 flex w-full items-center gap-1 overflow-x-auto text-sm font-medium sm:order-none sm:ml-auto sm:w-auto">
+                <NavLink href="/" Match="NavLinkMatch.All" class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-cyan-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white">Home</NavLink>
+                <NavLink href="/workspace" class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-cyan-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white">Workspace</NavLink>
+                <NavLink href="/system-status" class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-cyan-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white">System Status</NavLink>
             </nav>
+
+            <div class="ml-auto flex items-center gap-3 sm:ml-4">
+                <div class="hidden text-right sm:block">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-white">@DemoUserOptions.Value.DisplayName</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">@DemoUserOptions.Value.Role · Demo identity</p>
+                </div>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-sm font-bold text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-200" aria-label="Demo user initials">NA</span>
+                <ThemeToggle />
+            </div>
         </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-6 py-10">
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
         @Body
     </main>
 
-    <footer class="border-t border-slate-200 bg-white">
-        <div class="mx-auto max-w-6xl px-6 py-5 text-sm text-slate-500">
-            CRAB prototype · Phase 0 Foundation
+    <footer class="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div class="mx-auto max-w-7xl px-4 py-5 text-sm text-slate-500 dark:text-slate-400 sm:px-6">
+            CRAB prototype · Day 2 workspace foundation
         </div>
     </footer>
 </div>

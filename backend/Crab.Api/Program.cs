@@ -1,9 +1,30 @@
+using Crab.Api.Configuration;
+using Microsoft.Extensions.Options;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.AddOptions<CrmApiOptions>()
+    .Bind(builder.Configuration.GetSection(CrmApiOptions.SectionName))
+    .Validate(options => options.TimeoutSeconds is > 0 and <= 120, "CrmApi:TimeoutSeconds must be between 1 and 120 seconds.")
+    .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.BaseUrl), "CrmApi:BaseUrl is required when CRM integration is enabled.")
+    .Validate(options => CrmApiOptions.HasValidBaseUrl(options.BaseUrl), "CrmApi:BaseUrl must be an absolute HTTP or HTTPS URL when supplied.")
+    .ValidateOnStart();
+
+builder.Services.AddHttpClient("Crm", (serviceProvider, client) =>
+{
+    var options = serviceProvider.GetRequiredService<IOptions<CrmApiOptions>>().Value;
+
+    client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+
+    if (Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var baseUri))
+    {
+        client.BaseAddress = baseUri;
+    }
+});
 
 var app = builder.Build();
 

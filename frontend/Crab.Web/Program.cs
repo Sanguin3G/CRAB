@@ -16,6 +16,13 @@ if (crabApiOptions.BaseUrl is null || !crabApiOptions.BaseUrl.IsAbsoluteUri)
         $"'{CrabApiOptions.SectionName}:BaseUrl' must be a valid absolute URI.");
 }
 
+builder.Services.AddOptions<DemoUserOptions>()
+    .Bind(builder.Configuration.GetSection(DemoUserOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.UserId), "DemoUser:UserId is required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.DisplayName), "DemoUser:DisplayName is required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Role), "DemoUser:Role is required.")
+    .ValidateOnStart();
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 

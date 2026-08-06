@@ -1,0 +1,163 @@
+using System.Net;
+using System.Net.Http.Json;
+using Crab.Api.Configuration;
+using Crab.Api.Integrations.Crm;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Crab.Api.Tests;
+
+public sealed class MockCrmClientTests
+{
+    [Fact]
+    public async Task Search_encodes_vietnamese_query_and_maps_response()
+    {
+        var handler = new RecordingHandler(request =>
+        {
+            var query = QueryHelpers.ParseQuery(request.RequestUri!.Query);
+
+            Assert.Equal("Nguyễn", query["query"].ToString());
+            Assert.Equal("30", query["maturingWithinDays"].ToString());
+            Assert.Equal("25", query["limit"].ToString());
+
+            return JsonResponse(new[]
+            {
+                new
+                {
+                    customerId = "CUS-001",
+                    displayName = "Nguyễn Văn An",
+                    segmentCode = "Priority",
+                    maskedEmail = "a***@example.test",
+                    maskedPhone = "09******12",
+                    nearestMaturityDate = "2026-08-13"
+                }
+            });
+        });
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        var results = await crmClient.SearchCustomersAsync(" Nguyễn ", 30, 25);
+
+        var result = Assert.Single(results);
+        Assert.Equal("CUS-001", result.Id);
+        Assert.Equal("Nguyễn Văn An", result.FullName);
+        Assert.Equal(new DateOnly(2026, 8, 13), result.NearestMaturityDate);
+    }
+
+    [Fact]
+    public async Task Details_are_mapped_to_normalized_contracts()
+    {
+        var handler = new RecordingHandler(_ => JsonResponse(new
+        {
+            customerId = "CUS-001",
+            displayName = "Nguyễn Văn An",
+            segmentCode = "Priority",
+            maskedEmail = "a***@example.test",
+            maskedPhone = "09******12",
+            assignedRmId = "rm-demo-01",
+            productHoldings = new[]
+            {
+                new
+                {
+                    holdingId = "HOLD-001",
+                    productCode = "TD-001",
+                    productName = "Term deposit",
+                    productType = "TermDeposit",
+                    startDate = "2026-02-06",
+                    maturityDate = "2026-08-13",
+                    status = "Active"
+                }
+            }
+        }));
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        var customer = await crmClient.GetCustomerAsync("CUS-001");
+
+        Assert.NotNull(customer);
+        Assert.Equal("CUS-001", customer.Id);
+        Assert.Equal("rm-demo-01", customer.AssignedRmId);
+        Assert.Equal("HOLD-001", Assert.Single(customer.ProductHoldings).Id);
+    }
+
+    [Fact]
+    public async Task Not_found_details_return_null()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        var customer = await crmClient.GetCustomerAsync("UNKNOWN");
+
+        Assert.Null(customer);
+    }
+
+    [Fact]
+    public async Task Server_failure_becomes_unavailable_exception()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        await Assert.ThrowsAsync<CrmApiUnavailableException>(() =>
+            crmClient.SearchCustomersAsync(null, null, 25));
+    }
+
+    [Fact]
+    public async Task Timeout_becomes_timeout_exception()
+    {
+        var handler = new RecordingHandler(_ => throw new TaskCanceledException());
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        await Assert.ThrowsAsync<CrmApiTimeoutException>(() =>
+            crmClient.SearchCustomersAsync(null, null, 25));
+    }
+
+    [Fact]
+    public async Task Malformed_json_becomes_bad_response_exception()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{not-json", System.Text.Encoding.UTF8, "application/json")
+        });
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        await Assert.ThrowsAsync<CrmApiBadResponseException>(() =>
+            crmClient.SearchCustomersAsync(null, null, 25));
+    }
+
+    private static MockCrmClient CreateCrmClient(HttpClient httpClient) =>
+        new(
+            httpClient,
+            Options.Create(new CrmApiOptions
+            {
+                Enabled = true,
+                BaseUrl = "https://localhost:7301",
+                TimeoutSeconds = 10
+            }),
+            LoggerFactory.Create(_ => { }).CreateLogger<MockCrmClient>());
+
+    private static HttpClient CreateClient(RecordingHandler handler) =>
+        new(handler)
+        {
+            BaseAddress = new Uri("https://localhost:7301")
+        };
+
+    private static HttpResponseMessage JsonResponse<T>(T value) =>
+        new(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(value)
+        };
+
+    private sealed class RecordingHandler(
+        Func<HttpRequestMessage, HttpResponseMessage> responseFactory) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(responseFactory(request));
+    }
+}

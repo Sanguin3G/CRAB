@@ -43,3 +43,6 @@ jobs:
 
       - name: Test
         run: dotnet test CRAB.sln --configuration Release --no-build
+
+      - name: Verify formatting
+        run: dotnet format CRAB.sln --verify-no-changes

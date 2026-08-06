@@ -1,4 +1,6 @@
 using Crab.Api.Configuration;
+using Crab.Api.Integrations.Crm;
+using Crab.Api.Middleware;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<CrmExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.Services.AddOptions<CrmApiOptions>()
     .Bind(builder.Configuration.GetSection(CrmApiOptions.SectionName))
@@ -14,13 +17,15 @@ builder.Services.AddOptions<CrmApiOptions>()
     .Validate(options => CrmApiOptions.HasValidBaseUrl(options.BaseUrl), "CrmApi:BaseUrl must be an absolute HTTP or HTTPS URL when supplied.")
     .ValidateOnStart();
 
-builder.Services.AddHttpClient("Crm", (serviceProvider, client) =>
+builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, client) =>
 {
     var options = serviceProvider.GetRequiredService<IOptions<CrmApiOptions>>().Value;
 
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+    client.DefaultRequestHeaders.Accept.Add(
+        new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
 
-    if (Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var baseUri))
+    if (options.Enabled && Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var baseUri))
     {
         client.BaseAddress = baseUri;
     }

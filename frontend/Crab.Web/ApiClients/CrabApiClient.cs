@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
 using Crab.Contracts;
+using Crab.Contracts.Customers;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crab.Web.ApiClients;
 
@@ -8,11 +10,98 @@ public sealed class CrabApiClient(HttpClient httpClient)
     public async Task<SystemInfoResponse> GetSystemInfoAsync(
         CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.GetFromJsonAsync<SystemInfoResponse>(
+        return await GetRequiredAsync<SystemInfoResponse>(
             "/api/system/info",
             cancellationToken);
-
-        return response ?? throw new InvalidOperationException(
-            "The CRAB API returned an empty system information response.");
     }
+
+    public async Task<IReadOnlyList<CustomerSummary>> SearchCustomersAsync(
+        string? query,
+        bool maturingWithinThirtyDays,
+        int limit = 25,
+        CancellationToken cancellationToken = default)
+    {
+        var queryParameters = new List<KeyValuePair<string, string?>>
+        {
+            new("limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        };
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            queryParameters.Add(new("query", query.Trim()));
+        }
+
+        if (maturingWithinThirtyDays)
+        {
+            queryParameters.Add(new("maturingWithinDays", "30"));
+        }
+
+        var requestUri = QueryHelpers.AddQueryString("/api/customers", queryParameters);
+        return await GetRequiredAsync<IReadOnlyList<CustomerSummary>>(
+            requestUri,
+            cancellationToken);
+    }
+
+    public async Task<CustomerDetails?> GetCustomerAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}";
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<CustomerDetails>(response, cancellationToken);
+    }
+
+    private async Task<T> GetRequiredAsync<T>(
+        string requestUri,
+        CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<T>(response, cancellationToken);
+    }
+
+    private static async Task<T> ReadJsonAsync<T>(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
+                ?? throw new InvalidOperationException("The CRAB API returned an empty response.");
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            throw new CrabApiClientException(
+                (int)response.StatusCode,
+                "The CRAB API returned invalid data.",
+                exception);
+        }
+    }
+
+    private static Task EnsureSuccessAsync(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            return Task.CompletedTask;
+        }
+
+        throw new CrabApiClientException(
+            (int)response.StatusCode,
+            $"The CRAB API returned HTTP {(int)response.StatusCode}.");
+    }
+}
+
+public sealed class CrabApiClientException(
+    int statusCode,
+    string message,
+    Exception? innerException = null) : Exception(message, innerException)
+{
+    public int StatusCode { get; } = statusCode;
 }

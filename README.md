@@ -4,36 +4,40 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 2 — CRM workspace shell and CRM client configuration. The repository includes:
+Day 3 -- SQLite mock CRM and customer maturity review.
 
-- an ASP.NET Core controller-based API;
-- a Blazor Web App using global Interactive Server rendering;
-- a dependency-free shared `SystemInfoResponse` contract;
+The current implementation includes:
+
+- ASP.NET Core controller-based API;
+- Blazor Web App with global Interactive Server rendering;
+- shared customer contracts;
 - Tailwind CSS v4;
 - health checks and built-in OpenAPI;
-- API integration tests;
-- a browser -> `Crab.Web` -> `Crab.Api` system-status path;
-- a responsive `/workspace` shell with honest CRM and assistant empty states;
-- a fixed, clearly labeled demo Relationship Manager identity;
-- a global light/dark theme toggle with `crab-theme` persistence;
-- disabled CRM client configuration prepared in `Crab.Api`;
+- API and mock CRM integration tests;
+- global light/dark theme persistence;
+- synthetic SQLite-backed Crab.MockCrm;
+- HTTP path Crab.Web -> Crab.Api -> Crab.MockCrm;
+- customer search, selection, masked profile details, and product maturity states;
+- controlled CRM unavailable and timeout responses;
 - GitHub Actions CI.
 
-CRM calls, customer data, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
+Interactions, opportunities, chat, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
 
 ## Repository structure
 
 ```text
 backend/Crab.Api/           ASP.NET Core controller-based API
 backend/Crab.Contracts/     Dependency-free shared contracts
-backend/Crab.Api.Tests/     API integration tests
+backend/Crab.Api.Tests/     API integration and adapter tests
+backend/Crab.MockCrm/       Synthetic ASP.NET Core CRM with SQLite
+backend/Crab.MockCrm.Tests/ Mock CRM endpoint and SQLite tests
 frontend/Crab.Web/          Blazor Web App with global Interactive Server
 vectorstore/knowledge-base/ Reserved future non-sensitive knowledge sources
 data/                       Reserved synthetic/sample data location
 docs/                       Architecture, setup, scope, and future proposals
 ```
 
-See [TRAINING_PLAN.md](TRAINING_PLAN.md), [DAILY_SCHEDULE.md](DAILY_SCHEDULE.md), [references.md](references.md), and [docs/repo-structure.md](docs/repo-structure.md).
+See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.md.
 
 ## Prerequisites
 
@@ -42,7 +46,7 @@ See [TRAINING_PLAN.md](TRAINING_PLAN.md), [DAILY_SCHEDULE.md](DAILY_SCHEDULE.md)
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker availability is checked during Phase 0, but Docker is not required to build or run this phase. PostgreSQL and pgvector setup begins in Week 2.
+Docker is not required to build or run Day 3. PostgreSQL, pgvector, and container setup remain deferred.
 
 ## Initial setup
 
@@ -57,15 +61,27 @@ dotnet test CRAB.sln
 
 ## Development
 
-Use three terminals from the repository root:
+Use four terminals from the repository root.
+
+Terminal 1:
+
+```bash
+dotnet watch --project backend/Crab.MockCrm --launch-profile https
+```
+
+Terminal 2:
 
 ```bash
 dotnet watch --project backend/Crab.Api --launch-profile https
 ```
 
+Terminal 3:
+
 ```bash
 dotnet watch --project frontend/Crab.Web --launch-profile https
 ```
+
+Terminal 4:
 
 ```bash
 npm run css:watch --prefix frontend/Crab.Web
@@ -73,13 +89,24 @@ npm run css:watch --prefix frontend/Crab.Web
 
 Expected URLs:
 
-- API: `https://localhost:7101`
-- Health: `https://localhost:7101/health`
-- System information: `https://localhost:7101/api/system/info`
-- OpenAPI JSON: `https://localhost:7101/openapi/v1.json`
-- Web: `https://localhost:7201`
-- Workspace: `https://localhost:7201/workspace`
-- System Status: `https://localhost:7201/system-status`
+- Mock CRM: https://localhost:7301
+- Mock CRM health: https://localhost:7301/health
+- Mock CRM customers: https://localhost:7301/api/customers
+- API: https://localhost:7101
+- API health: https://localhost:7101/health
+- System information: https://localhost:7101/api/system/info
+- OpenAPI JSON: https://localhost:7101/openapi/v1.json
+- Web: https://localhost:7201
+- Workspace: https://localhost:7201/workspace
+- System Status: https://localhost:7201/system-status
+
+The request path is:
+
+```text
+Crab.Web -> HTTP -> Crab.Api -> HTTP -> Crab.MockCrm -> SQLite
+```
+
+Crab.Api and Crab.Web never access the SQLite database directly.
 
 ## Tests and formatting
 
@@ -88,13 +115,19 @@ dotnet test CRAB.sln
 dotnet format CRAB.sln --verify-no-changes
 ```
 
+The mock CRM creates backend/Crab.MockCrm/Data/crab-mock-crm.db during Development. All records are synthetic. To reset it:
+
+1. Stop Crab.MockCrm.
+2. Delete backend/Crab.MockCrm/Data/crab-mock-crm.db.
+3. Restart Crab.MockCrm.
+
+Development migrations and relative-date seed data will recreate the database.
+
 ## Configuration and secrets
 
-`.env.example` lists future configuration names only. No credentials are required for Phase 0. Do not commit `.env`, API keys, CRM tokens, LLM credentials, database passwords, customer information, or API exports.
+.env.example lists future configuration names only. Do not commit .env, API keys, CRM tokens, LLM credentials, database passwords, customer information, or API exports.
 
-Future local secrets should use .NET Secret Manager, with deployment-specific secret storage later.
-
-The demo identity is configuration only; CRAB has no login or authentication system. CRM integration is disabled by default, and the `/workspace` search and assistant controls do not call external services yet.
+Future local secrets should use .NET Secret Manager, with deployment-specific secret storage later. The current mock CRM has no authentication.
 
 ## Git workflow
 
@@ -106,23 +139,21 @@ main
 <- feature/<feature-name>
 ```
 
-Keep `main` stable. Make small feature branches, open Pull Requests into `develop`, and merge `develop` into `main` when the team has a working checkpoint. Do not claim branches exist until they are created.
-
 Use Conventional Commit messages such as:
 
 ```text
-chore: correct CRAB repository structure
-feat(crm): add customer connector
-test(crm): cover CRM timeout response
-docs: update integration proposal
+feat(mock-crm): add SQLite customer data service
+feat(customers): connect CRAB customer lookup flow
+test(customers): cover CRM search and maturity filtering
+docs: update CRM API notes
 ```
 
 ## Future phases
 
-1. CRM API connectivity and mock fallback
-2. Customer workspace and supported intents
+1. Real CRM API connectivity and provider replacement
+2. Interaction and opportunity workspace modules
 3. LLM-assisted grounded drafting
 4. Context management and persistence
 5. Evaluation, hardening, and demo preparation
 
-See [docs/architecture.md](docs/architecture.md), [docs/development-setup.md](docs/development-setup.md), [docs/scope.md](docs/scope.md), [docs/crm-api-notes.md](docs/crm-api-notes.md), [docs/integration-proposal.md](docs/integration-proposal.md), and [docs/demo-script.md](docs/demo-script.md).
+See docs/architecture.md, docs/development-setup.md, docs/scope.md, docs/crm-api-notes.md, docs/integration-proposal.md, and docs/demo-script.md.

@@ -25,6 +25,7 @@ builder.Services.AddOptions<DemoUserOptions>()
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddHttpClient<CrabApiClient>(client =>
 {

@@ -8,3 +8,19 @@ GET {{baseUrl}}/api/system/info
 
 ### OpenAPI document
 GET {{baseUrl}}/openapi/v1.json
+
+### Customer search
+GET {{baseUrl}}/api/customers?query=CUS-001
+Accept: application/json
+
+### Customers with products maturing within 30 days
+GET {{baseUrl}}/api/customers?maturingWithinDays=30
+Accept: application/json
+
+### Customer details
+GET {{baseUrl}}/api/customers/CUS-001
+Accept: application/json
+
+### Unknown customer
+GET {{baseUrl}}/api/customers/UNKNOWN
+Accept: application/json

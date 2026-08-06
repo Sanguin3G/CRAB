@@ -1,0 +1,61 @@
+using Crab.Api.Integrations.Crm;
+using Crab.Contracts.Customers;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Crab.Api.Controllers;
+
+[ApiController]
+[Route("api/customers")]
+public sealed class CustomersController(ICrmClient crmClient) : ControllerBase
+{
+    /// <summary>Searches customers through the configured CRM adapter.</summary>
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<CustomerSummary>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult<IReadOnlyList<CustomerSummary>>> Search(
+        [FromQuery] string? query,
+        [FromQuery] int? maturingWithinDays,
+        [FromQuery] int limit = 25,
+        CancellationToken cancellationToken = default)
+    {
+        if (maturingWithinDays is < 0 or > 365)
+        {
+            ModelState.AddModelError(
+                nameof(maturingWithinDays),
+                "maturingWithinDays must be between 0 and 365.");
+        }
+
+        if (limit is < 1 or > 100)
+        {
+            ModelState.AddModelError(nameof(limit), "limit must be between 1 and 100.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        var customers = await crmClient.SearchCustomersAsync(
+            query,
+            maturingWithinDays,
+            limit,
+            cancellationToken);
+
+        return Ok(customers);
+    }
+
+    /// <summary>Returns one customer through the configured CRM adapter.</summary>
+    [HttpGet("{customerId}")]
+    [ProducesResponseType<CustomerDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult<CustomerDetails>> GetById(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var customer = await crmClient.GetCustomerAsync(customerId, cancellationToken);
+
+        return customer is null ? NotFound() : Ok(customer);
+    }
+}

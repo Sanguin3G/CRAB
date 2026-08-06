@@ -1,0 +1,28 @@
+@baseUrl = https://localhost:7301
+
+### Health
+GET {{baseUrl}}/health
+
+### List synthetic customers
+GET {{baseUrl}}/api/customers
+Accept: application/json
+
+### Search by customer ID
+GET {{baseUrl}}/api/customers?query=CUS-001
+Accept: application/json
+
+### Search by Vietnamese name
+GET {{baseUrl}}/api/customers?query=Nguyễn
+Accept: application/json
+
+### Find products maturing within 30 days
+GET {{baseUrl}}/api/customers?maturingWithinDays=30
+Accept: application/json
+
+### Get customer details
+GET {{baseUrl}}/api/customers/CUS-001
+Accept: application/json
+
+### Unknown customer
+GET {{baseUrl}}/api/customers/UNKNOWN
+Accept: application/json

@@ -2,55 +2,70 @@
 
 ## Status
 
-Not yet verified. Day 2 only prepares configuration; no CRM request is made.
+Current provider: internal synthetic mock CRM. The real Bank A CRM API has not yet been supplied or verified.
 
 ## Base URL
 
-Unknown. Confirm with the supplied sandbox documentation or mentor before enabling the client.
+Local mock: https://localhost:7301.
+
+The real sandbox base URL remains unknown and must be confirmed with the supplied documentation or mentor before replacing the mock.
 
 ## Authentication
 
-Unknown. Do not assume an authentication scheme.
+None for local development. A real provider authentication scheme remains unknown.
 
 ## Required headers
 
-Unknown.
+The local mock accepts normal JSON requests. Authentication headers for the real provider are unknown.
 
 ## Customers endpoint
 
-Unknown. Do not implement until the real API contract is verified.
+The local mock exposes:
+
+- GET /api/customers
+- GET /api/customers/{customerId}
+
+These are not claims about the real provider schema.
 
 ## Opportunities endpoint
 
-Unknown. Do not implement until the real API contract is verified.
+Not implemented in the local mock for Day 3.
 
 ## Interactions endpoint
 
-Unknown. Do not implement until the real API contract is verified.
+Not implemented in the local mock for Day 3.
 
 ## Pagination
 
-Unknown.
+The local mock uses a limit query parameter from 1 to 100. Real provider pagination is unknown.
 
 ## Filtering
 
-Unknown.
+The local mock supports query, maturingWithinDays, and limit. Accent-insensitive search and real provider filtering remain unknown.
 
 ## Rate limiting
 
-Unknown.
+Unknown for the real provider. No rate limiting is implemented in the local mock.
 
 ## Error response format
 
-Unknown.
+The local mock and Crab.Api return ProblemDetails for validation and controlled integration failures. The real provider error format is unknown.
 
 ## Sample response locations
 
-None available in the repository yet.
+The local sample response contracts are in backend/Crab.MockCrm/Contracts. Real provider samples have not been supplied.
 
 ## Security restrictions
 
-Do not commit CRM API keys, tokens, exports, or real customer information. Local secrets should use .NET Secret Manager.
+All local records are synthetic. Do not commit CRM API keys, tokens, exports, or real customer information. Future local secrets should use .NET Secret Manager.
+
+## Replacement boundary
+
+Crab.Api.Integrations.Crm.ICrmClient is the replacement boundary. MockCrmClient currently calls the local mock over HTTP. A future real provider adapter can implement the same interface after its API contract is verified.
+
+## Storage
+
+The local mock owns a SQLite database containing synthetic records only. Crab.Api and Crab.Web do not access that database.
 
 ## Open questions
 
@@ -62,4 +77,4 @@ Do not commit CRM API keys, tokens, exports, or real customer information. Local
 
 ## Blockers
 
-CRM integration remains disabled until the API documentation or a verified sandbox response is available.
+The real Bank A CRM API remains blocked until its documentation, authentication, response schema, and approved display fields are supplied.

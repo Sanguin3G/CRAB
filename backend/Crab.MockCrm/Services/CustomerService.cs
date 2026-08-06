@@ -1,0 +1,109 @@
+using Crab.MockCrm.Contracts;
+using Crab.MockCrm.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace Crab.MockCrm.Services;
+
+public sealed class CustomerService(MockCrmDbContext dbContext, TimeProvider timeProvider) : ICustomerService
+{
+    public async Task<IReadOnlyList<CustomerListItemResponse>> SearchAsync(
+        string? query,
+        int? maturingWithinDays,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var normalizedQuery = query?.Trim();
+        var customers = dbContext.Customers.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(normalizedQuery))
+        {
+            customers = customers.Where(customer =>
+                customer.Id.Contains(normalizedQuery) ||
+                customer.FullName.Contains(normalizedQuery));
+        }
+
+        if (maturingWithinDays.HasValue)
+        {
+            var latestDate = today.AddDays(maturingWithinDays.Value);
+            customers = customers.Where(customer => customer.ProductHoldings.Any(holding =>
+                holding.Status == "Active" &&
+                holding.MaturityDate.HasValue &&
+                holding.MaturityDate.Value >= today &&
+                holding.MaturityDate.Value <= latestDate));
+        }
+
+        var projectedCustomers = customers
+            .Select(customer => new
+            {
+                customer.Id,
+                customer.FullName,
+                customer.Segment,
+                customer.MaskedEmail,
+                customer.MaskedPhone,
+                NearestMaturityDate = customer.ProductHoldings
+                    .Where(holding =>
+                        holding.Status == "Active" &&
+                        holding.MaturityDate.HasValue &&
+                        holding.MaturityDate.Value >= today)
+                    .OrderBy(holding => holding.MaturityDate)
+                    .Select(holding => holding.MaturityDate)
+                    .FirstOrDefault()
+            });
+
+        var rows = await projectedCustomers
+            .OrderBy(result => result.NearestMaturityDate ?? DateOnly.MaxValue)
+            .ThenBy(result => result.FullName)
+            .ThenBy(result => result.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(result => new CustomerListItemResponse(
+                result.Id,
+                result.FullName,
+                result.Segment,
+                result.MaskedEmail,
+                result.MaskedPhone,
+                result.NearestMaturityDate))
+            .ToArray();
+    }
+
+    public async Task<CustomerDetailsResponse?> GetByIdAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var customer = await dbContext.Customers
+            .AsNoTracking()
+            .Include(item => item.ProductHoldings)
+            .SingleOrDefaultAsync(item => item.Id == customerId, cancellationToken);
+
+        if (customer is null)
+        {
+            return null;
+        }
+
+        var holdings = customer.ProductHoldings
+            .OrderBy(holding => holding.Status == "Active" ? 0 : 1)
+            .ThenBy(holding => holding.MaturityDate ?? DateOnly.MaxValue)
+            .ThenBy(holding => holding.ProductName)
+            .Select(holding => new ProductHoldingResponse(
+                holding.Id,
+                holding.ProductCode,
+                holding.ProductName,
+                holding.ProductType,
+                holding.StartDate,
+                holding.MaturityDate,
+                holding.Status))
+            .ToArray();
+
+        return new CustomerDetailsResponse(
+            customer.Id,
+            customer.FullName,
+            customer.Segment,
+            customer.MaskedEmail,
+            customer.MaskedPhone,
+            customer.AssignedRmId,
+            holdings);
+    }
+}

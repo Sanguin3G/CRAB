@@ -1,0 +1,176 @@
+using System.Net;
+using System.Net.Http.Json;
+using Crab.Api.Integrations.Crm;
+using Crab.Contracts.Customers;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Crab.Api.Tests;
+
+public sealed class CustomerApiTests
+{
+    [Fact]
+    public async Task Search_returns_normalized_customer_contracts()
+    {
+        var stub = new StubCrmClient
+        {
+            SearchResults =
+            [
+                new CustomerSummary(
+                    "CUS-001",
+                    "Nguyễn Văn An",
+                    "Priority",
+                    "a***@example.test",
+                    "09******12",
+                    new DateOnly(2026, 8, 13))
+            ]
+        };
+
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/customers?query=CUS-001");
+        var customers = await response.Content.ReadFromJsonAsync<List<CustomerSummary>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("CUS-001", Assert.Single(customers!).Id);
+        Assert.Equal("CUS-001", stub.LastQuery);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(366)]
+    [InlineData(0, 0)]
+    [InlineData(101, 0)]
+    public async Task Invalid_customer_filters_return_bad_request(int value, int parameterSelector = 1)
+    {
+        var stub = new StubCrmClient();
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+        var path = parameterSelector == 0
+            ? $"/api/customers?limit={value}"
+            : $"/api/customers?maturingWithinDays={value}";
+
+        using var response = await client.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(stub.SearchCalled);
+    }
+
+    [Fact]
+    public async Task Known_customer_returns_details()
+    {
+        var stub = new StubCrmClient
+        {
+            Customer = new CustomerDetails(
+                "CUS-001",
+                "Nguyễn Văn An",
+                "Priority",
+                "a***@example.test",
+                "09******12",
+                "rm-demo-01",
+                [])
+        };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/customers/CUS-001");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("CUS-001", (await response.Content.ReadFromJsonAsync<CustomerDetails>())!.Id);
+    }
+
+    [Fact]
+    public async Task Unknown_customer_returns_not_found()
+    {
+        var stub = new StubCrmClient { Customer = null };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/customers/UNKNOWN");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Crm_unavailable_maps_to_bad_gateway()
+    {
+        var stub = new StubCrmClient
+        {
+            Failure = new CrmApiUnavailableException("test")
+        };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/customers");
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Crm_timeout_maps_to_gateway_timeout()
+    {
+        var stub = new StubCrmClient
+        {
+            Failure = new CrmApiTimeoutException("test")
+        };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/customers");
+
+        Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
+    }
+
+    private static WebApplicationFactory<Program> CreateFactory(StubCrmClient stub) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ICrmClient>();
+                services.AddSingleton<ICrmClient>(stub);
+            }));
+
+    private sealed class StubCrmClient : ICrmClient
+    {
+        public IReadOnlyList<CustomerSummary> SearchResults { get; init; } = [];
+
+        public CustomerDetails? Customer { get; init; } =
+            new(
+                "CUS-001",
+                "Nguyễn Văn An",
+                "Priority",
+                "a***@example.test",
+                "09******12",
+                "rm-demo-01",
+                []);
+
+        public Exception? Failure { get; init; }
+
+        public bool SearchCalled { get; private set; }
+
+        public string? LastQuery { get; private set; }
+
+        public Task<IReadOnlyList<CustomerSummary>> SearchCustomersAsync(
+            string? query,
+            int? maturingWithinDays,
+            int limit,
+            CancellationToken cancellationToken = default)
+        {
+            SearchCalled = true;
+            LastQuery = query;
+            return Failure is null
+                ? Task.FromResult(SearchResults)
+                : Task.FromException<IReadOnlyList<CustomerSummary>>(Failure);
+        }
+
+        public Task<CustomerDetails?> GetCustomerAsync(
+            string customerId,
+            CancellationToken cancellationToken = default) =>
+            Failure is null
+                ? Task.FromResult(Customer)
+                : Task.FromException<CustomerDetails?>(Failure);
+    }
+}

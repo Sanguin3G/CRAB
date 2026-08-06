@@ -1,0 +1,175 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Crab.Api.Configuration;
+using Crab.Api.Integrations.Crm.Contracts;
+using Crab.Contracts.Customers;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Options;
+
+namespace Crab.Api.Integrations.Crm;
+
+public sealed class MockCrmClient(
+    HttpClient httpClient,
+    IOptions<CrmApiOptions> options,
+    ILogger<MockCrmClient> logger) : ICrmClient
+{
+    private readonly CrmApiOptions options = options.Value;
+
+    public async Task<IReadOnlyList<CustomerSummary>> SearchCustomersAsync(
+        string? query,
+        int? maturingWithinDays,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        var queryParameters = new List<KeyValuePair<string, string?>>
+        {
+            new("limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        };
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            queryParameters.Add(new("query", query.Trim()));
+        }
+
+        if (maturingWithinDays.HasValue)
+        {
+            queryParameters.Add(new(
+                "maturingWithinDays",
+                maturingWithinDays.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        var requestUri = QueryHelpers.AddQueryString("/api/customers", queryParameters);
+        using var response = await SendAsync("search customers", requestUri, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw CreateResponseException(response, "search customers");
+        }
+
+        var payload = await ReadJsonAsync<IReadOnlyList<MockCustomerListItemResponse>>(
+            response,
+            "search customers",
+            cancellationToken);
+
+        return payload.Select(Map).ToArray();
+    }
+
+    public async Task<CustomerDetails?> GetCustomerAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}";
+        using var response = await SendAsync("get customer", requestUri, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw CreateResponseException(response, "get customer");
+        }
+
+        var payload = await ReadJsonAsync<MockCustomerDetailsResponse>(
+            response,
+            "get customer",
+            cancellationToken);
+
+        return Map(payload);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        string operation,
+        string requestUri,
+        CancellationToken cancellationToken)
+    {
+        if (!options.Enabled)
+        {
+            throw new CrmApiDisabledException();
+        }
+
+        try
+        {
+            return await httpClient.GetAsync(requestUri, cancellationToken);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new CrmApiTimeoutException($"The mock CRM request timed out during {operation}.");
+        }
+        catch (HttpRequestException exception)
+        {
+            logger.LogWarning(exception, "CRM request failed during {Operation}", operation);
+            throw new CrmApiUnavailableException(
+                $"The mock CRM was unavailable during {operation}.",
+                exception);
+        }
+    }
+
+    private async Task<T> ReadJsonAsync<T>(
+        HttpResponseMessage response,
+        string operation,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
+                ?? throw new CrmApiBadResponseException(
+                    (int)response.StatusCode,
+                    $"The mock CRM returned an empty response during {operation}.");
+        }
+        catch (JsonException exception)
+        {
+            logger.LogWarning(exception, "CRM response was invalid JSON during {Operation}", operation);
+            throw new CrmApiBadResponseException(
+                (int)response.StatusCode,
+                $"The mock CRM returned invalid data during {operation}.",
+                exception);
+        }
+    }
+
+    private CrmApiException CreateResponseException(HttpResponseMessage response, string operation)
+    {
+        logger.LogWarning(
+            "CRM request returned status code {StatusCode} during {Operation}",
+            (int)response.StatusCode,
+            operation);
+
+        if ((int)response.StatusCode >= 500)
+        {
+            return new CrmApiUnavailableException(
+                $"The mock CRM returned an unexpected error during {operation}.");
+        }
+
+        return new CrmApiBadResponseException(
+            (int)response.StatusCode,
+            $"The mock CRM rejected the {operation} request.");
+    }
+
+    private static CustomerSummary Map(MockCustomerListItemResponse response) =>
+        new(
+            response.CustomerId,
+            response.DisplayName,
+            response.SegmentCode,
+            response.MaskedEmail,
+            response.MaskedPhone,
+            response.NearestMaturityDate);
+
+    private static CustomerDetails Map(MockCustomerDetailsResponse response) =>
+        new(
+            response.CustomerId,
+            response.DisplayName,
+            response.SegmentCode,
+            response.MaskedEmail,
+            response.MaskedPhone,
+            response.AssignedRmId,
+            response.ProductHoldings.Select(holding => new ProductHoldingDetails(
+                holding.HoldingId,
+                holding.ProductCode,
+                holding.ProductName,
+                holding.ProductType,
+                holding.StartDate,
+                holding.MaturityDate,
+                holding.Status)).ToArray());
+}

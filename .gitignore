@@ -8,6 +8,9 @@ coverage/
 *.user
 *.suo
 .env
+*.db
+*.db-shm
+*.db-wal
 
 # Node / Tailwind
 node_modules/

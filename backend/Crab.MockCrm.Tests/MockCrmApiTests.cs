@@ -119,8 +119,11 @@ public sealed class MockCrmApiTests : IClassFixture<MockCrmWebApplicationFactory
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(customer);
         Assert.Equal("Nguyễn Văn An", customer.DisplayName);
+        Assert.Equal("Priority", customer.SegmentCode);
+        Assert.Equal("rm-demo-01", customer.AssignedRmId);
         Assert.NotEmpty(customer.ProductHoldings);
         Assert.Equal("Active", customer.ProductHoldings[0].Status);
+        Assert.Equal(new DateOnly(2026, 8, 13), customer.ProductHoldings[0].MaturityDate);
     }
 
     [Fact]

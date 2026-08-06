@@ -5,6 +5,7 @@ namespace Crab.MockCrm.Data;
 
 public sealed class MockCrmSeeder
 {
+    // All records in Crab.MockCrm are synthetic development data. They contain no real customer, account, contact, or banking information.
     public async Task SeedAsync(
         MockCrmDbContext dbContext,
         TimeProvider timeProvider,

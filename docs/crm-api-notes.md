@@ -4,6 +4,12 @@
 
 Current provider: internal synthetic mock CRM. The real Bank A CRM API has not yet been supplied or verified.
 
+Provider identifier: `LocalMock`.
+
+Provider status endpoint: `GET /api/crm/status`.
+
+The status response reports `Local CRM Simulation`, whether the provider is currently available, and whether it uses synthetic data.
+
 ## Base URL
 
 Local mock: https://localhost:7301.
@@ -59,6 +65,8 @@ The local sample response contracts are in backend/Crab.MockCrm/Contracts. Real 
 
 All local records are synthetic. Do not commit CRM API keys, tokens, exports, or real customer information. Future local secrets should use .NET Secret Manager.
 
+All records in Crab.MockCrm are synthetic development data. They contain no real customer, account, contact, or banking information.
+
 ## Replacement boundary
 
 Crab.Api.Integrations.Crm.ICrmClient is the replacement boundary. MockCrmClient currently calls the local mock over HTTP. A future real provider adapter can implement the same interface after its API contract is verified.
@@ -66,6 +74,10 @@ Crab.Api.Integrations.Crm.ICrmClient is the replacement boundary. MockCrmClient 
 ## Storage
 
 The local mock owns a SQLite database containing synthetic records only. Crab.Api and Crab.Web do not access that database.
+
+## Source metadata
+
+CRAB adds safe `SourceReference` metadata to customer-details responses. It contains the logical source system, logical endpoint, customer record ID, and UTC retrieval time. It does not contain internal hosts, ports, connection strings, database paths, or secrets.
 
 ## Open questions
 

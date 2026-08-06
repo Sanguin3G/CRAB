@@ -28,7 +28,9 @@ flowchart LR
 - Crab.MockCrm with EF Core SQLite, migrations, and synthetic seed data;
 - customer search and details endpoints in the mock CRM;
 - ICrmClient HTTP adapter and normalized customer contracts in Crab.Api;
+- LocalMock provider status and safe source metadata on customer details;
 - customer search, profile, holdings, and maturity display in /workspace;
+- visible synthetic-data provider indicator in the workspace;
 - controlled CRM unavailable and timeout responses;
 - API integration tests;
 - GitHub Actions CI.
@@ -42,6 +44,12 @@ Interactive Server was chosen because the mock project needs straightforward ser
 Tailwind is locally compiled and Bootstrap is not used. PostgreSQL is deferred until persistence is required. Interactive Auto and WebAssembly are not enabled.
 
 The current system-status page and customer workspace use HTTP clients on the Blazor server. CORS is deferred because there is no direct browser-origin API request. A restricted policy will be introduced only if a future browser-origin request requires it.
+
+## Local mock CRM decision
+
+The separate Crab.MockCrm service exists because the original hackathon brief assumes a Bank A CRM Sandbox API, while the OJT environment does not currently provide that sandbox. Keeping the mock behind an HTTP boundary gives the team deterministic synthetic relational data and a realistic replacement point. Crab.Api depends on `ICrmClient`; the current `MockCrmClient` can later be replaced by a verified `BankACrmClient` without making Crab.Web depend on provider-specific details.
+
+All current CRM records are synthetic development data. They contain no real customer, account, contact, or banking information. Customer details carry safe logical source metadata for future grounded responses.
 
 The data boundary is intentionally:
 

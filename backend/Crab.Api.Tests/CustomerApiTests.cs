@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using Crab.Api.Integrations.Crm;
+using Crab.Contracts.Crm;
 using Crab.Contracts.Customers;
+using Crab.Contracts.Sources;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,7 +73,8 @@ public sealed class CustomerApiTests
                 "a***@example.test",
                 "09******12",
                 "rm-demo-01",
-                [])
+                [],
+                [new SourceReference("Local Mock CRM", "/api/customers/CUS-001", "CUS-001", new DateTimeOffset(2026, 8, 6, 12, 0, 0, TimeSpan.Zero))])
         };
         using var factory = CreateFactory(stub);
         using var client = factory.CreateClient();
@@ -79,7 +82,12 @@ public sealed class CustomerApiTests
         using var response = await client.GetAsync("/api/customers/CUS-001");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("CUS-001", (await response.Content.ReadFromJsonAsync<CustomerDetails>())!.Id);
+        var customer = await response.Content.ReadFromJsonAsync<CustomerDetails>();
+        var source = Assert.Single(customer!.Sources);
+
+        Assert.Equal("CUS-001", customer.Id);
+        Assert.Equal("Local Mock CRM", source.System);
+        Assert.Equal("/api/customers/CUS-001", source.Endpoint);
     }
 
     [Fact]
@@ -125,6 +133,40 @@ public sealed class CustomerApiTests
         Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Crm_status_reports_local_synthetic_provider()
+    {
+        var stub = new StubCrmClient { Available = true };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/crm/status");
+        var status = await response.Content.ReadFromJsonAsync<CrmProviderStatus>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(status);
+        Assert.Equal("LocalMock", status.Provider);
+        Assert.Equal("Local CRM Simulation", status.DisplayName);
+        Assert.True(status.UsesSyntheticData);
+        Assert.True(status.Available);
+    }
+
+    [Fact]
+    public async Task Crm_status_reports_unavailable_without_failing()
+    {
+        var stub = new StubCrmClient { Available = false };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/crm/status");
+        var status = await response.Content.ReadFromJsonAsync<CrmProviderStatus>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(status);
+        Assert.False(status.Available);
+        Assert.True(status.UsesSyntheticData);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(StubCrmClient stub) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
@@ -145,13 +187,20 @@ public sealed class CustomerApiTests
                 "a***@example.test",
                 "09******12",
                 "rm-demo-01",
+                [],
                 []);
 
         public Exception? Failure { get; init; }
 
+        public bool Available { get; init; } = true;
+
         public bool SearchCalled { get; private set; }
 
         public string? LastQuery { get; private set; }
+
+        public Task<bool> CheckAvailabilityAsync(
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(Available);
 
         public Task<IReadOnlyList<CustomerSummary>> SearchCustomersAsync(
             string? query,

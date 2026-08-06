@@ -1,3 +1,5 @@
+using Crab.Contracts.Sources;
+
 namespace Crab.Contracts.Customers;
 
 /// <summary>Represents the customer profile and product holdings returned by CRAB.</summary>
@@ -8,4 +10,5 @@ public sealed record CustomerDetails(
     string MaskedEmail,
     string MaskedPhone,
     string AssignedRmId,
-    IReadOnlyList<ProductHoldingDetails> ProductHoldings);
+    IReadOnlyList<ProductHoldingDetails> ProductHoldings,
+    IReadOnlyList<SourceReference> Sources);

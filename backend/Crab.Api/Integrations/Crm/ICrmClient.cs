@@ -4,6 +4,9 @@ namespace Crab.Api.Integrations.Crm;
 
 public interface ICrmClient
 {
+    Task<bool> CheckAvailabilityAsync(
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<CustomerSummary>> SearchCustomersAsync(
         string? query,
         int? maturingWithinDays,

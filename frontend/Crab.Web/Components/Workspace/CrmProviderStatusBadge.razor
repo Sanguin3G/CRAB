@@ -1,0 +1,64 @@
+@using Crab.Contracts.Crm
+@implements IAsyncDisposable
+@inject Crab.Web.ApiClients.CrabApiClient CrabApiClient
+@inject ILogger<CrmProviderStatusBadge> Logger
+
+<div class="flex flex-col items-end gap-2">
+    @if (isLoading)
+    {
+        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-slate-400" aria-hidden="true"></span>
+            Checking CRM source...
+        </span>
+    }
+    else if (status is null)
+    {
+        <span class="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
+            <span class="h-2.5 w-2.5 rounded-full bg-rose-500" aria-hidden="true"></span>
+            CRM source unavailable
+        </span>
+    }
+    else
+    {
+        <span class="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold @(status.Available ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200")">
+            <span class="h-2.5 w-2.5 rounded-full @(status.Available ? "bg-emerald-500" : "bg-amber-500")" aria-hidden="true"></span>
+            @(status.Available ? $"CRM source: {status.DisplayName}" : "CRM source unavailable")
+        </span>
+        @if (status.UsesSyntheticData)
+        {
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Development data — synthetic</span>
+        }
+    }
+</div>
+
+@code {
+    private readonly CancellationTokenSource lifetimeCts = new();
+    private CrmProviderStatus? status;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            status = await CrabApiClient.GetCrmProviderStatusAsync(lifetimeCts.Token);
+        }
+        catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not load CRM provider status");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        lifetimeCts.Cancel();
+        lifetimeCts.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

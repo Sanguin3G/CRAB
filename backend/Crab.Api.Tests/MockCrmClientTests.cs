@@ -79,6 +79,38 @@ public sealed class MockCrmClientTests
         Assert.Equal("CUS-001", customer.Id);
         Assert.Equal("rm-demo-01", customer.AssignedRmId);
         Assert.Equal("HOLD-001", Assert.Single(customer.ProductHoldings).Id);
+
+        var source = Assert.Single(customer.Sources);
+        Assert.Equal("Local Mock CRM", source.System);
+        Assert.Equal("/api/customers/CUS-001", source.Endpoint);
+        Assert.Equal("CUS-001", source.RecordId);
+        Assert.Equal(
+            new DateTimeOffset(2026, 8, 6, 12, 0, 0, TimeSpan.Zero),
+            source.RetrievedAt);
+    }
+
+    [Fact]
+    public async Task Health_check_reports_provider_availability()
+    {
+        var handler = new RecordingHandler(request =>
+        {
+            Assert.Equal("/health", request.RequestUri!.AbsolutePath);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        Assert.True(await crmClient.CheckAvailabilityAsync());
+    }
+
+    [Fact]
+    public async Task Health_check_returns_false_when_provider_cannot_be_reached()
+    {
+        var handler = new RecordingHandler(_ => throw new HttpRequestException());
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        Assert.False(await crmClient.CheckAvailabilityAsync());
     }
 
     [Fact]
@@ -129,6 +161,18 @@ public sealed class MockCrmClientTests
             crmClient.SearchCustomersAsync(null, null, 25));
     }
 
+    [Fact]
+    public async Task Caller_cancellation_is_preserved()
+    {
+        using var client = CreateClient(new RecordingHandler(_ => throw new OperationCanceledException()));
+        var crmClient = CreateCrmClient(client);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            crmClient.SearchCustomersAsync(null, null, 25, cancellation.Token));
+    }
+
     private static MockCrmClient CreateCrmClient(HttpClient httpClient) =>
         new(
             httpClient,
@@ -138,6 +182,7 @@ public sealed class MockCrmClientTests
                 BaseUrl = "https://localhost:7301",
                 TimeoutSeconds = 10
             }),
+            new FixedTimeProvider(new DateTimeOffset(2026, 8, 6, 12, 0, 0, TimeSpan.Zero)),
             LoggerFactory.Create(_ => { }).CreateLogger<MockCrmClient>());
 
     private static HttpClient CreateClient(RecordingHandler handler) =>
@@ -159,5 +204,10 @@ public sealed class MockCrmClientTests
             HttpRequestMessage request,
             CancellationToken cancellationToken) =>
             Task.FromResult(responseFactory(request));
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 }

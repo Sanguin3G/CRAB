@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Crab.Contracts;
+using Crab.Contracts.Crm;
 using Crab.Contracts.Customers;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -12,6 +13,14 @@ public sealed class CrabApiClient(HttpClient httpClient)
     {
         return await GetRequiredAsync<SystemInfoResponse>(
             "/api/system/info",
+            cancellationToken);
+    }
+
+    public async Task<CrmProviderStatus> GetCrmProviderStatusAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await GetRequiredAsync<CrmProviderStatus>(
+            "/api/crm/status",
             cancellationToken);
     }
 

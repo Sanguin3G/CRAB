@@ -9,6 +9,10 @@ GET {{baseUrl}}/api/system/info
 ### OpenAPI document
 GET {{baseUrl}}/openapi/v1.json
 
+### CRM provider status
+GET {{baseUrl}}/api/crm/status
+Accept: application/json
+
 ### Customer search
 GET {{baseUrl}}/api/customers?query=CUS-001
 Accept: application/json

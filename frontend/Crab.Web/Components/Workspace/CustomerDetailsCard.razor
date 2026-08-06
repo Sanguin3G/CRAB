@@ -53,6 +53,20 @@
         </dl>
 
         <ProductHoldingsList ProductHoldings="Customer.ProductHoldings" />
+
+        @if (Customer.Sources.Count > 0)
+        {
+            <div class="mt-6 rounded-xl border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-900 dark:bg-cyan-950/40">
+                <h4 class="text-sm font-semibold text-cyan-950 dark:text-cyan-100">Data source</h4>
+                @foreach (var source in Customer.Sources)
+                {
+                    <div @key="source" class="mt-2 text-sm text-cyan-900 dark:text-cyan-200">
+                        <p>@source.System · @source.Endpoint</p>
+                        <p class="mt-1 text-xs text-cyan-800 dark:text-cyan-300">Record @source.RecordId · Retrieved @source.RetrievedAt.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'")</p>
+                    </div>
+                }
+            </div>
+        }
     }
 </section>
 

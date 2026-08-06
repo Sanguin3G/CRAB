@@ -4,6 +4,7 @@ using System.Text.Json;
 using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm.Contracts;
 using Crab.Contracts.Customers;
+using Crab.Contracts.Sources;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 
@@ -12,9 +13,43 @@ namespace Crab.Api.Integrations.Crm;
 public sealed class MockCrmClient(
     HttpClient httpClient,
     IOptions<CrmApiOptions> options,
+    TimeProvider timeProvider,
     ILogger<MockCrmClient> logger) : ICrmClient
 {
     private readonly CrmApiOptions options = options.Value;
+
+    public async Task<bool> CheckAvailabilityAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (!options.Enabled)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var response = await httpClient.GetAsync("/health", cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning(
+                    "CRM health check returned status code {StatusCode}",
+                    (int)response.StatusCode);
+            }
+
+            return response.IsSuccessStatusCode;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("CRM health check timed out");
+            return false;
+        }
+        catch (HttpRequestException exception)
+        {
+            logger.LogWarning(exception, "CRM health check could not reach the provider");
+            return false;
+        }
+    }
 
     public async Task<IReadOnlyList<CustomerSummary>> SearchCustomersAsync(
         string? query,
@@ -156,7 +191,7 @@ public sealed class MockCrmClient(
             response.MaskedPhone,
             response.NearestMaturityDate);
 
-    private static CustomerDetails Map(MockCustomerDetailsResponse response) =>
+    private CustomerDetails Map(MockCustomerDetailsResponse response) =>
         new(
             response.CustomerId,
             response.DisplayName,
@@ -171,5 +206,12 @@ public sealed class MockCrmClient(
                 holding.ProductType,
                 holding.StartDate,
                 holding.MaturityDate,
-                holding.Status)).ToArray());
+                holding.Status)).ToArray(),
+            [
+                new SourceReference(
+                    "Local Mock CRM",
+                    $"/api/customers/{response.CustomerId}",
+                    response.CustomerId,
+                    timeProvider.GetUtcNow())
+            ]);
 }

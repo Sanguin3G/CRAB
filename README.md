@@ -19,6 +19,7 @@ The current implementation includes:
 - HTTP path Crab.Web -> Crab.Api -> Crab.MockCrm;
 - customer search, selection, masked profile details, and product maturity states;
 - controlled CRM unavailable and timeout responses;
+- safe LocalMock provider status and source metadata for customer details;
 - GitHub Actions CI.
 
 Interactions, opportunities, chat, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
@@ -107,6 +108,10 @@ Crab.Web -> HTTP -> Crab.Api -> HTTP -> Crab.MockCrm -> SQLite
 ```
 
 Crab.Api and Crab.Web never access the SQLite database directly.
+
+The current CRM provider is `LocalMock`, displayed as **Local CRM Simulation**. All records are synthetic development data and contain no real customer, account, contact, or banking information. Customer details include safe logical source metadata so future grounded responses can identify the originating system and endpoint without exposing internal hosts or database paths.
+
+The provider status endpoint is `https://localhost:7101/api/crm/status`. A future `BankACrmClient` can replace `MockCrmClient` behind `ICrmClient` after the real sandbox contract and authentication are verified.
 
 ## Tests and formatting
 

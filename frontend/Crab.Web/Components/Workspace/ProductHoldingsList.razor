@@ -1,47 +1,44 @@
 @using System.Globalization
 @using Crab.Contracts.Customers
 
-<section class="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800" aria-labelledby="product-holdings-heading">
-    <div class="flex items-center justify-between gap-3">
-        <h3 id="product-holdings-heading" class="text-lg font-semibold text-slate-950 dark:text-white">Product holdings</h3>
-        <span class="text-xs text-slate-500 dark:text-slate-400">@ProductHoldings.Count item@(ProductHoldings.Count == 1 ? string.Empty : "s")</span>
+<section class="crm-record-section crm-section-divider" aria-labelledby="product-holdings-heading">
+    <div class="crm-section-heading">
+        <div>
+            <p class="crm-eyebrow">Portfolio</p>
+            <h3 id="product-holdings-heading" class="crm-section-title">Product holdings</h3>
+        </div>
+        <span class="crm-results-count">@ProductHoldings.Count item@(ProductHoldings.Count == 1 ? string.Empty : "s")</span>
     </div>
 
     @if (ProductHoldings.Count == 0)
     {
-        <p class="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">No product holdings are available.</p>
+        <p class="crm-empty-state">No product holdings are available.</p>
     }
     else
     {
-        <div class="mt-4 grid gap-3">
+        <div class="crm-data-list">
             @foreach (var holding in ProductHoldings)
             {
                 var maturity = GetMaturityPresentation(holding);
-                <article @key="holding.Id" class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h4 class="font-semibold text-slate-950 dark:text-white">@holding.ProductName</h4>
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">@holding.ProductCode · @holding.ProductType</p>
+                <article @key="holding.Id" class="crm-data-row">
+                    <div class="crm-data-icon crm-data-icon-teal"><CrabIcon Name="product" /></div>
+                    <div class="crm-data-main">
+                        <div class="crm-data-heading">
+                            <div>
+                                <h4 class="crm-data-title">@holding.ProductName</h4>
+                                <p class="crm-data-subtitle">@holding.ProductCode · @holding.ProductType</p>
+                            </div>
+                            <div class="crm-data-badges">
+                                <StatusBadge Label="@holding.Status" Tone="@(string.Equals(holding.Status, "Active", StringComparison.OrdinalIgnoreCase) ? "success" : "neutral")" />
+                                <StatusBadge Label="@maturity.Label" Tone="@maturity.Tone" />
+                            </div>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <span class="rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">@holding.Status</span>
-                            <span class="rounded-full px-2.5 py-1 text-xs font-semibold @maturity.Classes">@maturity.Label</span>
-                        </div>
+                        <dl class="crm-data-details">
+                            <div><dt>Start</dt><dd>@FormatDate(holding.StartDate)</dd></div>
+                            <div><dt>Maturity</dt><dd>@FormatDate(holding.MaturityDate)</dd></div>
+                            <div><dt>Timing</dt><dd>@maturity.DaysText</dd></div>
+                        </dl>
                     </div>
-                    <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                        <div>
-                            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Start date</dt>
-                            <dd class="mt-1 text-slate-700 dark:text-slate-200">@FormatDate(holding.StartDate)</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Maturity date</dt>
-                            <dd class="mt-1 text-slate-700 dark:text-slate-200">@FormatDate(holding.MaturityDate)</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Days until maturity</dt>
-                            <dd class="mt-1 text-slate-700 dark:text-slate-200">@maturity.DaysText</dd>
-                        </div>
-                    </dl>
                 </article>
             }
         </div>
@@ -59,7 +56,7 @@
     {
         if (holding.MaturityDate is null)
         {
-            return new("No maturity date", "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300", "Not available");
+            return new("No maturity date", "neutral", "Not available");
         }
 
         var today = DateOnly.FromDateTime(TimeProvider.GetUtcNow().UtcDateTime);
@@ -67,12 +64,12 @@
 
         if (days < 0)
         {
-            return new("Matured", "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200", "Matured");
+            return new("Matured", "danger", "Matured");
         }
 
         if (!string.Equals(holding.Status, "Active", StringComparison.OrdinalIgnoreCase))
         {
-            return new("Inactive", "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300", days.ToString(CultureInfo.InvariantCulture) + " days");
+            return new("Inactive", "neutral", days.ToString(CultureInfo.InvariantCulture) + " days");
         }
 
         var label = days switch
@@ -86,14 +83,12 @@
 
         return new(
             label,
-            days <= 7
-                ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                : "bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200",
+            days <= 7 ? "warning" : "info",
             days.ToString(CultureInfo.InvariantCulture) + " days");
     }
 
     private static string FormatDate(DateOnly? date) =>
         date?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "Not available";
 
-    private sealed record MaturityPresentation(string Label, string Classes, string DaysText);
+    private sealed record MaturityPresentation(string Label, string Tone, string DaysText);
 }

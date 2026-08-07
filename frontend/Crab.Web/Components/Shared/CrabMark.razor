@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 76 60"
+     class="@CssClass"
+     role="img"
+     aria-label="@Label">
+
+    <defs>
+        <!-- Living blue-crab shell -->
+        <linearGradient id="@ShellGradientId"
+                        x1="20%"
+                        y1="5%"
+                        x2="78%"
+                        y2="100%">
+            <stop offset="0" stop-color="#6BB7C2" />
+            <stop offset=".48" stop-color="#2E7F8C" />
+            <stop offset="1" stop-color="#1F5B66" />
+        </linearGradient>
+
+        <!-- Berry / coral limbs -->
+        <linearGradient id="@ClawGradientId"
+                        x1="20%"
+                        y1="0"
+                        x2="75%"
+                        y2="100%">
+            <stop offset="0" stop-color="#E98A9A" />
+            <stop offset=".5" stop-color="#C84E63" />
+            <stop offset="1" stop-color="#9D374C" />
+        </linearGradient>
+
+        <!-- Warm old-school cream highlight -->
+        <linearGradient id="@CreamGradientId"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1">
+            <stop offset="0" stop-color="#FFF7EF" />
+            <stop offset="1" stop-color="#F6E9D8" />
+        </linearGradient>
+    </defs>
+
+    <!-- =====================================================
+         LEFT ARM + CLAW
+         Right side is an exact mirror of this group.
+         ===================================================== -->
+    <g id="@LeftArmId">
+
+        <!-- Shoulder / upper arm -->
+        <path d="M23 30
+                 C21 29 19 28 17 26"
+              fill="none"
+              stroke="#B8455B"
+              stroke-width="4.5"
+              stroke-linecap="round" />
+
+        <!-- Elbow -->
+        <circle cx="17"
+                cy="26"
+                r="2.7"
+                fill="@ClawGradientUrl"
+                stroke="#9D374C"
+                stroke-width="1.4" />
+
+        <!-- Forearm -->
+        <path d="M17 26
+                 C14.5 23.5 12 21.5 10 20.5"
+              fill="none"
+              stroke="#C84E63"
+              stroke-width="4.2"
+              stroke-linecap="round" />
+
+        <!-- Wrist -->
+        <circle cx="10"
+                cy="20.5"
+                r="2.4"
+                fill="@ClawGradientUrl"
+                stroke="#9D374C"
+                stroke-width="1.2" />
+
+        <!-- Main crab pincer -->
+        <path d="M10 20.5
+                 C7 19.5 5 17.2 4.8 14.5
+                 C4.6 11.8 6.3 9.8 8.6 9.4
+                 C10.9 9 12.7 10.2 14 12.4
+
+                 C14.2 10.6 15.3 9.2 17 8.9
+                 C19.3 8.5 21.2 10.1 21.6 12.4
+                 C22 14.8 20.8 17.1 18.4 18.5
+
+                 C16.7 19.5 14.1 20.3 10 20.5Z"
+              fill="@ClawGradientUrl"
+              stroke="#9D374C"
+              stroke-width="1.7"
+              stroke-linejoin="round" />
+
+        <!-- Pincer separation line -->
+        <path d="M13.9 12.5
+                 C13 15.1 12 17.4 10.3 20.1"
+              fill="none"
+              stroke="#9D374C"
+              stroke-width="1"
+              stroke-linecap="round"
+              opacity=".55" />
+
+        <!-- Gloss on pincer -->
+        <path d="M7.1 12.6
+                 C8.7 10.9 11 10.7 12.9 12"
+              fill="none"
+              stroke="#F4AAB7"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              opacity=".8" />
+
+        <!-- Lower walking leg -->
+        <path d="M23 40
+                 C19 44 15 48 11 52
+                 C9.4 53.8 9.5 55.5 10.8 56.6
+                 C12.4 57.9 14.6 57.4 16.4 55.7
+                 L26 46.8"
+              fill="none"
+              stroke="#C84E63"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+    </g>
+
+    <!-- Exact mirrored right arm + claw + leg -->
+    <g transform="translate(76 0) scale(-1 1)">
+        <use href="@LeftArmHref" />
+    </g>
+
+    <!-- =====================================================
+         BODY
+         Centered exactly around x = 38
+         ===================================================== -->
+    <path d="M17 29
+             C18 18 26 13 38 13
+             C50 13 58 18 59 29
+             V38
+             C59 49 51 54 38 54
+             C25 54 17 49 17 38Z"
+          fill="@ShellGradientUrl"
+          stroke="#1F5B66"
+          stroke-width="2"
+          stroke-linejoin="round" />
+
+    <!-- Broad Aqua / XP-style upper shell highlight -->
+    <path d="M23 27
+             C27 19 32 16 38 16
+             C44 16 49 19 53 27
+             C45 24 31 24 23 27Z"
+          fill="#8FD0D7"
+          opacity=".48" />
+
+    <!-- Small glossy highlight -->
+    <path d="M24 27
+             C27 21 31 18.5 35 17.8"
+          fill="none"
+          stroke="#A6DCE1"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          opacity=".45" />
+
+    <!-- =====================================================
+         EYE STALKS
+         ===================================================== -->
+    <path d="M28 17 L26 9"
+          fill="none"
+          stroke="#2E7F8C"
+          stroke-width="3"
+          stroke-linecap="round" />
+
+    <path d="M48 17 L50 9"
+          fill="none"
+          stroke="#2E7F8C"
+          stroke-width="3"
+          stroke-linecap="round" />
+
+    <!-- Eyes -->
+    <circle cx="26"
+            cy="7"
+            r="4"
+            fill="@CreamGradientUrl"
+            stroke="#2E7F8C"
+            stroke-width="1.5" />
+
+    <circle cx="50"
+            cy="7"
+            r="4"
+            fill="@CreamGradientUrl"
+            stroke="#2E7F8C"
+            stroke-width="1.5" />
+
+    <!-- Slightly inward pupils for the goofy expression -->
+    <circle cx="26.4"
+            cy="7"
+            r="1.8"
+            fill="#1D2430" />
+
+    <circle cx="49.6"
+            cy="7"
+            r="1.8"
+            fill="#1D2430" />
+
+    <!-- Happy silly smile -->
+    <path d="M31 38
+             C35 41 41 41 45 38"
+          fill="none"
+          stroke="#F6E9D8"
+          stroke-width="2.2"
+          stroke-linecap="round" />
+
+    <!-- Subtle lower-shell depth -->
+    <path d="M23 47
+             C30 51 46 51 53 47"
+          fill="none"
+          stroke="#174A54"
+          stroke-width="2"
+          stroke-linecap="round"
+          opacity=".42" />
+</svg>
+
+@code {
+    private readonly string _svgPrefix = $"crab-mark-{Guid.NewGuid():N}";
+
+    [Parameter]
+    public string CssClass { get; set; } = "h-10 w-12";
+
+    [Parameter]
+    public string Label { get; set; } = "CRAB";
+
+    private string ShellGradientId => $"{_svgPrefix}-shell";
+    private string ClawGradientId => $"{_svgPrefix}-claw";
+    private string CreamGradientId => $"{_svgPrefix}-cream";
+    private string LeftArmId => $"{_svgPrefix}-left-arm";
+
+    private string ShellGradientUrl => $"url(#{ShellGradientId})";
+    private string ClawGradientUrl => $"url(#{ClawGradientId})";
+    private string CreamGradientUrl => $"url(#{CreamGradientId})";
+
+    private string LeftArmHref => $"#{LeftArmId}";
+}

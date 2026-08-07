@@ -1,0 +1,22 @@
+<span class="crm-status-badge crm-status--@ToneClass">
+    <span class="crm-status-dot" aria-hidden="true"></span>
+    @Label
+</span>
+
+@code {
+    [Parameter]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Tone { get; set; } = "neutral";
+
+    private string ToneClass => Tone.ToLowerInvariant() switch
+    {
+        "success" or "healthy" or "active" or "won" => "success",
+        "warning" or "attention" or "due-soon" => "warning",
+        "danger" or "error" or "overdue" => "danger",
+        "info" or "crm" => "info",
+        "assistant" => "assistant",
+        _ => "neutral"
+    };
+}

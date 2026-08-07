@@ -1,34 +1,37 @@
-<aside aria-labelledby="assistant-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-    <div class="flex items-start justify-between gap-3">
+<aside id="assistant" aria-labelledby="assistant-heading" class="crm-assistant-panel">
+    <div class="crm-assistant-titlebar">
+        <CrabMark CssClass="crm-assistant-mark" Label="CRAB Assistant mascot" />
         <div>
-            <p class="text-xs font-semibold uppercase tracking-widest text-cyan-700 dark:text-cyan-300">CRAB Assistant</p>
-            <h2 id="assistant-heading" class="mt-2 text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">Relationship support</h2>
-            <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">Customer Relationship Assistant for Banking</p>
+            <p class="crm-assistant-kicker">Intelligence</p>
+            <h2 id="assistant-heading" class="crm-assistant-title">CRAB Assistant</h2>
+            <p class="crm-assistant-subtitle">Relationship support utility</p>
         </div>
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-100 text-xl dark:bg-cyan-950/70" aria-hidden="true">🦀</span>
+        <span class="crm-assistant-lamp" title="Assistant disabled"><span aria-hidden="true"></span></span>
     </div>
 
-    <div class="mt-6 rounded-xl border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-900 dark:bg-cyan-950/40">
-        <p class="text-sm font-semibold text-cyan-900 dark:text-cyan-200">Assistant integration planned for Day 5</p>
-        <p class="mt-2 text-sm leading-6 text-cyan-800 dark:text-cyan-300">This panel is ready for future grounded assistance after CRM tools and context handling are ready.</p>
+    <div class="crm-assistant-context">
+        <p class="crm-assistant-label">Current context</p>
+        <p class="crm-assistant-context-title">Customer record workspace</p>
+        <p class="crm-assistant-context-copy">The selected record stays in the main CRM area. Assistant tools are not enabled yet.</p>
     </div>
 
-    <div class="mt-6">
-        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Suggested requests</h3>
-        <div class="mt-3 grid gap-2">
+    <div class="crm-assistant-section">
+        <h3 class="crm-assistant-label">Future actions</h3>
+        <div class="crm-assistant-prompts">
             @foreach (var prompt in prompts)
             {
-                <button type="button" disabled aria-disabled="true" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm text-slate-500 opacity-70 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                <button type="button" disabled aria-disabled="true" class="crm-assistant-prompt">
+                    <CrabIcon Name="assistant" CssClass="h-4 w-4" />
                     @prompt
                 </button>
             }
         </div>
     </div>
 
-    <div class="mt-6">
-        <label for="assistant-message" class="block text-sm font-semibold text-slate-900 dark:text-white">Assistant message</label>
-        <textarea id="assistant-message" rows="3" disabled placeholder="Chat becomes available after CRM integration." class="mt-3 w-full resize-none rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm text-slate-500 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400 dark:placeholder:text-slate-500"></textarea>
-        <button type="button" disabled class="mt-3 w-full rounded-lg bg-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-500">Send unavailable</button>
+    <div class="crm-assistant-section">
+        <label for="assistant-message" class="crm-assistant-label">Assistant message</label>
+        <textarea id="assistant-message" rows="3" disabled placeholder="Chat becomes available after CRM integration." class="crm-assistant-input"></textarea>
+        <button type="button" disabled class="crm-control crm-control-assistant crm-assistant-send">Assistant unavailable</button>
     </div>
 </aside>
 

@@ -1,0 +1,61 @@
+@using Crab.Contracts.Customers
+
+<section class="crm-record-header" aria-labelledby="customer-record-name" aria-live="polite">
+    @if (IsLoading)
+    {
+        <div class="crm-record-avatar crm-record-avatar-loading" aria-hidden="true"></div>
+        <div class="crm-record-identity">
+            <span class="crm-record-kicker">Selected customer</span>
+            <p class="crm-record-name">Loading customer record…</p>
+            <p class="crm-record-meta">Retrieving profile and holdings from the CRM adapter.</p>
+        </div>
+    }
+    else if (Customer is null)
+    {
+        <div class="crm-record-avatar crm-record-avatar-empty" aria-hidden="true"><CrabIcon Name="customers" /></div>
+        <div class="crm-record-identity">
+            <span class="crm-record-kicker">Selected customer</span>
+            <p id="customer-record-name" class="crm-record-name">No record selected</p>
+            <p class="crm-record-meta">Choose a search result to open a customer record.</p>
+        </div>
+    }
+    else
+    {
+        <div class="crm-record-avatar" aria-hidden="true">@Initials(Customer.FullName)</div>
+        <div class="crm-record-identity">
+            <span class="crm-record-kicker">Customer record</span>
+            <p id="customer-record-name" class="crm-record-name">@Customer.FullName</p>
+            <div class="crm-record-meta">
+                <span>@Customer.Id</span>
+                <span class="crm-record-segment">@DisplayValue(Customer.Segment)</span>
+                <span>RM: @DisplayValue(Customer.AssignedRmId)</span>
+            </div>
+        </div>
+        <div class="crm-record-contact">
+            <span><span class="crm-meta-label">Email</span><strong>@DisplayValue(Customer.MaskedEmail)</strong></span>
+            <span><span class="crm-meta-label">Phone</span><strong>@DisplayValue(Customer.MaskedPhone)</strong></span>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public CustomerDetails? Customer { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    private static string DisplayValue(string value) =>
+        string.IsNullOrWhiteSpace(value) ? "Not available" : value;
+
+    private static string Initials(string fullName)
+    {
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "??",
+            1 => parts[0][..Math.Min(2, parts[0].Length)].ToUpperInvariant(),
+            _ => string.Concat(parts[0][0], parts[^1][0]).ToUpperInvariant()
+        };
+    }
+}

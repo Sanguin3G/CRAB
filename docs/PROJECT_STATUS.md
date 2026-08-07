@@ -8,8 +8,9 @@ and CI workflow.
 
 ## Current milestone
 
-Day 4 complete -- SQLite-backed synthetic interactions and opportunities are
-available through the full mock CRM, API adapter, and customer workspace flow.
+Day 4 complete, with a dedicated frontend identity pass complete -- the
+read-only SQLite-backed interactions and opportunities flow now sits inside a
+record-centric CRAB workstation shell.
 
 ## Implemented
 
@@ -35,6 +36,20 @@ available through the full mock CRM, API adapter, and customer workspace flow.
 - lazy related-data loading with cancellation, retry, loading, empty, and error states;
 - maturity states, no-results, CRM-unavailable, and synthetic-data indicators;
 - source metadata display for customer details;
+- left application sidebar with real-route navigation, RM identity, and theme
+  control;
+- semantic teal CRM, berry Assistant, neutral-surface, and status tokens;
+- compact customer record header, product rows, interaction timeline, and
+  opportunity rows;
+- living blue-crab SVG mark, object-style icon set, tactile controls, and
+  graphite/light theme refinements;
+- calibrated standard-size workstation treatment at the normal 100% browser
+  setting, with selectively enlarged readable text, controls, CRM rows, and
+  tabs while preserving useful information density;
+- spacious desktop application rail widened to approximately 255px, with
+  compact responsive behavior preserved below laptop widths;
+- compact diagnostic system-status rows and start screen using the shared
+  application shell;
 - assistant panel remains an unavailable placeholder.
 
 ### CRM simulation
@@ -99,15 +114,21 @@ migrations, and SQLite.
 
 ## Next milestone
 
-Refine the Day 4 workspace and prepare the read-only CRM flow for later
-assistant work. Chat, LLM, MCP, and grounded generation remain deferred until
-their requirements and integration boundaries are explicitly introduced.
+Prepare the read-only CRM flow for later assistant work. Chat, LLM, MCP, and
+grounded generation remain deferred until their requirements and integration
+boundaries are explicitly introduced.
 
 ## Verification status
 
 Commands executed for this milestone:
 
 - Tailwind build: pass;
+- git diff --check: pass;
+- Playwright/Edge inspection: pass -- workspace in light at 1440x900, dark at
+  1366x768, and responsive workspace at 1024x768; System Status in dark at
+  1366x768; search, customer selection, Interactions and Opportunities tabs,
+  theme persistence, disabled Assistant state, and horizontal overflow were
+  inspected.
 - `dotnet restore CRAB.sln`: pass;
 - `dotnet build CRAB.sln`: pass;
 - `dotnet test CRAB.sln`: pass -- 41 tests;

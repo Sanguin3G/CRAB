@@ -1,69 +1,108 @@
 @page "/system-status"
 @using Crab.Contracts
+@using Crab.Contracts.Crm
 @using Crab.Web.ApiClients
 @inject CrabApiClient ApiClient
 @inject ILogger<SystemStatus> Logger
 
 <PageTitle>CRAB · System Status</PageTitle>
 
-<section class="max-w-3xl">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+<section class="crm-page-shell" aria-labelledby="system-status-heading">
+    <header class="crm-page-heading">
         <div>
-            <p class="text-sm font-semibold uppercase tracking-widest text-cyan-700 dark:text-cyan-300">Foundation check</p>
-            <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950 focus:outline-none dark:text-white">System Status</h1>
-            <p class="mt-3 text-slate-600 dark:text-slate-300">A small end-to-end check between the browser, Crab.Web, and Crab.Api.</p>
+            <p class="crm-eyebrow">System</p>
+            <h1 id="system-status-heading" class="crm-page-title">System status</h1>
+            <p class="crm-page-subtitle">A compact diagnostic view of the browser, CRAB API, and synthetic CRM source.</p>
         </div>
-        <button type="button" @onclick="RefreshAsync" disabled="@isLoading" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-offset-slate-950">
+        <button type="button" @onclick="RefreshAsync" disabled="@isLoading" class="crm-control crm-control-secondary">
+            <CrabIcon Name="refresh" />
             @(isLoading ? "Refreshing…" : "Refresh")
         </button>
-    </div>
+    </header>
 
     @if (isLoading && systemInfo is null)
     {
-        <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900" role="status">
-            <p class="text-slate-600 dark:text-slate-300">Connecting to the API…</p>
-        </div>
+        <div class="crm-inline-state crm-inline-state-info" role="status"><CrabIcon Name="system" /> Connecting to the API…</div>
     }
     else if (errorMessage is not null)
     {
-        <div class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-6 shadow-sm dark:border-rose-900 dark:bg-rose-950/40" role="alert">
-            <p class="font-semibold text-rose-900 dark:text-rose-200">API unavailable</p>
-            <p class="mt-2 text-sm text-rose-800 dark:text-rose-300">@errorMessage</p>
-            <p class="mt-3 text-sm text-rose-800 dark:text-rose-300">Confirm Crab.Api is running, then select Refresh.</p>
+        <div class="crm-error-state" role="alert">
+            <span><CrabIcon Name="warning" /> <strong>API unavailable.</strong> @errorMessage</span>
+            <button type="button" class="crm-control crm-control-danger" @onclick="RefreshAsync">Retry</button>
         </div>
     }
     else if (systemInfo is not null)
     {
-        <div class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/40">
-            <div class="flex items-center gap-3" role="status">
-                <span class="flex h-3 w-3 rounded-full bg-emerald-500" aria-hidden="true"></span>
-                <p class="font-semibold text-emerald-900 dark:text-emerald-200">API connected</p>
+        <section class="crm-diagnostic-surface" aria-labelledby="diagnostic-heading">
+            <div class="crm-diagnostic-heading">
+                <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="monitor" /></div>
+                <div>
+                    <p class="crm-eyebrow">Foundation check</p>
+                    <h2 id="diagnostic-heading" class="crm-surface-title">Connected services</h2>
+                </div>
             </div>
 
-            <dl class="mt-6 grid gap-5 sm:grid-cols-2">
-                <div>
-                    <dt class="text-sm text-emerald-800 dark:text-emerald-300">Application</dt>
-                    <dd class="mt-1 font-medium text-slate-950 dark:text-white">@systemInfo.ApplicationName</dd>
-                </div>
-                <div>
-                    <dt class="text-sm text-emerald-800 dark:text-emerald-300">Environment</dt>
-                    <dd class="mt-1 font-medium text-slate-950 dark:text-white">@systemInfo.Environment</dd>
-                </div>
-                <div>
-                    <dt class="text-sm text-emerald-800 dark:text-emerald-300">API version</dt>
-                    <dd class="mt-1 font-medium text-slate-950 dark:text-white">@systemInfo.Version</dd>
-                </div>
-                <div>
-                    <dt class="text-sm text-emerald-800 dark:text-emerald-300">Server time (UTC)</dt>
-                    <dd class="mt-1 font-medium text-slate-950 dark:text-white">@systemInfo.ServerTimeUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</dd>
-                </div>
-            </dl>
-        </div>
+            <div class="crm-diagnostic-list">
+                <article class="crm-service-row">
+                    <div class="crm-service-icon crm-service-icon-teal"><CrabIcon Name="monitor" /></div>
+                    <div class="crm-service-main">
+                        <div class="crm-service-heading">
+                            <div>
+                                <h3 class="crm-data-title">CRAB API</h3>
+                                <p class="crm-data-subtitle">@systemInfo.ApplicationName</p>
+                            </div>
+                            <StatusBadge Label="Connected" Tone="success" />
+                        </div>
+                        <dl class="crm-service-details">
+                            <div><dt>Environment</dt><dd>@systemInfo.Environment</dd></div>
+                            <div><dt>Version</dt><dd>@systemInfo.Version</dd></div>
+                            <div><dt>Updated</dt><dd>@systemInfo.ServerTimeUtc.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'")</dd></div>
+                        </dl>
+                    </div>
+                </article>
+
+                <article class="crm-service-row">
+                    <div class="crm-service-icon crm-service-icon-teal"><CrabIcon Name="database" /></div>
+                    <div class="crm-service-main">
+                        <div class="crm-service-heading">
+                            <div>
+                                <h3 class="crm-data-title">Local CRM</h3>
+                                <p class="crm-data-subtitle">Provider adapter and synthetic development source</p>
+                            </div>
+                            <StatusBadge Label="@(crmStatus?.Available == true ? "Connected" : "Unavailable")"
+                                         Tone="@(crmStatus?.Available == true ? "success" : "warning")" />
+                        </div>
+                        <dl class="crm-service-details">
+                            <div><dt>Provider</dt><dd>@(crmStatus?.DisplayName ?? "Status not available")</dd></div>
+                            <div><dt>Data class</dt><dd>@(crmStatus?.UsesSyntheticData == true ? "Synthetic development data" : "Not reported")</dd></div>
+                            <div><dt>Source</dt><dd>Mock CRM adapter</dd></div>
+                        </dl>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="crm-diagnostic-flow" aria-labelledby="diagnostic-flow-heading">
+            <div>
+                <p id="diagnostic-flow-heading" class="crm-eyebrow">Diagnostic path</p>
+                <p class="crm-diagnostic-flow-note">The current local development request path is:</p>
+            </div>
+            <div class="crm-diagnostic-flow-steps" aria-label="Browser to CRM request path">
+                <span><CrabIcon Name="workspace" /> Browser</span>
+                <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
+                <span><CrabIcon Name="system" /> Crab.Web</span>
+                <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
+                <span><CrabIcon Name="monitor" /> Crab.Api</span>
+                <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
+                <span><CrabIcon Name="database" /> Local CRM</span>
+            </div>
+        </section>
     }
 </section>
 
 @code {
     private SystemInfoResponse? systemInfo;
+    private CrmProviderStatus? crmStatus;
     private string? errorMessage;
     private bool isLoading;
 
@@ -80,11 +119,22 @@
         try
         {
             systemInfo = await ApiClient.GetSystemInfoAsync();
+
+            try
+            {
+                crmStatus = await ApiClient.GetCrmProviderStatusAsync();
+            }
+            catch (Exception exception)
+            {
+                Logger.LogWarning(exception, "Unable to load CRM provider status for the system page.");
+                crmStatus = null;
+            }
         }
         catch (Exception exception)
         {
             Logger.LogWarning(exception, "Unable to load system information from the API.");
             systemInfo = null;
+            crmStatus = null;
             errorMessage = "The system status could not be loaded right now.";
         }
         finally

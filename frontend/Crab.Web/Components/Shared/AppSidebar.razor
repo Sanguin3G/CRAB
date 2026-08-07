@@ -1,0 +1,57 @@
+@inject IOptions<DemoUserOptions> DemoUserOptions
+
+<aside class="crm-sidebar" aria-label="CRAB application navigation">
+    <div class="crm-sidebar-brand">
+        <a href="/" class="crm-brand-lockup">
+            <CrabMark CssClass="crm-brand-mark" Label="CRAB home" />
+            <span class="crm-brand-copy">
+                <span class="crm-brand-name">CRAB</span>
+                <span class="crm-brand-tagline">Banking relationship desk</span>
+            </span>
+        </a>
+        <span class="crm-sidebar-environment"><span class="crm-status-dot" aria-hidden="true"></span> Local CRM simulation</span>
+    </div>
+
+    <nav class="crm-sidebar-nav" aria-label="Primary">
+        <div class="crm-nav-group">
+            <p class="crm-nav-label">Work</p>
+            <NavLink href="/" Match="NavLinkMatch.All" class="crm-nav-link">
+                <CrabIcon Name="home" />
+                <span>Workspace home</span>
+            </NavLink>
+            <NavLink href="/workspace" class="crm-nav-link">
+                <CrabIcon Name="customers" />
+                <span>Customer record</span>
+            </NavLink>
+        </div>
+
+        <div class="crm-nav-group">
+            <p class="crm-nav-label">Intelligence</p>
+            <a href="/workspace#assistant" class="crm-nav-link">
+                <CrabIcon Name="assistant" />
+                <span>CRAB Assistant</span>
+                <span class="crm-nav-link-badge">Off</span>
+            </a>
+        </div>
+
+        <div class="crm-nav-group">
+            <p class="crm-nav-label">System</p>
+            <NavLink href="/system-status" class="crm-nav-link">
+                <CrabIcon Name="system" />
+                <span>System status</span>
+            </NavLink>
+        </div>
+    </nav>
+
+    <div class="crm-sidebar-bottom">
+        <div class="crm-rm-identity">
+            <span class="crm-rm-avatar" aria-hidden="true">NA</span>
+            <span class="crm-rm-copy">
+                <strong>@DemoUserOptions.Value.DisplayName</strong>
+                <span>@DemoUserOptions.Value.Role</span>
+                <span class="crm-rm-demo">Demo identity</span>
+            </span>
+        </div>
+        <ThemeToggle />
+    </div>
+</aside>

@@ -7,7 +7,7 @@
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 3. PostgreSQL, pgvector, Docker, and other infrastructure remain deferred.
+Docker is not required to build or run Day 4. PostgreSQL, pgvector, Docker, and other infrastructure remain deferred.
 
 ## HTTPS certificate
 

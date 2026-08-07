@@ -35,11 +35,15 @@ These are not claims about the real provider schema.
 
 ## Opportunities endpoint
 
-Not implemented in the local mock for Day 3.
+The local mock exposes `GET /api/customers/{customerId}/opportunities`.
+It returns synthetic opportunities for a known customer and `404 Not Found`
+for an unknown customer.
 
 ## Interactions endpoint
 
-Not implemented in the local mock for Day 3.
+The local mock exposes `GET /api/customers/{customerId}/interactions`.
+It returns synthetic interactions for a known customer and `404 Not Found`
+for an unknown customer.
 
 ## Pagination
 
@@ -83,7 +87,7 @@ CRAB adds safe `SourceReference` metadata to customer-details responses. It cont
 
 - What is the verified sandbox base URL?
 - Which authentication method and headers are required?
-- What are the exact customers, opportunities, and interactions routes?
+- What are the exact real-provider customers, opportunities, and interactions routes?
 - What pagination, filtering, rate-limit, and error conventions does the sandbox use?
 - Which fields are approved for display in the demo?
 

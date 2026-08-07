@@ -67,6 +67,38 @@ public sealed class CrabApiClient(HttpClient httpClient)
         return await ReadJsonAsync<CustomerDetails>(response, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CustomerInteraction>?> GetInteractionsAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/interactions";
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<IReadOnlyList<CustomerInteraction>>(response, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CustomerOpportunity>?> GetOpportunitiesAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/opportunities";
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<IReadOnlyList<CustomerOpportunity>>(response, cancellationToken);
+    }
+
     private async Task<T> GetRequiredAsync<T>(
         string requestUri,
         CancellationToken cancellationToken)

@@ -9,6 +9,10 @@ public sealed class MockCrmDbContext(DbContextOptions<MockCrmDbContext> options)
 
     public DbSet<ProductHolding> ProductHoldings => Set<ProductHolding>();
 
+    public DbSet<Interaction> Interactions => Set<Interaction>();
+
+    public DbSet<Opportunity> Opportunities => Set<Opportunity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Customer>(entity =>
@@ -24,6 +28,14 @@ public sealed class MockCrmDbContext(DbContextOptions<MockCrmDbContext> options)
                 .WithOne(holding => holding.Customer)
                 .HasForeignKey(holding => holding.CustomerId)
                 .OnDelete(DeleteBehavior.Cascade);
+            entity.HasMany(customer => customer.Interactions)
+                .WithOne(interaction => interaction.Customer)
+                .HasForeignKey(interaction => interaction.CustomerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasMany(customer => customer.Opportunities)
+                .WithOne(opportunity => opportunity.Customer)
+                .HasForeignKey(opportunity => opportunity.CustomerId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ProductHolding>(entity =>
@@ -37,6 +49,32 @@ public sealed class MockCrmDbContext(DbContextOptions<MockCrmDbContext> options)
             entity.HasIndex(holding => holding.CustomerId);
             entity.HasIndex(holding => holding.MaturityDate);
             entity.HasIndex(holding => holding.Status);
+        });
+
+        modelBuilder.Entity<Interaction>(entity =>
+        {
+            entity.HasKey(interaction => interaction.Id);
+            entity.Property(interaction => interaction.CustomerId).IsRequired();
+            entity.Property(interaction => interaction.Channel).IsRequired().HasMaxLength(30);
+            entity.Property(interaction => interaction.Subject).IsRequired().HasMaxLength(200);
+            entity.Property(interaction => interaction.Summary).IsRequired().HasMaxLength(1000);
+            entity.Property(interaction => interaction.Outcome).IsRequired().HasMaxLength(200);
+            entity.HasIndex(interaction => interaction.CustomerId);
+            entity.HasIndex(interaction => interaction.OccurredAt);
+        });
+
+        modelBuilder.Entity<Opportunity>(entity =>
+        {
+            entity.HasKey(opportunity => opportunity.Id);
+            entity.Property(opportunity => opportunity.CustomerId).IsRequired();
+            entity.Property(opportunity => opportunity.Title).IsRequired().HasMaxLength(200);
+            entity.Property(opportunity => opportunity.ProductType).IsRequired().HasMaxLength(50);
+            entity.Property(opportunity => opportunity.Stage).IsRequired().HasMaxLength(50);
+            entity.Property(opportunity => opportunity.CurrencyCode).IsRequired().HasMaxLength(10);
+            entity.Property(opportunity => opportunity.NextStep).IsRequired().HasMaxLength(300);
+            entity.HasIndex(opportunity => opportunity.CustomerId);
+            entity.HasIndex(opportunity => opportunity.ExpectedCloseDate);
+            entity.HasIndex(opportunity => opportunity.Stage);
         });
     }
 }

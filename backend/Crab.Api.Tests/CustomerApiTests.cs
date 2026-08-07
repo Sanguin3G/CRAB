@@ -103,6 +103,60 @@ public sealed class CustomerApiTests
     }
 
     [Fact]
+    public async Task Known_customer_interactions_return_normalized_contracts()
+    {
+        var stub = new StubCrmClient
+        {
+            Interactions =
+            [
+                new CustomerInteraction(
+                    "INT-001",
+                    new DateTimeOffset(2026, 8, 5, 10, 0, 0, TimeSpan.Zero),
+                    "Phone",
+                    "Maturity review",
+                    "Reviewed renewal options.",
+                    "Follow-up scheduled")
+            ]
+        };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/customers/CUS-001/interactions");
+        var interactions = await response.Content.ReadFromJsonAsync<List<CustomerInteraction>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("INT-001", Assert.Single(interactions!).Id);
+    }
+
+    [Fact]
+    public async Task Known_customer_opportunities_return_normalized_contracts()
+    {
+        var stub = new StubCrmClient
+        {
+            Opportunities =
+            [
+                new CustomerOpportunity(
+                    "OPP-001",
+                    "Term deposit renewal",
+                    "TermDeposit",
+                    "Qualified",
+                    350_000_000m,
+                    "VND",
+                    new DateOnly(2026, 8, 20),
+                    "Compare renewal terms")
+            ]
+        };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/customers/CUS-001/opportunities");
+        var opportunities = await response.Content.ReadFromJsonAsync<List<CustomerOpportunity>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("OPP-001", Assert.Single(opportunities!).Id);
+    }
+
+    [Fact]
     public async Task Crm_unavailable_maps_to_bad_gateway()
     {
         var stub = new StubCrmClient
@@ -190,6 +244,10 @@ public sealed class CustomerApiTests
                 [],
                 []);
 
+        public IReadOnlyList<CustomerInteraction> Interactions { get; init; } = [];
+
+        public IReadOnlyList<CustomerOpportunity> Opportunities { get; init; } = [];
+
         public Exception? Failure { get; init; }
 
         public bool Available { get; init; } = true;
@@ -221,5 +279,19 @@ public sealed class CustomerApiTests
             Failure is null
                 ? Task.FromResult(Customer)
                 : Task.FromException<CustomerDetails?>(Failure);
+
+        public Task<IReadOnlyList<CustomerInteraction>?> GetInteractionsAsync(
+            string customerId,
+            CancellationToken cancellationToken = default) =>
+            Failure is null
+                ? Task.FromResult<IReadOnlyList<CustomerInteraction>?>(Interactions)
+                : Task.FromException<IReadOnlyList<CustomerInteraction>?>(Failure);
+
+        public Task<IReadOnlyList<CustomerOpportunity>?> GetOpportunitiesAsync(
+            string customerId,
+            CancellationToken cancellationToken = default) =>
+            Failure is null
+                ? Task.FromResult<IReadOnlyList<CustomerOpportunity>?>(Opportunities)
+                : Task.FromException<IReadOnlyList<CustomerOpportunity>?>(Failure);
     }
 }

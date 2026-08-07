@@ -115,6 +115,56 @@ public sealed class MockCrmClient(
         return Map(payload);
     }
 
+    public async Task<IReadOnlyList<CustomerInteraction>?> GetInteractionsAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/interactions";
+        using var response = await SendAsync("get customer interactions", requestUri, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw CreateResponseException(response, "get customer interactions");
+        }
+
+        var payload = await ReadJsonAsync<IReadOnlyList<MockInteractionResponse>>(
+            response,
+            "get customer interactions",
+            cancellationToken);
+
+        return payload.Select(Map).ToArray();
+    }
+
+    public async Task<IReadOnlyList<CustomerOpportunity>?> GetOpportunitiesAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/opportunities";
+        using var response = await SendAsync("get customer opportunities", requestUri, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw CreateResponseException(response, "get customer opportunities");
+        }
+
+        var payload = await ReadJsonAsync<IReadOnlyList<MockOpportunityResponse>>(
+            response,
+            "get customer opportunities",
+            cancellationToken);
+
+        return payload.Select(Map).ToArray();
+    }
+
     private async Task<HttpResponseMessage> SendAsync(
         string operation,
         string requestUri,
@@ -214,4 +264,24 @@ public sealed class MockCrmClient(
                     response.CustomerId,
                     timeProvider.GetUtcNow())
             ]);
+
+    private static CustomerInteraction Map(MockInteractionResponse response) =>
+        new(
+            response.InteractionId,
+            response.OccurredAt,
+            response.Channel,
+            response.Subject,
+            response.Summary,
+            response.Outcome);
+
+    private static CustomerOpportunity Map(MockOpportunityResponse response) =>
+        new(
+            response.OpportunityId,
+            response.Title,
+            response.ProductType,
+            response.Stage,
+            response.EstimatedValue,
+            response.CurrencyCode,
+            response.ExpectedCloseDate,
+            response.NextStep);
 }

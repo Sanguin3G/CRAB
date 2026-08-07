@@ -4,7 +4,7 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 3 -- SQLite mock CRM and customer maturity review.
+Day 4 -- SQLite mock CRM with customer, interaction, and opportunity review.
 
 The current implementation includes:
 
@@ -18,11 +18,12 @@ The current implementation includes:
 - synthetic SQLite-backed Crab.MockCrm;
 - HTTP path Crab.Web -> Crab.Api -> Crab.MockCrm;
 - customer search, selection, masked profile details, and product maturity states;
+- read-only customer interactions and opportunities across the workspace tabs;
 - controlled CRM unavailable and timeout responses;
 - safe LocalMock provider status and source metadata for customer details;
 - GitHub Actions CI.
 
-Interactions, opportunities, chat, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
+Chat, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
 
 ## Repository structure
 
@@ -40,6 +41,15 @@ docs/                       Architecture, setup, scope, and future proposals
 
 See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.md.
 
+## Documentation
+
+- [Current project status](docs/PROJECT_STATUS.md)
+- [Architecture](docs/architecture.md)
+- [Scope](docs/scope.md)
+- [Development setup](docs/development-setup.md)
+- [CRM API notes](docs/crm-api-notes.md)
+- [Architecture decisions](docs/decisions/)
+
 ## Prerequisites
 
 - .NET SDK 10.0.301 or a compatible .NET 10 feature band
@@ -47,7 +57,7 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 3. PostgreSQL, pgvector, and container setup remain deferred.
+Docker is not required to build or run Day 4. PostgreSQL, pgvector, and container setup remain deferred.
 
 ## Initial setup
 
@@ -93,6 +103,8 @@ Expected URLs:
 - Mock CRM: https://localhost:7301
 - Mock CRM health: https://localhost:7301/health
 - Mock CRM customers: https://localhost:7301/api/customers
+- Mock CRM interactions: https://localhost:7301/api/customers/CUS-001/interactions
+- Mock CRM opportunities: https://localhost:7301/api/customers/CUS-001/opportunities
 - API: https://localhost:7101
 - API health: https://localhost:7101/health
 - System information: https://localhost:7101/api/system/info
@@ -156,9 +168,8 @@ docs: update CRM API notes
 ## Future phases
 
 1. Real CRM API connectivity and provider replacement
-2. Interaction and opportunity workspace modules
-3. LLM-assisted grounded drafting
-4. Context management and persistence
-5. Evaluation, hardening, and demo preparation
+2. LLM-assisted grounded drafting
+3. Context management and persistence
+4. Evaluation, hardening, and demo preparation
 
 See docs/architecture.md, docs/development-setup.md, docs/scope.md, docs/crm-api-notes.md, docs/integration-proposal.md, and docs/demo-script.md.

@@ -1,0 +1,73 @@
+@using System.Globalization
+@using Crab.Contracts.Customers
+
+<section class="pt-6" aria-labelledby="customer-interactions-heading" aria-live="polite">
+    <div class="flex items-center justify-between gap-3">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-cyan-700 dark:text-cyan-300">Relationship history</p>
+            <h3 id="customer-interactions-heading" class="mt-1 text-lg font-semibold text-slate-950 dark:text-white">Recent interactions</h3>
+        </div>
+        @if (!IsLoading && HasCustomer && string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <span class="text-xs text-slate-500 dark:text-slate-400">@Interactions.Count item@(Interactions.Count == 1 ? string.Empty : "s")</span>
+        }
+    </div>
+
+    @if (!HasCustomer)
+    {
+        <p class="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">Select a customer to view interaction history.</p>
+    }
+    else if (IsLoading)
+    {
+        <p class="mt-4 rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-900 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-200">Loading interaction history from the mock CRM…</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="mt-4 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between" role="alert">
+            <p>@ErrorMessage</p>
+            <button type="button" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-rose-300 px-3 py-2 font-semibold hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-600 dark:border-rose-800 dark:hover:bg-rose-900/50" @onclick="OnRetry">Retry</button>
+        </div>
+    }
+    else if (Interactions.Count == 0)
+    {
+        <p class="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">No interaction history is available for this customer.</p>
+    }
+    else
+    {
+        <div class="mt-4 grid gap-3">
+            @foreach (var interaction in Interactions)
+            {
+                <article @key="interaction.Id" class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h4 class="font-semibold text-slate-950 dark:text-white">@interaction.Subject</h4>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">@interaction.Channel · @FormatDate(interaction.OccurredAt)</p>
+                        </div>
+                        <span class="rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">@interaction.Outcome</span>
+                    </div>
+                    <p class="mt-3 text-sm leading-6 text-slate-700 dark:text-slate-300">@interaction.Summary</p>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<CustomerInteraction> Interactions { get; set; } = [];
+
+    [Parameter]
+    public bool HasCustomer { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    private static string FormatDate(DateTimeOffset date) =>
+        date.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture);
+}

@@ -16,4 +16,12 @@ public interface ICrmClient
     Task<CustomerDetails?> GetCustomerAsync(
         string customerId,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CustomerInteraction>?> GetInteractionsAsync(
+        string customerId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CustomerOpportunity>?> GetOpportunitiesAsync(
+        string customerId,
+        CancellationToken cancellationToken = default);
 }

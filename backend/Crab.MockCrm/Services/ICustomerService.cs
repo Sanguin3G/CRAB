@@ -13,4 +13,12 @@ public interface ICustomerService
     Task<CustomerDetailsResponse?> GetByIdAsync(
         string customerId,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<InteractionResponse>?> GetInteractionsAsync(
+        string customerId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<OpportunityResponse>?> GetOpportunitiesAsync(
+        string customerId,
+        CancellationToken cancellationToken = default);
 }

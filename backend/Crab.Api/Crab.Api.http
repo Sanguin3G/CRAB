@@ -25,6 +25,14 @@ Accept: application/json
 GET {{baseUrl}}/api/customers/CUS-001
 Accept: application/json
 
+### Customer interactions
+GET {{baseUrl}}/api/customers/CUS-001/interactions
+Accept: application/json
+
+### Customer opportunities
+GET {{baseUrl}}/api/customers/CUS-001/opportunities
+Accept: application/json
+
 ### Unknown customer
 GET {{baseUrl}}/api/customers/UNKNOWN
 Accept: application/json

@@ -135,6 +135,42 @@ public sealed class MockCrmApiTests : IClassFixture<MockCrmWebApplicationFactory
     }
 
     [Fact]
+    public async Task Known_customer_interactions_are_sorted_newest_first()
+    {
+        using var response = await client.GetAsync("/api/customers/CUS-001/interactions");
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var interactions = await response.Content.ReadFromJsonAsync<List<InteractionResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(interactions);
+        Assert.Equal("INT-001", interactions[0].InteractionId);
+        Assert.Equal(2, interactions.Count);
+    }
+
+    [Fact]
+    public async Task Known_customer_opportunities_return_seeded_pipeline()
+    {
+        using var response = await client.GetAsync("/api/customers/CUS-001/opportunities");
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var opportunities = await response.Content.ReadFromJsonAsync<List<OpportunityResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(opportunities);
+        Assert.Equal(2, opportunities.Count);
+        Assert.Equal("Qualified", opportunities[0].Stage);
+    }
+
+    [Fact]
+    public async Task Unknown_customer_related_routes_return_not_found()
+    {
+        using var interactionsResponse = await client.GetAsync("/api/customers/UNKNOWN/interactions");
+        using var opportunitiesResponse = await client.GetAsync("/api/customers/UNKNOWN/opportunities");
+
+        Assert.Equal(HttpStatusCode.NotFound, interactionsResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, opportunitiesResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task Seeder_is_idempotent()
     {
         await factory.InitializeDatabaseAsync();
@@ -144,5 +180,7 @@ public sealed class MockCrmApiTests : IClassFixture<MockCrmWebApplicationFactory
 
         Assert.Equal(15, await dbContext.Customers.CountAsync());
         Assert.Equal(23, await dbContext.ProductHoldings.CountAsync());
+        Assert.Equal(6, await dbContext.Interactions.CountAsync());
+        Assert.Equal(5, await dbContext.Opportunities.CountAsync());
     }
 }

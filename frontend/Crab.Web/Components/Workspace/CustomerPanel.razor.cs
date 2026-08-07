@@ -19,22 +19,29 @@ public partial class CustomerPanel : IAsyncDisposable
         ("opportunities", "Opportunities")
     ];
 
-    private CancellationTokenSource? requestCts;
+    private CancellationTokenSource? customerRequestCts;
+    private CancellationTokenSource? interactionsRequestCts;
+    private CancellationTokenSource? opportunitiesRequestCts;
     private IReadOnlyList<CustomerSummary> results = [];
+    private IReadOnlyList<CustomerInteraction> interactions = [];
+    private IReadOnlyList<CustomerOpportunity> opportunities = [];
     private CustomerDetails? selectedCustomer;
     private string? selectedCustomerId;
+    private string? interactionsCustomerId;
+    private string? opportunitiesCustomerId;
     private string? errorMessage;
+    private string? interactionsError;
+    private string? opportunitiesError;
     private string selectedTab = "overview";
     private bool hasSearched;
     private bool isSearching;
     private bool isLoadingCustomer;
+    private bool isLoadingInteractions;
+    private bool isLoadingOpportunities;
 
     private Task SearchAsync(EditContext _) => ExecuteSearchAsync();
 
-    private async Task RetrySearchAsync()
-    {
-        await ExecuteSearchAsync();
-    }
+    private Task RetrySearchAsync() => ExecuteSearchAsync();
 
     private async Task ExecuteSearchAsync()
     {
@@ -43,16 +50,16 @@ public partial class CustomerPanel : IAsyncDisposable
             return;
         }
 
-        CancelCurrentRequest();
+        CancelCustomerRequest();
+        CancelRelatedRequests();
         var request = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCts.Token);
-        requestCts = request;
+        customerRequestCts = request;
         var cancellationToken = request.Token;
 
         isSearching = true;
         hasSearched = true;
         errorMessage = null;
-        selectedCustomer = null;
-        selectedCustomerId = null;
+        ResetSelectedCustomer();
 
         try
         {
@@ -74,10 +81,10 @@ public partial class CustomerPanel : IAsyncDisposable
         }
         finally
         {
-            if (ReferenceEquals(requestCts, request))
+            if (ReferenceEquals(customerRequestCts, request))
             {
                 isSearching = false;
-                requestCts = null;
+                customerRequestCts = null;
             }
 
             request.Dispose();
@@ -86,13 +93,21 @@ public partial class CustomerPanel : IAsyncDisposable
 
     private async Task SelectCustomerAsync(CustomerSummary summary)
     {
-        CancelCurrentRequest();
+        CancelCustomerRequest();
+        CancelRelatedRequests();
         var request = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCts.Token);
-        requestCts = request;
+        customerRequestCts = request;
         var cancellationToken = request.Token;
 
         selectedCustomerId = summary.Id;
         selectedCustomer = null;
+        selectedTab = "overview";
+        interactions = [];
+        opportunities = [];
+        interactionsCustomerId = null;
+        opportunitiesCustomerId = null;
+        interactionsError = null;
+        opportunitiesError = null;
         isLoadingCustomer = true;
         errorMessage = null;
 
@@ -117,32 +132,195 @@ public partial class CustomerPanel : IAsyncDisposable
         }
         finally
         {
-            if (ReferenceEquals(requestCts, request))
+            if (ReferenceEquals(customerRequestCts, request))
             {
                 isLoadingCustomer = false;
-                requestCts = null;
+                customerRequestCts = null;
             }
 
             request.Dispose();
         }
     }
 
-    private void SelectTab(string tabKey)
+    private async Task SelectTabAsync(string tabKey)
     {
+        if (tabs.All(tab => tab.Key != tabKey))
+        {
+            return;
+        }
+
         selectedTab = tabKey;
+        CancelRelatedRequests();
+
+        if (selectedCustomerId is null)
+        {
+            return;
+        }
+
+        if (tabKey == "interactions" && interactionsCustomerId != selectedCustomerId)
+        {
+            await LoadInteractionsAsync(selectedCustomerId);
+        }
+        else if (tabKey == "opportunities" && opportunitiesCustomerId != selectedCustomerId)
+        {
+            await LoadOpportunitiesAsync(selectedCustomerId);
+        }
     }
 
-    private void CancelCurrentRequest()
+    private Task RetryInteractionsAsync() =>
+        selectedCustomerId is null ? Task.CompletedTask : LoadInteractionsAsync(selectedCustomerId);
+
+    private Task RetryOpportunitiesAsync() =>
+        selectedCustomerId is null ? Task.CompletedTask : LoadOpportunitiesAsync(selectedCustomerId);
+
+    private async Task LoadInteractionsAsync(string customerId)
     {
-        requestCts?.Cancel();
-        requestCts?.Dispose();
-        requestCts = null;
+        CancelInteractionsRequest();
+        var request = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCts.Token);
+        interactionsRequestCts = request;
+        var cancellationToken = request.Token;
+
+        isLoadingInteractions = true;
+        interactionsError = null;
+
+        try
+        {
+            var loadedInteractions = await CrabApiClient.GetInteractionsAsync(customerId, cancellationToken);
+
+            if (loadedInteractions is null)
+            {
+                interactionsError = "Interaction history could not be found for this customer.";
+                interactions = [];
+            }
+            else
+            {
+                interactions = loadedInteractions;
+                interactionsCustomerId = customerId;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+            if (!lifetimeCts.IsCancellationRequested)
+            {
+                interactionsError = "Interaction history could not be loaded. Check the CRM service and retry.";
+                interactions = [];
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(interactionsRequestCts, request))
+            {
+                isLoadingInteractions = false;
+                interactionsRequestCts = null;
+            }
+
+            request.Dispose();
+        }
+    }
+
+    private async Task LoadOpportunitiesAsync(string customerId)
+    {
+        CancelOpportunitiesRequest();
+        var request = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCts.Token);
+        opportunitiesRequestCts = request;
+        var cancellationToken = request.Token;
+
+        isLoadingOpportunities = true;
+        opportunitiesError = null;
+
+        try
+        {
+            var loadedOpportunities = await CrabApiClient.GetOpportunitiesAsync(customerId, cancellationToken);
+
+            if (loadedOpportunities is null)
+            {
+                opportunitiesError = "Opportunities could not be found for this customer.";
+                opportunities = [];
+            }
+            else
+            {
+                opportunities = loadedOpportunities;
+                opportunitiesCustomerId = customerId;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+            if (!lifetimeCts.IsCancellationRequested)
+            {
+                opportunitiesError = "Opportunities could not be loaded. Check the CRM service and retry.";
+                opportunities = [];
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(opportunitiesRequestCts, request))
+            {
+                isLoadingOpportunities = false;
+                opportunitiesRequestCts = null;
+            }
+
+            request.Dispose();
+        }
+    }
+
+    private void ResetSelectedCustomer()
+    {
+        selectedCustomer = null;
+        selectedCustomerId = null;
+        interactions = [];
+        opportunities = [];
+        interactionsCustomerId = null;
+        opportunitiesCustomerId = null;
+        interactionsError = null;
+        opportunitiesError = null;
+        selectedTab = "overview";
+        isLoadingCustomer = false;
+        isLoadingInteractions = false;
+        isLoadingOpportunities = false;
+    }
+
+    private void CancelCustomerRequest()
+    {
+        customerRequestCts?.Cancel();
+        customerRequestCts?.Dispose();
+        customerRequestCts = null;
+        isSearching = false;
+        isLoadingCustomer = false;
+    }
+
+    private void CancelRelatedRequests()
+    {
+        CancelInteractionsRequest();
+        CancelOpportunitiesRequest();
+        isLoadingInteractions = false;
+        isLoadingOpportunities = false;
+    }
+
+    private void CancelInteractionsRequest()
+    {
+        interactionsRequestCts?.Cancel();
+        interactionsRequestCts?.Dispose();
+        interactionsRequestCts = null;
+    }
+
+    private void CancelOpportunitiesRequest()
+    {
+        opportunitiesRequestCts?.Cancel();
+        opportunitiesRequestCts?.Dispose();
+        opportunitiesRequestCts = null;
     }
 
     public ValueTask DisposeAsync()
     {
         lifetimeCts.Cancel();
-        CancelCurrentRequest();
+        CancelCustomerRequest();
+        CancelRelatedRequests();
         lifetimeCts.Dispose();
         return ValueTask.CompletedTask;
     }

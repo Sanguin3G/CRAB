@@ -15,4 +15,8 @@ public sealed class Customer
     public string AssignedRmId { get; set; } = string.Empty;
 
     public ICollection<ProductHolding> ProductHoldings { get; set; } = [];
+
+    public ICollection<Interaction> Interactions { get; set; } = [];
+
+    public ICollection<Opportunity> Opportunities { get; set; } = [];
 }

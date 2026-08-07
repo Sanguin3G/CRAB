@@ -56,4 +56,30 @@ public sealed class CustomersController(ICustomerService customerService) : Cont
 
         return customer is null ? NotFound() : Ok(customer);
     }
+
+    /// <summary>Returns synthetic interactions for one customer.</summary>
+    [HttpGet("{customerId}/interactions")]
+    [ProducesResponseType<IReadOnlyList<InteractionResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<InteractionResponse>>> GetInteractions(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var interactions = await customerService.GetInteractionsAsync(customerId, cancellationToken);
+
+        return interactions is null ? NotFound() : Ok(interactions);
+    }
+
+    /// <summary>Returns synthetic opportunities for one customer.</summary>
+    [HttpGet("{customerId}/opportunities")]
+    [ProducesResponseType<IReadOnlyList<OpportunityResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<OpportunityResponse>>> GetOpportunities(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var opportunities = await customerService.GetOpportunitiesAsync(customerId, cancellationToken);
+
+        return opportunities is null ? NotFound() : Ok(opportunities);
+    }
 }

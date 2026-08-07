@@ -11,13 +11,9 @@ public sealed class MockCrmSeeder
         TimeProvider timeProvider,
         CancellationToken cancellationToken = default)
     {
-        if (await dbContext.Customers.AnyAsync(cancellationToken))
-        {
-            return;
-        }
-
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         DateOnly MaturityIn(int days) => today.AddDays(days);
+        DateTime InteractionAt(int daysAgo) => timeProvider.GetUtcNow().UtcDateTime.AddDays(-daysAgo);
 
         var customers = new[]
         {
@@ -65,8 +61,41 @@ public sealed class MockCrmSeeder
             new ProductHolding { Id = "HOLD-023", CustomerId = "CUS-012", ProductCode = "TD-011", ProductName = "Maturity today deposit", ProductType = "TermDeposit", StartDate = today.AddMonths(-6), MaturityDate = MaturityIn(0), Status = "Active" }
         };
 
-        await dbContext.Customers.AddRangeAsync(customers, cancellationToken);
-        await dbContext.ProductHoldings.AddRangeAsync(holdings, cancellationToken);
+        if (!await dbContext.Customers.AnyAsync(cancellationToken))
+        {
+            await dbContext.Customers.AddRangeAsync(customers, cancellationToken);
+            await dbContext.ProductHoldings.AddRangeAsync(holdings, cancellationToken);
+        }
+
+        if (!await dbContext.Interactions.AnyAsync(cancellationToken))
+        {
+            var interactions = new[]
+            {
+                new Interaction { Id = "INT-001", CustomerId = "CUS-001", OccurredAt = InteractionAt(1), Channel = "Phone", Subject = "Term deposit maturity review", Summary = "Reviewed the upcoming term deposit maturity and discussed renewal preferences.", Outcome = "Customer requested a renewal comparison." },
+                new Interaction { Id = "INT-002", CustomerId = "CUS-001", OccurredAt = InteractionAt(8), Channel = "Email", Subject = "Priority service follow-up", Summary = "Sent a summary of available relationship support and next steps.", Outcome = "Follow-up scheduled." },
+                new Interaction { Id = "INT-003", CustomerId = "CUS-002", OccurredAt = InteractionAt(3), Channel = "Branch", Subject = "Savings review", Summary = "Discussed savings goals and reviewed the current everyday account.", Outcome = "Customer will provide updated plans." },
+                new Interaction { Id = "INT-004", CustomerId = "CUS-003", OccurredAt = InteractionAt(5), Channel = "Video call", Subject = "Family protection discussion", Summary = "Answered initial questions about family protection options.", Outcome = "Needs product illustration." },
+                new Interaction { Id = "INT-005", CustomerId = "CUS-007", OccurredAt = InteractionAt(2), Channel = "Phone", Subject = "Home loan check-in", Summary = "Checked progress on the home loan review and outstanding documents.", Outcome = "Documents still pending." },
+                new Interaction { Id = "INT-006", CustomerId = "CUS-015", OccurredAt = InteractionAt(4), Channel = "Email", Subject = "Education planning follow-up", Summary = "Shared a checklist for the education planning conversation.", Outcome = "Customer confirmed next meeting." }
+            };
+
+            await dbContext.Interactions.AddRangeAsync(interactions, cancellationToken);
+        }
+
+        if (!await dbContext.Opportunities.AnyAsync(cancellationToken))
+        {
+            var opportunities = new[]
+            {
+                new Opportunity { Id = "OPP-001", CustomerId = "CUS-001", Title = "Term deposit renewal", ProductType = "TermDeposit", Stage = "Qualified", EstimatedValue = 350_000_000m, CurrencyCode = "VND", ExpectedCloseDate = MaturityIn(14), NextStep = "Compare renewal terms after maturity review." },
+                new Opportunity { Id = "OPP-002", CustomerId = "CUS-001", Title = "Family protection review", ProductType = "Insurance", Stage = "Discovery", EstimatedValue = 120_000_000m, CurrencyCode = "VND", ExpectedCloseDate = MaturityIn(30), NextStep = "Collect protection priorities." },
+                new Opportunity { Id = "OPP-003", CustomerId = "CUS-003", Title = "Family protection plan", ProductType = "Insurance", Stage = "Proposal", EstimatedValue = 180_000_000m, CurrencyCode = "VND", ExpectedCloseDate = MaturityIn(21), NextStep = "Prepare a product illustration." },
+                new Opportunity { Id = "OPP-004", CustomerId = "CUS-007", Title = "Home loan top-up review", ProductType = "Loan", Stage = "Discovery", EstimatedValue = 900_000_000m, CurrencyCode = "VND", ExpectedCloseDate = MaturityIn(45), NextStep = "Confirm income documents." },
+                new Opportunity { Id = "OPP-005", CustomerId = "CUS-015", Title = "Education savings plan", ProductType = "Savings", Stage = "Qualified", EstimatedValue = 240_000_000m, CurrencyCode = "VND", ExpectedCloseDate = MaturityIn(28), NextStep = "Discuss target horizon and monthly contribution." }
+            };
+
+            await dbContext.Opportunities.AddRangeAsync(opportunities, cancellationToken);
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

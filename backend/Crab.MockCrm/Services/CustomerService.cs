@@ -106,4 +106,59 @@ public sealed class CustomerService(MockCrmDbContext dbContext, TimeProvider tim
             customer.AssignedRmId,
             holdings);
     }
+
+    public async Task<IReadOnlyList<InteractionResponse>?> GetInteractionsAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await dbContext.Customers.AsNoTracking().AnyAsync(
+                customer => customer.Id == customerId,
+                cancellationToken))
+        {
+            return null;
+        }
+
+        return await dbContext.Interactions
+            .AsNoTracking()
+            .Where(interaction => interaction.CustomerId == customerId)
+            .OrderByDescending(interaction => interaction.OccurredAt)
+            .ThenBy(interaction => interaction.Id)
+            .Select(interaction => new InteractionResponse(
+                interaction.Id,
+                new DateTimeOffset(DateTime.SpecifyKind(interaction.OccurredAt, DateTimeKind.Utc)),
+                interaction.Channel,
+                interaction.Subject,
+                interaction.Summary,
+                interaction.Outcome))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OpportunityResponse>?> GetOpportunitiesAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await dbContext.Customers.AsNoTracking().AnyAsync(
+                customer => customer.Id == customerId,
+                cancellationToken))
+        {
+            return null;
+        }
+
+        return await dbContext.Opportunities
+            .AsNoTracking()
+            .Where(opportunity => opportunity.CustomerId == customerId)
+            .OrderBy(opportunity => opportunity.ExpectedCloseDate ?? DateOnly.MaxValue)
+            .ThenBy(opportunity => opportunity.Title)
+            .ThenBy(opportunity => opportunity.Id)
+            .Select(opportunity => new OpportunityResponse(
+                opportunity.Id,
+                opportunity.Title,
+                opportunity.ProductType,
+                opportunity.Stage,
+                opportunity.EstimatedValue,
+                opportunity.CurrencyCode,
+                opportunity.ExpectedCloseDate,
+                opportunity.NextStep))
+            .ToArrayAsync(cancellationToken);
+    }
 }

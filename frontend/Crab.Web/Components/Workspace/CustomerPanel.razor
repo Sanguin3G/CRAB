@@ -56,7 +56,7 @@
                         aria-selected="@(selectedTab == tab.Key)"
                         aria-controls="customer-tabpanel-@tab.Key"
                         class="whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 @(selectedTab == tab.Key ? "border-cyan-600 text-cyan-700 dark:border-cyan-400 dark:text-cyan-300" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200")"
-                        @onclick="() => SelectTab(tab.Key)">
+                        @onclick="() => SelectTabAsync(tab.Key)">
                     @tab.Label
                 </button>
             }
@@ -70,11 +70,19 @@
         }
         else if (selectedTab == "interactions")
         {
-            <p class="pt-6 text-sm text-slate-600 dark:text-slate-400">Interaction integration is planned for the next CRM module increment.</p>
+            <CustomerInteractionsList Interactions="interactions"
+                                       HasCustomer="selectedCustomer is not null"
+                                       IsLoading="isLoadingInteractions"
+                                       ErrorMessage="@interactionsError"
+                                       OnRetry="RetryInteractionsAsync" />
         }
         else
         {
-            <p class="pt-6 text-sm text-slate-600 dark:text-slate-400">Opportunity integration is planned for the next CRM module increment.</p>
+            <CustomerOpportunitiesList Opportunities="opportunities"
+                                        HasCustomer="selectedCustomer is not null"
+                                        IsLoading="isLoadingOpportunities"
+                                        ErrorMessage="@opportunitiesError"
+                                        OnRetry="RetryOpportunitiesAsync" />
         }
     </div>
 </section>

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm;
+using Crab.Contracts.Customers;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -123,6 +124,67 @@ public sealed class MockCrmClientTests
         var customer = await crmClient.GetCustomerAsync("UNKNOWN");
 
         Assert.Null(customer);
+    }
+
+    [Fact]
+    public async Task Interactions_are_mapped_from_the_mock_provider()
+    {
+        var handler = new RecordingHandler(request =>
+        {
+            Assert.Equal("/api/customers/CUS-001/interactions", request.RequestUri!.AbsolutePath);
+            return JsonResponse(new[]
+            {
+                new
+                {
+                    interactionId = "INT-001",
+                    occurredAt = "2026-08-05T10:00:00+00:00",
+                    channel = "Phone",
+                    subject = "Maturity review",
+                    summary = "Reviewed renewal options.",
+                    outcome = "Follow-up scheduled"
+                }
+            });
+        });
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        var interactions = await crmClient.GetInteractionsAsync("CUS-001");
+
+        var interaction = Assert.Single(interactions!);
+        Assert.Equal("INT-001", interaction.Id);
+        Assert.Equal("Phone", interaction.Channel);
+    }
+
+    [Fact]
+    public async Task Opportunities_are_mapped_from_the_mock_provider()
+    {
+        var handler = new RecordingHandler(request =>
+        {
+            Assert.Equal("/api/customers/CUS-001/opportunities", request.RequestUri!.AbsolutePath);
+            return JsonResponse(new[]
+            {
+                new
+                {
+                    opportunityId = "OPP-001",
+                    title = "Term deposit renewal",
+                    productType = "TermDeposit",
+                    stage = "Qualified",
+                    estimatedValue = 350000000m,
+                    currencyCode = "VND",
+                    expectedCloseDate = "2026-08-20",
+                    nextStep = "Compare renewal terms"
+                }
+            });
+        });
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        var opportunities = await crmClient.GetOpportunitiesAsync("CUS-001");
+
+        var opportunity = Assert.Single(opportunities!);
+        Assert.Equal("OPP-001", opportunity.Id);
+        Assert.Equal(350000000m, opportunity.EstimatedValue);
+        Assert.Equal(new DateOnly(2026, 8, 20), opportunity.ExpectedCloseDate);
     }
 
     [Fact]

@@ -2,18 +2,28 @@
 
 <PageTitle>CRAB · Customer Workspace</PageTitle>
 
-<section class="crm-page-shell" aria-labelledby="workspace-heading">
+<section class="crm-page-shell crm-workspace-page crm-workspace-mode-@assistantLayoutMode.ToString().ToLowerInvariant()" aria-labelledby="workspace-heading">
     <header class="crm-page-heading">
         <div>
             <p class="crm-eyebrow">Customer relationship desk</p>
             <h1 id="workspace-heading" class="crm-page-title">Customer workspace</h1>
             <p class="crm-page-subtitle">Search a synthetic CRM record, review its history, and inspect open business opportunities.</p>
         </div>
-        <CrmProviderStatusBadge />
+        <div class="crm-workspace-heading-actions">
+            @if (assistantLayoutMode == AssistantLayoutMode.Hidden)
+            {
+                <button type="button" class="crm-control crm-control-secondary crm-open-assistant" @onclick="ShowAssistantAsync">
+                    <CrabIcon Name="assistant" /> Open CRAB Assistant
+                </button>
+            }
+            <CrmProviderStatusBadge />
+        </div>
     </header>
 
     <div class="crm-workspace-grid">
-        <CustomerPanel />
-        <AssistantPanel />
+        <CustomerPanel OnCustomerChanged="SetActiveCustomerAsync" />
+        <AssistantPanel ActiveCustomer="activeCustomer"
+                        LayoutMode="assistantLayoutMode"
+                        OnLayoutModeChanged="SetAssistantLayoutModeAsync" />
     </div>
 </section>

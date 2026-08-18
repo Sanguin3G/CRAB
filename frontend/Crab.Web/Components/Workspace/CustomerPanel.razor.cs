@@ -11,6 +11,9 @@ public partial class CustomerPanel : IAsyncDisposable
     [Inject]
     private CrabApiClient CrabApiClient { get; set; } = null!;
 
+    [Parameter]
+    public EventCallback<CustomerDetails?> OnCustomerChanged { get; set; }
+
     private readonly CancellationTokenSource lifetimeCts = new();
     private readonly CustomerSearchModel searchModel = new();
     private static readonly IReadOnlyList<(string Key, string Label)> tabs =
@@ -66,7 +69,7 @@ public partial class CustomerPanel : IAsyncDisposable
         isSearching = true;
         hasSearched = true;
         errorMessage = null;
-        ResetSelectedCustomer();
+        await ResetSelectedCustomerAsync();
 
         try
         {
@@ -124,6 +127,8 @@ public partial class CustomerPanel : IAsyncDisposable
         try
         {
             selectedCustomer = await CrabApiClient.GetCustomerAsync(summary.Id, cancellationToken);
+
+            await OnCustomerChanged.InvokeAsync(selectedCustomer);
 
             if (selectedCustomer is null)
             {
@@ -334,7 +339,7 @@ public partial class CustomerPanel : IAsyncDisposable
         }
     }
 
-    private void ResetSelectedCustomer()
+    private async Task ResetSelectedCustomerAsync()
     {
         selectedCustomer = null;
         selectedCustomerId = null;
@@ -352,6 +357,7 @@ public partial class CustomerPanel : IAsyncDisposable
         isLoadingInteractions = false;
         isLoadingOpportunities = false;
         isLoadingCampaigns = false;
+        await OnCustomerChanged.InvokeAsync(null);
     }
 
     private void CancelCustomerRequest()

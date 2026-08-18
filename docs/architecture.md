@@ -13,6 +13,7 @@ flowchart LR
     API --> Agent[CRAB Agent Service<br/>ChatClientAgent]
     Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
     Agent --> Session[(In-memory AgentSession)]
+    Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
 ```
 
 The current customer flow is:
@@ -41,6 +42,12 @@ Responsibilities and boundaries:
 - `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.
+- The Web shell owns presentation-only layout state: expanded/compact
+  navigation and Docked/Focus/Hidden assistant mode.
+- Browser localStorage contains only `crab.user-preferences.v1` with
+  System/Dark/Light theme, default model profile, and reasoning preference.
+  CRM data, conversation history, agent state, responses, and secrets remain
+  outside localStorage.
 
 The separate mock CRM preserves a realistic HTTP boundary for local OJT work.
 It is a development substitute, not a real Bank A CRM integration.

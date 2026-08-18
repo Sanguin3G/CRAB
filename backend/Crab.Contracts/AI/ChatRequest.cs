@@ -11,4 +11,6 @@ public sealed class ChatRequest
     public string Message { get; init; } = string.Empty;
 
     public CrabModelProfile ModelProfile { get; init; } = CrabModelProfile.Economy;
+
+    public ReasoningPreference Reasoning { get; init; } = ReasoningPreference.Automatic;
 }

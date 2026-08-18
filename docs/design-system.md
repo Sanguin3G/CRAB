@@ -28,9 +28,11 @@ highlight, and a restrained shadow. Pressed controls move only one pixel
 inward. Content sections rely on borders, rows, and spacing instead of layers
 of floating cards.
 
-The existing theme toggle remains localStorage-backed. Focus is visible, text
-labels remain alongside navigation icons, and color is never the only status
-signal.
+Appearance is localStorage-backed under the typed user-preferences service.
+The bottom user menu exposes a nested System/Dark/Light choice, with System
+following the device color-scheme media query. Focus is visible, text labels
+remain alongside expanded navigation icons, compact navigation has accessible
+tooltips/titles, and color is never the only status signal.
 
 ## Sizing baseline
 

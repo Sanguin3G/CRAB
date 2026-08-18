@@ -29,6 +29,12 @@ contains only the allowlisted profiles:
 The default is Economy. Tests use a fake `IChatClient` and do not consume
 Gemini quota.
 
+The Web application stores only local UI preferences in browser localStorage
+under `crab.user-preferences.v1`: theme, default model profile, and reasoning
+preference. CRM records, conversations, agent sessions, and secrets are not
+stored there. Change appearance through the user/avatar menu; change AI
+defaults through `/settings`.
+
 ## HTTPS certificate
 
 ```bash

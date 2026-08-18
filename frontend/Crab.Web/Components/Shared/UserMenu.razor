@@ -1,0 +1,65 @@
+@inject IOptions<DemoUserOptions> DemoUserOptions
+
+<div class="crm-user-menu-anchor">
+    <button type="button"
+            class="crm-user-menu-trigger"
+            aria-haspopup="menu"
+            aria-expanded="@(IsOpen ? "true" : "false")"
+            aria-controls="user-menu"
+            aria-label="Open user menu"
+            @onclick="OnToggle">
+        <span class="crm-rm-avatar" aria-hidden="true">NA</span>
+        <span class="crm-rm-copy">
+            <strong>@DemoUserOptions.Value.DisplayName</strong>
+            <span>@DemoUserOptions.Value.Role</span>
+        </span>
+        <CrabIcon Name="chevron-up" CssClass="crm-user-menu-trigger-chevron" />
+    </button>
+
+    @if (IsOpen)
+    {
+        <div id="user-menu"
+             class="crm-user-menu-popover"
+             role="menu"
+             aria-label="User menu"
+             @onclick:stopPropagation="true"
+             @onkeydown="HandleKeyDown">
+            <div class="crm-user-menu-identity">
+                <span class="crm-rm-avatar" aria-hidden="true">NA</span>
+                <span class="crm-rm-copy">
+                    <strong>@DemoUserOptions.Value.DisplayName</strong>
+                    <span>@DemoUserOptions.Value.Role</span>
+                    <small>Demo identity</small>
+                </span>
+            </div>
+
+            <div class="crm-menu-divider" role="separator"></div>
+
+            <div class="crm-appearance-menu-anchor">
+                <button type="button"
+                        class="crm-user-menu-item"
+                        role="menuitem"
+                        aria-haspopup="menu"
+                        aria-expanded="@(AppearanceOpen ? "true" : "false")"
+                        aria-controls="appearance-menu"
+                        @onclick="OnToggleAppearance">
+                    <CrabIcon Name="sun" />
+                    <span>Appearance</span>
+                    <CrabIcon Name="chevron-right" CssClass="crm-menu-chevron" />
+                </button>
+                <AppearanceMenu IsOpen="AppearanceOpen"
+                                SelectedTheme="SelectedTheme"
+                                OnSelect="OnThemeSelected"
+                                OnClose="OnCloseAppearance" />
+            </div>
+
+            <NavLink href="/settings"
+                     class="crm-user-menu-item"
+                     role="menuitem"
+                     @onclick="OnCloseMenu">
+                <CrabIcon Name="settings" />
+                <span>Settings</span>
+            </NavLink>
+        </div>
+    }
+</div>

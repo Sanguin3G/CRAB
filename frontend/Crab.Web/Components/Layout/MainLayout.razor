@@ -1,11 +1,20 @@
 @inherits LayoutComponentBase
 
-<div class="crm-app-shell">
-    <AppSidebar />
-    <div class="crm-main-stage">
+<div class="crm-app-shell @(navigationMode == NavigationMode.Compact ? "crm-app-shell-compact" : "")">
+    <AppSidebar NavigationMode="navigationMode"
+                UserMenuOpen="userMenuOpen"
+                AppearanceMenuOpen="appearanceMenuOpen"
+                SelectedTheme="preferences.Current.Theme"
+                OnToggleNavigation="ToggleNavigationAsync"
+                OnToggleUserMenu="ToggleUserMenuAsync"
+                OnToggleAppearanceMenu="ToggleAppearanceMenuAsync"
+                OnThemeSelected="SelectThemeAsync"
+                OnCloseAppearanceMenu="CloseAppearanceMenuAsync"
+                OnCloseMenu="CloseMenusAsync" />
+    <div class="crm-main-stage" @onclick="CloseMenusAsync">
         <main class="crm-main">
             @Body
         </main>
-        <footer class="crm-footer">CRAB · Day 4 synthetic CRM workstation</footer>
+        <footer class="crm-footer">CRAB · Synthetic CRM workstation</footer>
     </div>
 </div>

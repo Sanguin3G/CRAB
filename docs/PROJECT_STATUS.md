@@ -7,8 +7,10 @@ Day 5 implementation pass.
 
 ## Current milestone
 
-Day 5 P0 complete: Campaign is the third CRM context, and the CRAB Assistant
-now has a real Agent Framework/Gemini path behind the existing API boundary.
+Day 5 P0 plus assistant-workspace polish complete: Campaign is the third CRM
+context, the CRAB Assistant has a real Agent Framework/Gemini path, and the
+Blazor workstation now supports focused assistant layouts, compact navigation,
+quick appearance preferences, and AI defaults.
 
 ## Implemented
 
@@ -39,14 +41,24 @@ now has a real Agent Framework/Gemini path behind the existing API boundary.
   `ICrmClient`;
 - session-scoped `ActiveCustomerId` in Agent Framework StateBag;
 - structured logs for conversation, profile/model, duration, and tool name;
-- Blazor assistant message list, composer, busy/error handling, reset action,
-  typed model selector, and subtle response model metadata.
+- Blazor assistant message list, safe Markdown rendering, composer,
+  busy/error handling, reset action, and subtle response model metadata;
+- `Docked`, `Focus`, and `Hidden` assistant layout modes without destroying the
+  conversation component;
+- expanded/compact desktop navigation rail with an anchored demo user menu;
+- nested `Appearance -> System / Dark / Light` menu with immediate theme
+  application and system-theme reaction;
+- local `crab.user-preferences.v1` storage for theme, default model, and
+  reasoning preference only;
+- `/settings` AI surface for new-conversation defaults. The assistant no
+  longer exposes a day-to-day model selector in its header.
 
 ### Documentation and tests
 
 - runtime decision documented in ADR 0002;
 - Gemini key setup documented without committing secrets;
-- deterministic fake-provider tests; normal tests do not call Gemini.
+- deterministic fake-provider tests, including reasoning-option forwarding;
+  normal tests do not call Gemini.
 
 ## Current architecture
 
@@ -67,9 +79,11 @@ Crab.Api
 
 `Crab.Web` owns presentation state and calls only `Crab.Api`. `Crab.Api` owns
 normalized contracts, CRM integration, the agent application service, typed
-model-profile resolution, and in-memory sessions. `Crab.MockCrm` owns EF
-entities, migrations, seed data, and SQLite. Agent tools do not access the mock
-database directly.
+model-profile/reasoning resolution, and in-memory sessions. `Crab.Web` keeps
+theme/default AI preferences in browser localStorage through a small typed
+service; it does not store CRM records, chat history, agent state, responses,
+or secrets. `Crab.MockCrm` owns EF entities, migrations, seed data, and SQLite.
+Agent tools do not access the mock database directly.
 
 ## Known limitations
 
@@ -77,6 +91,9 @@ database directly.
 - Agent sessions are process-local and disappear on API restart.
 - The requested model IDs are configuration-backed and allowlisted; provider
   availability still needs explicit manual verification.
+- The current workstation browser pass was server/render and asset verified;
+  an in-app browser connector was unavailable for automated visual click-through
+  in this environment.
 - CRM data remains synthetic development data only.
 
 ## Deferred
@@ -92,16 +109,19 @@ database directly.
 - `npm run css:build --prefix frontend/Crab.Web`: pass;
 - `dotnet restore CRAB.sln`: pass;
 - `dotnet build CRAB.sln`: pass, 0 warnings and 0 errors;
-- `dotnet test CRAB.sln`: pass — 52 tests (34 API, 18 Mock CRM);
+- `dotnet test CRAB.sln`: pass — 53 tests (35 API, 18 Mock CRM);
 - `dotnet format CRAB.sln --verify-no-changes`: pass;
 - manual HTTP check: pass — seeded Campaign data returned through `Crab.Api`
   and chat without a key returned a safe 503;
-- rendered `/workspace` check: pass — assistant, Campaigns, and model selector
-  are present and no key is rendered;
+- rendered `/workspace` and `/settings` check: pass — assistant, Campaigns,
+  compact-navigation markup, AI defaults surface, and no key are rendered;
+- generated asset check: pass — flexible assistant width, uncapped message
+  scrolling, nested appearance menu styles, and System theme media-query logic
+  are present in served assets;
 - native pgvector check: no PostgreSQL process/listener was available, so no
   extension command was run; Docker was not started;
-- real Gemini manual call: not run because no configured key was present in
-  environment variables or user-secrets.
+- real Gemini manual call: user-confirmed successful in the preceding session;
+  it was not repeated during this UI pass to avoid unnecessary quota use.
 
 ## Next milestone
 

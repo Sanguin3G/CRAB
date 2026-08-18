@@ -1,57 +1,102 @@
-@inject IOptions<DemoUserOptions> DemoUserOptions
-
-<aside class="crm-sidebar" aria-label="CRAB application navigation">
+<aside class="crm-sidebar @(NavigationMode == NavigationMode.Compact ? "crm-sidebar-compact" : "")"
+       aria-label="CRAB application navigation">
     <div class="crm-sidebar-brand">
-        <a href="/" class="crm-brand-lockup">
+        <a href="/" class="crm-brand-lockup" title="CRAB home">
             <CrabMark CssClass="crm-brand-mark" Label="CRAB home" />
-            <span class="crm-brand-copy">
+            <span class="crm-brand-copy crm-sidebar-expandable">
                 <span class="crm-brand-name">CRAB</span>
                 <span class="crm-brand-tagline">Banking relationship desk</span>
             </span>
         </a>
-        <span class="crm-sidebar-environment"><span class="crm-status-dot" aria-hidden="true"></span> Local CRM simulation</span>
+        <button type="button"
+                class="crm-sidebar-toggle"
+                aria-label="@(NavigationMode == NavigationMode.Compact ? "Expand navigation" : "Collapse navigation")"
+                aria-expanded="@(NavigationMode == NavigationMode.Expanded ? "true" : "false")"
+                aria-controls="crab-primary-navigation"
+                title="@(NavigationMode == NavigationMode.Compact ? "Expand navigation" : "Collapse navigation")"
+                @onclick="OnToggleNavigation">
+            <CrabIcon Name="@(NavigationMode == NavigationMode.Compact ? "chevron-right" : "chevron-left")" />
+        </button>
+        <span class="crm-sidebar-environment crm-sidebar-expandable">
+            <span class="crm-status-dot" aria-hidden="true"></span> Local CRM simulation
+        </span>
     </div>
 
-    <nav class="crm-sidebar-nav" aria-label="Primary">
+    <nav id="crab-primary-navigation" class="crm-sidebar-nav" aria-label="Primary">
         <div class="crm-nav-group">
-            <p class="crm-nav-label">Work</p>
-            <NavLink href="/" Match="NavLinkMatch.All" class="crm-nav-link">
+            <p class="crm-nav-label crm-sidebar-expandable">Work</p>
+            <NavLink href="/" Match="NavLinkMatch.All" class="crm-nav-link" title="Workspace home" @onclick="OnCloseMenu">
                 <CrabIcon Name="home" />
-                <span>Workspace home</span>
+                <span class="crm-sidebar-expandable">Workspace home</span>
             </NavLink>
-            <NavLink href="/workspace" class="crm-nav-link">
+            <NavLink href="/workspace" class="crm-nav-link" title="Customer record" @onclick="OnCloseMenu">
                 <CrabIcon Name="customers" />
-                <span>Customer record</span>
+                <span class="crm-sidebar-expandable">Customer record</span>
             </NavLink>
         </div>
 
         <div class="crm-nav-group">
-            <p class="crm-nav-label">Intelligence</p>
-            <a href="/workspace#assistant" class="crm-nav-link">
+            <p class="crm-nav-label crm-sidebar-expandable">Intelligence</p>
+            <a href="/workspace#assistant" class="crm-nav-link" title="CRAB Assistant" @onclick="OnCloseMenu">
                 <CrabIcon Name="assistant" />
-                <span>CRAB Assistant</span>
-                <span class="crm-nav-link-badge">Off</span>
+                <span class="crm-sidebar-expandable">CRAB Assistant</span>
+                <span class="crm-nav-link-badge crm-sidebar-expandable">Ready</span>
             </a>
         </div>
 
         <div class="crm-nav-group">
-            <p class="crm-nav-label">System</p>
-            <NavLink href="/system-status" class="crm-nav-link">
+            <p class="crm-nav-label crm-sidebar-expandable">System</p>
+            <NavLink href="/settings" class="crm-nav-link" title="Settings" @onclick="OnCloseMenu">
+                <CrabIcon Name="settings" />
+                <span class="crm-sidebar-expandable">Settings</span>
+            </NavLink>
+            <NavLink href="/system-status" class="crm-nav-link" title="System status" @onclick="OnCloseMenu">
                 <CrabIcon Name="system" />
-                <span>System status</span>
+                <span class="crm-sidebar-expandable">System status</span>
             </NavLink>
         </div>
     </nav>
 
     <div class="crm-sidebar-bottom">
-        <div class="crm-rm-identity">
-            <span class="crm-rm-avatar" aria-hidden="true">NA</span>
-            <span class="crm-rm-copy">
-                <strong>@DemoUserOptions.Value.DisplayName</strong>
-                <span>@DemoUserOptions.Value.Role</span>
-                <span class="crm-rm-demo">Demo identity</span>
-            </span>
-        </div>
-        <ThemeToggle />
+        <UserMenu IsOpen="UserMenuOpen"
+                  AppearanceOpen="AppearanceMenuOpen"
+                  SelectedTheme="SelectedTheme"
+                  OnToggle="OnToggleUserMenu"
+                  OnToggleAppearance="OnToggleAppearanceMenu"
+                  OnThemeSelected="OnThemeSelected"
+                  OnCloseAppearance="OnCloseAppearanceMenu"
+                  OnCloseMenu="OnCloseMenu" />
     </div>
 </aside>
+
+@code {
+    [Parameter]
+    public NavigationMode NavigationMode { get; set; }
+
+    [Parameter]
+    public bool UserMenuOpen { get; set; }
+
+    [Parameter]
+    public bool AppearanceMenuOpen { get; set; }
+
+    [Parameter]
+    public ThemePreference SelectedTheme { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleNavigation { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleUserMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleAppearanceMenu { get; set; }
+
+    [Parameter]
+    public EventCallback<ThemePreference> OnThemeSelected { get; set; }
+
+    [Parameter]
+    public EventCallback OnCloseAppearanceMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnCloseMenu { get; set; }
+}

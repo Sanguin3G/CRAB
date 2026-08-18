@@ -1,0 +1,65 @@
+@page "/settings"
+
+<PageTitle>CRAB · Settings</PageTitle>
+
+<section class="crm-page-shell crm-settings-page" aria-labelledby="settings-heading">
+    <header class="crm-page-heading">
+        <div>
+            <p class="crm-eyebrow">Workspace preferences</p>
+            <h1 id="settings-heading" class="crm-page-title">Settings</h1>
+            <p class="crm-page-subtitle">Keep everyday appearance controls in the user menu. Advanced assistant defaults live here.</p>
+        </div>
+    </header>
+
+    @if (!preferencesLoaded)
+    {
+        <p class="crm-inline-state crm-inline-state-info" role="status">Loading preferences…</p>
+    }
+    else
+    {
+        <section class="crm-settings-card" aria-labelledby="ai-settings-heading">
+            <div class="crm-settings-card-heading">
+                <div>
+                    <p class="crm-eyebrow">Intelligence</p>
+                    <h2 id="ai-settings-heading">AI assistant</h2>
+                    <p>These defaults are copied into new conversations. Existing conversations keep their own configuration.</p>
+                </div>
+                <span class="crm-settings-provider-badge"><CrabIcon Name="assistant" /> Gemini</span>
+            </div>
+
+            <div class="crm-settings-fields">
+                <div class="crm-settings-field">
+                    <label for="settings-model">Default model</label>
+                    <select id="settings-model" class="crm-settings-select" value="@selectedModel" @onchange="HandleModelChanged">
+                        <option value="Economy">@CrabModelProfileCatalog.SettingsLabel(CrabModelProfile.Economy)</option>
+                        <option value="Demo">@CrabModelProfileCatalog.SettingsLabel(CrabModelProfile.Demo)</option>
+                    </select>
+                    <p>@CrabModelProfileCatalog.Description(selectedModel)</p>
+                </div>
+
+                <div class="crm-settings-field">
+                    <label for="settings-reasoning">Reasoning</label>
+                    <select id="settings-reasoning" class="crm-settings-select" value="@selectedReasoning" @onchange="HandleReasoningChanged">
+                        <option value="Automatic">Automatic · Recommended</option>
+                        <option value="Minimal">Minimal</option>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                    <p>CRAB uses the recommended reasoning behavior for the selected model.</p>
+                </div>
+            </div>
+
+            <details class="crm-settings-advanced" open="@(selectedReasoning != ReasoningPreference.Automatic)">
+                <summary>Advanced reasoning</summary>
+                <p>Use a stronger or faster reasoning level for new conversations. Provider support may vary by model.</p>
+                <div class="crm-settings-metadata">
+                    <span>Economy model ID <code>@CrabModelProfileCatalog.ModelId(CrabModelProfile.Economy)</code></span>
+                    <span>Demo model ID <code>@CrabModelProfileCatalog.ModelId(CrabModelProfile.Demo)</code></span>
+                </div>
+            </details>
+        </section>
+
+        <p class="crm-settings-note"><CrabIcon Name="system" /> Preferences are stored locally in this browser. CRM records, conversation history, and API keys are not stored here.</p>
+    }
+</section>

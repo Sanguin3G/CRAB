@@ -1,0 +1,24 @@
+@if (IsOpen)
+{
+    <div id="appearance-menu"
+         class="crm-appearance-menu"
+         role="menu"
+         aria-label="Appearance options"
+         @onkeydown="HandleKeyDown">
+        @foreach (var option in options)
+        {
+            <button type="button"
+                    role="menuitem"
+                    class="crm-user-menu-item crm-appearance-option @(SelectedTheme == option.Preference ? "is-selected" : "")"
+                    aria-label="@option.Label"
+                    @onclick="() => OnSelect.InvokeAsync(option.Preference)">
+                <CrabIcon Name="@option.Icon" />
+                <span>@option.Label</span>
+                @if (SelectedTheme == option.Preference)
+                {
+                    <CrabIcon Name="check" CssClass="crm-menu-check" />
+                }
+            </button>
+        }
+    </div>
+}

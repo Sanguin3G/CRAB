@@ -1,0 +1,37 @@
+using Crab.Web.Preferences;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Crab.Web.Components.Shared;
+
+public partial class UserMenu
+{
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public bool AppearanceOpen { get; set; }
+
+    [Parameter]
+    public ThemePreference SelectedTheme { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleAppearance { get; set; }
+
+    [Parameter]
+    public EventCallback<ThemePreference> OnThemeSelected { get; set; }
+
+    [Parameter]
+    public EventCallback OnCloseAppearance { get; set; }
+
+    [Parameter]
+    public EventCallback OnCloseMenu { get; set; }
+
+    private Task HandleKeyDown(KeyboardEventArgs args) =>
+        args.Key == "Escape"
+            ? AppearanceOpen ? OnCloseAppearance.InvokeAsync() : OnCloseMenu.InvokeAsync()
+            : Task.CompletedTask;
+}

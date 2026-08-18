@@ -4,4 +4,5 @@ public sealed record ChatResponse(
     Guid ConversationId,
     string Message,
     CrabModelProfile ModelProfile,
-    string ModelId);
+    string ModelId,
+    ReasoningPreference Reasoning);

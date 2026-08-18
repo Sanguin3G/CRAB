@@ -4,7 +4,8 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 4 -- SQLite mock CRM with customer, interaction, and opportunity review.
+Day 5 -- Campaign CRM context, real Agent Framework/Gemini chat, and assistant
+workstation polish.
 
 The current implementation includes:
 
@@ -14,7 +15,12 @@ The current implementation includes:
 - Tailwind CSS v4;
 - health checks and built-in OpenAPI;
 - API and mock CRM integration tests;
-- global light/dark theme persistence;
+- System/Dark/Light appearance preferences through the bottom user menu;
+- compact or expanded navigation rail;
+- Docked, Focus, and Hidden CRAB Assistant layouts;
+- AI defaults under Settings, with Economy and Demo model profiles plus typed
+  reasoning preferences;
+- safe Markdown assistant responses and independently scrolling chat;
 - synthetic SQLite-backed Crab.MockCrm;
 - HTTP path Crab.Web -> Crab.Api -> Crab.MockCrm;
 - customer search, selection, masked profile details, and product maturity states;
@@ -23,7 +29,8 @@ The current implementation includes:
 - safe LocalMock provider status and source metadata for customer details;
 - GitHub Actions CI.
 
-Chat, LLM, PostgreSQL, pgvector, Redis, RAG, authentication, and persistent audit behavior remain deferred.
+PostgreSQL, pgvector, Redis, RAG, authentication, durable chat history, and
+persistent audit behavior remain deferred.
 
 ## Repository structure
 
@@ -57,7 +64,8 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 4. PostgreSQL, pgvector, and container setup remain deferred.
+Docker is not required to build or run Day 5. PostgreSQL, pgvector, and
+container setup remain deferred.
 
 ## Initial setup
 

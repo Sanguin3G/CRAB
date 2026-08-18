@@ -1,0 +1,93 @@
+const preferenceKey = "crab.user-preferences.v1";
+const legacyThemeKey = "crab-theme";
+
+let systemMediaQuery;
+let systemThemeHandler;
+
+function normalizeTheme(theme) {
+    return theme === "Dark" || theme === "Light" || theme === "System" ? theme : "System";
+}
+
+function normalizePreferences(preferences) {
+    const reasoning = preferences?.reasoning ?? preferences?.Reasoning;
+
+    return {
+        theme: normalizeTheme(preferences?.theme ?? preferences?.Theme),
+        defaultModel: (preferences?.defaultModel ?? preferences?.DefaultModel) === "Demo" ? "Demo" : "Economy",
+        reasoning: ["Automatic", "Minimal", "Low", "Medium", "High"].includes(reasoning)
+            ? reasoning
+            : "Automatic"
+    };
+}
+
+function readPreferences() {
+    try {
+        const raw = window.localStorage.getItem(preferenceKey);
+        if (raw) {
+            return normalizePreferences(JSON.parse(raw));
+        }
+
+        const legacyTheme = window.localStorage.getItem(legacyThemeKey);
+        if (legacyTheme === "dark" || legacyTheme === "light") {
+            return normalizePreferences({ theme: legacyTheme === "dark" ? "Dark" : "Light" });
+        }
+    } catch (error) {
+        // Use safe defaults when browser storage is unavailable or malformed.
+    }
+
+    return normalizePreferences(null);
+}
+
+function resolvedTheme(theme) {
+    if (theme !== "System") {
+        return theme.toLowerCase();
+    }
+
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyResolvedTheme(theme) {
+    const resolved = resolvedTheme(theme);
+    document.documentElement.classList.toggle("dark", resolved === "dark");
+    document.documentElement.style.colorScheme = resolved;
+}
+
+function subscribeToSystemTheme(theme) {
+    if (systemMediaQuery && systemThemeHandler) {
+        systemMediaQuery.removeEventListener("change", systemThemeHandler);
+        systemMediaQuery = undefined;
+        systemThemeHandler = undefined;
+    }
+
+    if (theme !== "System" || !window.matchMedia) {
+        return;
+    }
+
+    systemMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    systemThemeHandler = () => applyResolvedTheme("System");
+    systemMediaQuery.addEventListener("change", systemThemeHandler);
+}
+
+function applyTheme(theme) {
+    const normalized = normalizeTheme(theme);
+    subscribeToSystemTheme(normalized);
+    applyResolvedTheme(normalized);
+}
+
+export function loadPreferences() {
+    const preferences = readPreferences();
+    applyTheme(preferences.theme);
+    return preferences;
+}
+
+export function savePreferences(theme, defaultModel, reasoning) {
+    const preferences = normalizePreferences({ theme, defaultModel, reasoning });
+
+    try {
+        window.localStorage.setItem(preferenceKey, JSON.stringify(preferences));
+    } catch (error) {
+        // The preference still applies for the current session.
+    }
+
+    applyTheme(preferences.theme);
+}

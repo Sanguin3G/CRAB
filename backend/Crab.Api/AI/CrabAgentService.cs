@@ -64,10 +64,11 @@ public sealed class CrabAgentService(
             }
 
             logger.LogInformation(
-                "CRAB agent run started. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}",
+                "CRAB agent run started. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, Reasoning={Reasoning}",
                 conversationId,
                 modelProfile,
-                modelId);
+                modelId,
+                request.Reasoning);
 
             var runOptions = new ChatClientAgentRunOptions(
                 new ChatOptions
@@ -75,7 +76,8 @@ public sealed class CrabAgentService(
                     ModelId = modelId,
                     Temperature = 0,
                     MaxOutputTokens = 1024,
-                    Tools = sessionEntry.Tools
+                    Tools = sessionEntry.Tools,
+                    Reasoning = ToReasoningOptions(request.Reasoning)
                 });
 
             var response = await sessionEntry.Agent.RunAsync(
@@ -85,17 +87,19 @@ public sealed class CrabAgentService(
                 cancellationToken);
 
             logger.LogInformation(
-                "CRAB agent run completed. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, DurationMs={DurationMs}",
+                "CRAB agent run completed. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, Reasoning={Reasoning}, DurationMs={DurationMs}",
                 conversationId,
                 modelProfile,
                 modelId,
+                request.Reasoning,
                 stopwatch.ElapsedMilliseconds);
 
             return new ContractChatResponse(
                 conversationId,
                 string.IsNullOrWhiteSpace(response.Text) ? "The assistant returned no text." : response.Text,
                 modelProfile,
-                modelId);
+                modelId,
+                request.Reasoning);
         }
         catch (AiConfigurationException)
         {
@@ -113,10 +117,11 @@ public sealed class CrabAgentService(
         {
             logger.LogError(
                 exception,
-                "CRAB agent run failed. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, DurationMs={DurationMs}",
+                "CRAB agent run failed. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, Reasoning={Reasoning}, DurationMs={DurationMs}",
                 conversationId,
                 modelProfile,
                 modelId,
+                request.Reasoning,
                 stopwatch.ElapsedMilliseconds);
             throw new AiProviderException("The AI provider could not complete the request.", exception);
         }
@@ -157,7 +162,23 @@ public sealed class CrabAgentService(
         {
             throw new AiRequestException("The selected model profile is not supported.");
         }
+
+        if (!Enum.IsDefined(request.Reasoning))
+        {
+            throw new AiRequestException("The selected reasoning preference is not supported.");
+        }
     }
+
+    private static ReasoningOptions? ToReasoningOptions(ReasoningPreference preference) =>
+        preference switch
+        {
+            ReasoningPreference.Automatic => null,
+            ReasoningPreference.Minimal => new ReasoningOptions { Effort = ReasoningEffort.None },
+            ReasoningPreference.Low => new ReasoningOptions { Effort = ReasoningEffort.Low },
+            ReasoningPreference.Medium => new ReasoningOptions { Effort = ReasoningEffort.Medium },
+            ReasoningPreference.High => new ReasoningOptions { Effort = ReasoningEffort.High },
+            _ => throw new ArgumentOutOfRangeException(nameof(preference), preference, "Unsupported reasoning preference.")
+        };
 
     private sealed class SessionEntry
     {

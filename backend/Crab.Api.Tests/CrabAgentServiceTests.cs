@@ -54,6 +54,22 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
+    public async Task Non_default_reasoning_preference_is_forwarded_to_the_chat_client()
+    {
+        var chatClient = new FakeChatClient();
+        var service = CreateService(chatClient);
+
+        await service.SendAsync(new ChatRequest
+        {
+            Message = "Phân tích ngắn gọn.",
+            Reasoning = ReasoningPreference.Medium
+        });
+
+        Assert.NotNull(chatClient.LastOptions?.Reasoning);
+        Assert.Equal(ReasoningEffort.Medium, chatClient.LastOptions.Reasoning.Effort);
+    }
+
+    [Fact]
     public async Task Provider_failure_is_wrapped_without_exposing_provider_details()
     {
         var chatClient = new FakeChatClient { Failure = new InvalidOperationException("provider secret") };
@@ -135,12 +151,15 @@ public sealed class CrabAgentServiceTests
 
         public Exception? Failure { get; init; }
 
+        public ChatOptions? LastOptions { get; private set; }
+
         public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
             CancellationToken cancellationToken = default)
         {
             Calls.Add(messages.ToList());
+            LastOptions = options;
 
             if (Failure is not null)
             {

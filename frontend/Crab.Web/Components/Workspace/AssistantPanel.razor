@@ -1,24 +1,78 @@
-<aside id="assistant" aria-labelledby="assistant-heading" class="crm-assistant-panel" aria-busy="@isSending">
+<aside id="assistant"
+       aria-labelledby="assistant-heading"
+       class="crm-assistant-panel crm-assistant-panel-@LayoutMode.ToString().ToLowerInvariant()"
+       aria-busy="@isSending">
     <div class="crm-assistant-titlebar">
         <CrabMark CssClass="crm-assistant-mark" Label="CRAB Assistant mascot" />
-        <div>
+        <div class="crm-assistant-heading-copy">
             <p class="crm-assistant-kicker">Intelligence</p>
             <h2 id="assistant-heading" class="crm-assistant-title">CRAB Assistant</h2>
             <p class="crm-assistant-subtitle">Relationship support utility</p>
         </div>
-        <span class="crm-assistant-lamp @(isSending ? "crm-assistant-lamp-busy" : "")" title="@(isSending ? "Assistant is working" : "Assistant ready")"><span aria-hidden="true"></span></span>
+        <span class="crm-assistant-lamp @(isSending ? "crm-assistant-lamp-busy" : "")"
+              title="@(isSending ? "Assistant is working" : "Assistant ready")">
+            <span aria-hidden="true"></span>
+        </span>
+        <div class="crm-assistant-header-actions">
+            @if (LayoutMode == AssistantLayoutMode.Focus)
+            {
+                <button type="button"
+                        class="crm-icon-button"
+                        aria-label="Minimize assistant"
+                        title="Minimize assistant"
+                        @onclick="() => OnLayoutModeChanged.InvokeAsync(AssistantLayoutMode.Docked)">
+                    <CrabIcon Name="minimize" />
+                </button>
+            }
+            else
+            {
+                <button type="button"
+                        class="crm-icon-button"
+                        aria-label="Focus assistant"
+                        title="Focus assistant"
+                        @onclick="() => OnLayoutModeChanged.InvokeAsync(AssistantLayoutMode.Focus)">
+                    <CrabIcon Name="maximize" />
+                </button>
+            }
+            <button type="button"
+                    class="crm-icon-button"
+                    aria-label="Hide assistant"
+                    title="Hide assistant"
+                    @onclick="() => OnLayoutModeChanged.InvokeAsync(AssistantLayoutMode.Hidden)">
+                <CrabIcon Name="close" />
+            </button>
+        </div>
     </div>
 
-    <div class="crm-assistant-context">
-        <p class="crm-assistant-label">Model profile</p>
-        <p class="crm-assistant-context-title">@ProfileLabel(selectedProfile)</p>
-        <p class="crm-assistant-context-copy">CRM facts are retrieved through the application API. The current conversation is kept in memory on the server.</p>
+    <div class="crm-assistant-context-bar">
+        <span class="crm-assistant-context-status">
+            <span aria-hidden="true"></span>
+            @if (ActiveCustomer is null)
+            {
+                <span>CRM context ready</span>
+            }
+            else
+            {
+                <span>Active customer · @ActiveCustomer.FullName · @ActiveCustomer.Id</span>
+            }
+        </span>
+        <span class="crm-assistant-profile-badge">@ProfileLabel(conversationProfile)</span>
+        <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@isSending">New conversation</button>
     </div>
 
     <div class="crm-assistant-messages" aria-live="polite" aria-label="Assistant conversation">
         @if (messages.Count == 0)
         {
-            <p class="crm-assistant-empty">Ask about a customer, opportunity, or campaign to begin.</p>
+            <div class="crm-assistant-empty-state">
+                <p class="crm-assistant-empty-title">Ask CRAB about synthetic CRM data.</p>
+                <p class="crm-assistant-empty-copy">Use a customer name, ID, opportunity, or campaign in your question.</p>
+                <div class="crm-assistant-prompts" aria-label="Suggested prompts">
+                    @foreach (var prompt in suggestedPrompts)
+                    {
+                        <button type="button" class="crm-assistant-prompt" @onclick="() => UsePromptAsync(prompt)">@prompt</button>
+                    }
+                </div>
+            </div>
         }
         else
         {
@@ -26,10 +80,17 @@
             {
                 <article @key="message.Id" class="crm-assistant-chat-message @(message.IsUser ? "crm-assistant-chat-message-user" : "crm-assistant-chat-message-agent")">
                     <p class="crm-assistant-chat-role">@(message.IsUser ? "You" : "CRAB Assistant")</p>
-                    <p class="crm-assistant-chat-text">@message.Text</p>
+                    @if (message.IsUser)
+                    {
+                        <p class="crm-assistant-chat-text">@message.Text</p>
+                    }
+                    else
+                    {
+                        <AssistantMarkdown Text="@message.Text" />
+                    }
                     @if (!message.IsUser && message.ModelId is not null)
                     {
-                        <p class="crm-assistant-chat-meta">@ProfileLabel(message.ModelProfile) · @message.ModelId</p>
+                        <p class="crm-assistant-chat-meta">@ProfileLabel(message.ModelProfile) · @ReasoningLabel(message.Reasoning)</p>
                     }
                 </article>
             }
@@ -41,33 +102,24 @@
         <div class="crm-assistant-error" role="alert">@errorMessage</div>
     }
 
-    <div class="crm-assistant-section">
-        <div class="crm-assistant-composer-heading">
-            <label for="assistant-model" class="crm-assistant-label">Model</label>
-            <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@isSending">New conversation</button>
-        </div>
-        <InputSelect id="assistant-model" @bind-Value="selectedProfile" class="crm-assistant-model-select" aria-label="Assistant model profile">
-            @foreach (var profile in profiles)
-            {
-                <option value="@profile">@ProfileLabel(profile)</option>
-            }
-        </InputSelect>
-    </div>
-
     <EditForm Model="composer" OnSubmit="SubmitAsync" FormName="assistant-chat">
-        <div class="crm-assistant-section">
-            <label for="assistant-message" class="crm-assistant-label">Assistant message</label>
-            <InputTextArea id="assistant-message"
-                           @bind-Value="composer.Message"
-                           rows="3"
-                           maxlength="2000"
-                           placeholder="Ví dụ: Cho tôi xem Nguyễn Văn An."
-                           class="crm-assistant-input"
-                           aria-describedby="assistant-message-help" />
-            <p id="assistant-message-help" class="crm-assistant-input-help">Maximum 2,000 characters. Send only synthetic CRM questions in this demo.</p>
-            <button type="submit" disabled="@(isSending || string.IsNullOrWhiteSpace(composer.Message))" class="crm-control crm-control-assistant crm-assistant-send">
-                @(isSending ? "Working…" : "Send")
-            </button>
+        <div class="crm-assistant-composer">
+            <label for="assistant-message" class="crm-assistant-label">Message</label>
+            <div class="crm-assistant-composer-row">
+                <InputTextArea id="assistant-message"
+                               @bind-Value="composer.Message"
+                               rows="3"
+                               maxlength="2000"
+                               placeholder="Ví dụ: Cho tôi xem Nguyễn Văn An."
+                               class="crm-assistant-input"
+                               aria-describedby="assistant-message-help" />
+                <button type="submit"
+                        disabled="@(isSending || string.IsNullOrWhiteSpace(composer.Message))"
+                        class="crm-control crm-control-assistant crm-assistant-send">
+                    @(isSending ? "Working…" : "Send")
+                </button>
+            </div>
+            <p id="assistant-message-help" class="crm-assistant-input-help">Maximum 2,000 characters. Synthetic CRM data only.</p>
         </div>
     </EditForm>
 </aside>

@@ -45,23 +45,29 @@
     </div>
 
     <div class="crm-assistant-context-bar">
-        <span class="crm-assistant-context-status">
-            <span aria-hidden="true"></span>
-            @if (ActiveCustomer is null)
-            {
-                <span>CRM context ready</span>
-            }
-            else
-            {
-                <span>Active customer · @ActiveCustomer.FullName · @ActiveCustomer.Id</span>
-            }
-        </span>
-        <span class="crm-assistant-profile-badge">@ProfileLabel(conversationProfile)</span>
-        <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@isSending">New conversation</button>
+        <div class="crm-assistant-meta-row">
+            <span class="crm-assistant-context-chip">
+                <span class="crm-assistant-status-dot" aria-hidden="true"></span>
+                <span>CRM context · Ready</span>
+            </span>
+            <span class="crm-assistant-model-chip">
+                <span class="crm-assistant-chip-label">Model</span>
+                <strong>@ProfileName(ConversationState.ConversationProfile)</strong>
+                <small>@ProviderModelLabel(ConversationState.ConversationProfile)</small>
+            </span>
+            <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@isSending">New conversation</button>
+        </div>
+        @if (ActiveCustomer is not null)
+        {
+            <div class="crm-assistant-active-entity">
+                <span>Active customer</span>
+                <strong>@ActiveCustomer.FullName · @ActiveCustomer.Id</strong>
+            </div>
+        }
     </div>
 
     <div class="crm-assistant-messages" aria-live="polite" aria-label="Assistant conversation">
-        @if (messages.Count == 0)
+        @if (ConversationState.Messages.Count == 0)
         {
             <div class="crm-assistant-empty-state">
                 <p class="crm-assistant-empty-title">Ask CRAB about synthetic CRM data.</p>
@@ -76,7 +82,7 @@
         }
         else
         {
-            @foreach (var message in messages)
+            @foreach (var message in ConversationState.Messages)
             {
                 <article @key="message.Id" class="crm-assistant-chat-message @(message.IsUser ? "crm-assistant-chat-message-user" : "crm-assistant-chat-message-agent")">
                     <p class="crm-assistant-chat-role">@(message.IsUser ? "You" : "CRAB Assistant")</p>

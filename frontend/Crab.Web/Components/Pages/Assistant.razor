@@ -1,0 +1,19 @@
+@page "/assistant"
+
+<PageTitle>CRAB · Intelligence</PageTitle>
+
+<section class="crm-page-shell crm-intelligence-page" aria-labelledby="intelligence-heading">
+    <header class="crm-page-heading crm-intelligence-heading">
+        <div>
+            <p class="crm-eyebrow">Relationship management intelligence</p>
+            <h1 id="intelligence-heading" class="crm-page-title">CRAB Intelligence</h1>
+            <p class="crm-page-subtitle">Your focused assistant workspace for relationship management.</p>
+        </div>
+    </header>
+
+    <div class="crm-intelligence-primary">
+        <AssistantPanel ActiveCustomer="AssistantState.ActiveCustomer"
+                        LayoutMode="AssistantLayoutMode.Focus"
+                        OnLayoutModeChanged="ReturnToWorkspaceAsync" />
+    </div>
+</section>

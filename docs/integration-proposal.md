@@ -1,6 +1,7 @@
 # Integration proposal
 
-Status: Planned — not implemented in Phase 0
+Status: Reference proposal — CRM integration and future infrastructure remain
+planned; the Day 5 agent runtime is implemented separately in ADR 0002.
 
 ## CRM Sandbox integration
 
@@ -28,7 +29,11 @@ Future assistant output should be grounded in retrieved CRM and approved knowled
 
 ## LLM gateway
 
-An API-owned gateway may later isolate provider configuration, model selection, timeout behavior, and safety rules. No LLM client is implemented now.
+The current Day 5 implementation keeps the agent application service in
+`Crab.Api`, uses Microsoft Agent Framework with Gemini through
+`Microsoft.Extensions.AI.IChatClient`, and keeps model profiles allowlisted.
+An API-owned provider boundary may later add durable policy, evaluation, and
+audit concerns; it must not become a redundant wrapper around `IChatClient`.
 
 ## PostgreSQL and pgvector
 
@@ -40,7 +45,10 @@ Future audit records may capture important actions, source references, and gener
 
 ## Context management
 
-Conversation context may later use an in-memory store or Redis. Session state today is not an MCP or context implementation.
+The current demo uses process-local Microsoft Agent Framework `AgentSession`
+instances and a small CRM context StateBag. Redis, durable history, and MCP
+remain future work; the original MCP-oriented proposal below is not a current
+runtime dependency.
 
 ## Data privacy
 

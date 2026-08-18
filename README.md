@@ -18,6 +18,8 @@ The current implementation includes:
 - System/Dark/Light appearance preferences through the bottom user menu;
 - compact or expanded navigation rail;
 - Docked, Focus, and Hidden CRAB Assistant layouts;
+- assistant-first CRAB Intelligence workspace at `/assistant`, reusing the
+  same conversation presentation state as `/workspace`;
 - AI defaults under Settings, with Economy and Demo model profiles plus typed
   reasoning preferences;
 - safe Markdown assistant responses and independently scrolling chat;
@@ -119,6 +121,7 @@ Expected URLs:
 - OpenAPI JSON: https://localhost:7101/openapi/v1.json
 - Web: https://localhost:7201
 - Workspace: https://localhost:7201/workspace
+- CRAB Intelligence: https://localhost:7201/assistant
 - System Status: https://localhost:7201/system-status
 
 The request path is:

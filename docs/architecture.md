@@ -14,6 +14,7 @@ flowchart LR
     Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
     Agent --> Session[(In-memory AgentSession)]
     Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
+    Web --> Scoped[Scoped assistant presentation state<br/>conversation/context across routes]
 ```
 
 The current customer flow is:
@@ -25,6 +26,8 @@ Browser -> Crab.Web -> HTTP -> Crab.Api -> ICrmClient/HTTP -> Crab.MockCrm -> EF
 Responsibilities and boundaries:
 
 - `Crab.Web` renders the Blazor UI, owns local page state, and calls only `Crab.Api`.
+- `Crab.Web` exposes `/workspace` as the CRM-first view and `/assistant` as the
+  assistant-first CRAB Intelligence view. Both reuse the same assistant panel.
 - `Crab.Api` exposes normalized application endpoints, owns the CRM provider
   boundary, and hosts the CRAB agent application service.
 - `ICrmClient` hides provider-specific HTTP details from API controllers.
@@ -43,7 +46,10 @@ Responsibilities and boundaries:
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.
 - The Web shell owns presentation-only layout state: expanded/compact
-  navigation and Docked/Focus/Hidden assistant mode.
+  navigation and Docked/Focus/Hidden assistant mode. A scoped
+  `AssistantWorkspaceState` preserves the Web-side conversation presentation,
+  conversation configuration, and active CRM selection across route changes;
+  it does not replace the API's authoritative `AgentSession` storage.
 - Browser localStorage contains only `crab.user-preferences.v1` with
   System/Dark/Light theme, default model profile, and reasoning preference.
   CRM data, conversation history, agent state, responses, and secrets remain

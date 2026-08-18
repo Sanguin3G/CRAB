@@ -10,7 +10,8 @@ Day 5 implementation pass.
 Day 5 P0 plus assistant-workspace polish complete: Campaign is the third CRM
 context, the CRAB Assistant has a real Agent Framework/Gemini path, and the
 Blazor workstation now supports focused assistant layouts, compact navigation,
-quick appearance preferences, and AI defaults.
+quick appearance preferences, AI defaults, and a dedicated `/assistant` CRAB
+Intelligence workspace.
 
 ## Implemented
 
@@ -46,6 +47,14 @@ quick appearance preferences, and AI defaults.
 - `Docked`, `Focus`, and `Hidden` assistant layout modes without destroying the
   conversation component;
 - expanded/compact desktop navigation rail with an anchored demo user menu;
+- centered compact-rail navigation control and avatar-only compact user trigger;
+- `/assistant` as an assistant-first intelligence route reusing the existing
+  assistant panel and active CRM context;
+- scoped `AssistantWorkspaceState` for conversation presentation state across
+  `/workspace` and `/assistant` navigation. The API remains authoritative for
+  `ConversationId` and the server-side `AgentSession`;
+- separate CRM-readiness, model-profile, and active-customer metadata in the
+  assistant header/context area;
 - nested `Appearance -> System / Dark / Light` menu with immediate theme
   application and system-theme reaction;
 - local `crab.user-preferences.v1` storage for theme, default model, and
@@ -91,9 +100,6 @@ Agent tools do not access the mock database directly.
 - Agent sessions are process-local and disappear on API restart.
 - The requested model IDs are configuration-backed and allowlisted; provider
   availability still needs explicit manual verification.
-- The current workstation browser pass was server/render and asset verified;
-  an in-app browser connector was unavailable for automated visual click-through
-  in this environment.
 - CRM data remains synthetic development data only.
 
 ## Deferred
@@ -113,13 +119,20 @@ Agent tools do not access the mock database directly.
 - `dotnet format CRAB.sln --verify-no-changes`: pass;
 - manual HTTP check: pass — seeded Campaign data returned through `Crab.Api`
   and chat without a key returned a safe 503;
-- rendered `/workspace` and `/settings` check: pass — assistant, Campaigns,
+- rendered `/workspace`, `/assistant`, and `/settings` check: pass — assistant, Campaigns,
   compact-navigation markup, AI defaults surface, and no key are rendered;
 - generated asset check: pass — flexible assistant width, uncapped message
   scrolling, nested appearance menu styles, and System theme media-query logic
   are present in served assets;
 - native pgvector check: no PostgreSQL process/listener was available, so no
   extension command was run; Docker was not started;
+- rendered `/assistant` smoke check: pass - intelligence heading, assistant
+  route link, separated context/model metadata, and no legacy combined profile
+  badge are present;
+- Playwright Edge pass: pass - verified `/assistant` and `/workspace` route
+  navigation, expanded/compact navigation, avatar-only compact user control,
+  Appearance submenu, theme switching, assistant hide/reopen, and the
+  viewport-safe compact Appearance submenu;
 - real Gemini manual call: user-confirmed successful in the preceding session;
   it was not repeated during this UI pass to avoid unnecessary quota use.
 

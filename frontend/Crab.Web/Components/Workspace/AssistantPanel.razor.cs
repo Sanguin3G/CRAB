@@ -3,6 +3,7 @@ using Crab.Contracts.Customers;
 using Crab.Web.ApiClients;
 using Crab.Web.Configuration;
 using Crab.Web.Preferences;
+using Crab.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -23,6 +24,9 @@ public partial class AssistantPanel : IAsyncDisposable
     [Inject]
     private UserPreferencesService Preferences { get; set; } = null!;
 
+    [Inject]
+    private AssistantWorkspaceState ConversationState { get; set; } = null!;
+
     [Parameter]
     public AssistantLayoutMode LayoutMode { get; set; } = AssistantLayoutMode.Docked;
 
@@ -34,10 +38,6 @@ public partial class AssistantPanel : IAsyncDisposable
 
     private readonly CancellationTokenSource lifetimeCts = new();
     private readonly ChatComposerModel composer = new();
-    private readonly List<AssistantMessage> messages = [];
-    private CrabModelProfile conversationProfile = CrabModelProfile.Economy;
-    private ReasoningPreference conversationReasoning = ReasoningPreference.Automatic;
-    private Guid? conversationId;
     private string? errorMessage;
     private bool isSending;
     private bool preferencesLoaded;
@@ -50,7 +50,7 @@ public partial class AssistantPanel : IAsyncDisposable
         }
 
         await Preferences.EnsureLoadedAsync();
-        SetDefaultsForNewConversation();
+        ConversationState.Initialize(Preferences.Current);
         preferencesLoaded = true;
         await InvokeAsync(StateHasChanged);
     }
@@ -65,7 +65,7 @@ public partial class AssistantPanel : IAsyncDisposable
         await Preferences.EnsureLoadedAsync();
         if (!preferencesLoaded)
         {
-            SetDefaultsForNewConversation();
+            ConversationState.Initialize(Preferences.Current);
             preferencesLoaded = true;
         }
 
@@ -73,22 +73,22 @@ public partial class AssistantPanel : IAsyncDisposable
         composer.Message = string.Empty;
         errorMessage = null;
         isSending = true;
-        messages.Add(AssistantMessage.User(message));
+        ConversationState.AddUserMessage(message);
 
         try
         {
             var response = await CrabApiClient.SendChatAsync(
                 new ChatRequest
                 {
-                    ConversationId = conversationId,
+                    ConversationId = ConversationState.ConversationId,
                     Message = message,
-                    ModelProfile = conversationProfile,
-                    Reasoning = conversationReasoning
+                    ModelProfile = ConversationState.ConversationProfile,
+                    Reasoning = ConversationState.ConversationReasoning
                 },
                 lifetimeCts.Token);
 
-            conversationId = response.ConversationId;
-            messages.Add(AssistantMessage.Agent(response));
+            ConversationState.SetConversationId(response.ConversationId);
+            ConversationState.AddAgentMessage(response);
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
         {
@@ -116,22 +116,17 @@ public partial class AssistantPanel : IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        conversationId = null;
-        messages.Clear();
+        ConversationState.StartNewConversation(Preferences.Current);
         composer.Message = string.Empty;
         errorMessage = null;
-        SetDefaultsForNewConversation();
         return InvokeAsync(StateHasChanged);
     }
 
-    private void SetDefaultsForNewConversation()
-    {
-        var preferences = Preferences.Current;
-        conversationProfile = preferences.DefaultModel;
-        conversationReasoning = preferences.Reasoning;
-    }
-
     private static string ProfileLabel(CrabModelProfile profile) => CrabModelProfileCatalog.Label(profile);
+
+    private static string ProfileName(CrabModelProfile profile) => CrabModelProfileCatalog.ProfileName(profile);
+
+    private static string ProviderModelLabel(CrabModelProfile profile) => CrabModelProfileCatalog.ProviderModelLabel(profile);
 
     private static string ReasoningLabel(ReasoningPreference preference) =>
         preference == ReasoningPreference.Automatic ? "Automatic" : preference.ToString();
@@ -146,20 +141,5 @@ public partial class AssistantPanel : IAsyncDisposable
     private sealed class ChatComposerModel
     {
         public string Message { get; set; } = string.Empty;
-    }
-
-    private sealed record AssistantMessage(
-        Guid Id,
-        bool IsUser,
-        string Text,
-        CrabModelProfile ModelProfile,
-        ReasoningPreference Reasoning,
-        string? ModelId)
-    {
-        public static AssistantMessage User(string text) =>
-            new(Guid.NewGuid(), true, text, CrabModelProfile.Economy, ReasoningPreference.Automatic, null);
-
-        public static AssistantMessage Agent(ChatResponse response) =>
-            new(Guid.NewGuid(), false, response.Message, response.ModelProfile, response.Reasoning, response.ModelId);
     }
 }

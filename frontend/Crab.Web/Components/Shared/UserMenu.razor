@@ -2,18 +2,22 @@
 
 <div class="crm-user-menu-anchor">
     <button type="button"
-            class="crm-user-menu-trigger"
+            class="crm-user-menu-trigger @(IsCompact ? "crm-user-menu-trigger-compact" : string.Empty)"
             aria-haspopup="menu"
             aria-expanded="@(IsOpen ? "true" : "false")"
             aria-controls="user-menu"
             aria-label="Open user menu"
+            title="@TriggerTitle"
             @onclick="OnToggle">
         <span class="crm-rm-avatar" aria-hidden="true">NA</span>
-        <span class="crm-rm-copy">
-            <strong>@DemoUserOptions.Value.DisplayName</strong>
-            <span>@DemoUserOptions.Value.Role</span>
-        </span>
-        <CrabIcon Name="chevron-up" CssClass="crm-user-menu-trigger-chevron" />
+        @if (!IsCompact)
+        {
+            <span class="crm-rm-copy">
+                <strong>@DemoUserOptions.Value.DisplayName</strong>
+                <span>@DemoUserOptions.Value.Role</span>
+            </span>
+            <CrabIcon Name="chevron-up" CssClass="crm-user-menu-trigger-chevron" />
+        }
     </button>
 
     @if (IsOpen)

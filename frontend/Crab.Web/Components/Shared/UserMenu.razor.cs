@@ -7,6 +7,9 @@ namespace Crab.Web.Components.Shared;
 public partial class UserMenu
 {
     [Parameter]
+    public bool IsCompact { get; set; }
+
+    [Parameter]
     public bool IsOpen { get; set; }
 
     [Parameter]
@@ -29,6 +32,10 @@ public partial class UserMenu
 
     [Parameter]
     public EventCallback OnCloseMenu { get; set; }
+
+    private string TriggerTitle => IsCompact
+        ? $"{DemoUserOptions.Value.DisplayName} · {DemoUserOptions.Value.Role}"
+        : "Open user menu";
 
     private Task HandleKeyDown(KeyboardEventArgs args) =>
         args.Key == "Escape"

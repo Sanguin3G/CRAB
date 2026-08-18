@@ -4,6 +4,22 @@ namespace Crab.Web.Configuration;
 
 public static class CrabModelProfileCatalog
 {
+    public static string ProfileName(CrabModelProfile profile) =>
+        profile switch
+        {
+            CrabModelProfile.Economy => "Economy",
+            CrabModelProfile.Demo => "Demo",
+            _ => "Unavailable"
+        };
+
+    public static string ProviderModelLabel(CrabModelProfile profile) =>
+        profile switch
+        {
+            CrabModelProfile.Economy => "Gemini 3.5 Flash-Lite",
+            CrabModelProfile.Demo => "Gemini 3.6 Flash",
+            _ => "Unavailable model"
+        };
+
     public static string Label(CrabModelProfile profile) =>
         profile switch
         {

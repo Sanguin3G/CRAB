@@ -37,11 +37,11 @@
 
         <div class="crm-nav-group">
             <p class="crm-nav-label crm-sidebar-expandable">Intelligence</p>
-            <a href="/workspace#assistant" class="crm-nav-link" title="CRAB Assistant" @onclick="OnCloseMenu">
+            <NavLink href="/assistant" Match="NavLinkMatch.All" class="crm-nav-link" title="CRAB Assistant · Ready" @onclick="OnCloseMenu">
                 <CrabIcon Name="assistant" />
                 <span class="crm-sidebar-expandable">CRAB Assistant</span>
                 <span class="crm-nav-link-badge crm-sidebar-expandable">Ready</span>
-            </a>
+            </NavLink>
         </div>
 
         <div class="crm-nav-group">
@@ -59,6 +59,7 @@
 
     <div class="crm-sidebar-bottom">
         <UserMenu IsOpen="UserMenuOpen"
+                  IsCompact="NavigationMode == NavigationMode.Compact"
                   AppearanceOpen="AppearanceMenuOpen"
                   SelectedTheme="SelectedTheme"
                   OnToggle="OnToggleUserMenu"

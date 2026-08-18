@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Crab.Web.Components.Workspace;
+using Crab.Web.Services;
 
 using Crab.Contracts.Customers;
 
@@ -7,12 +8,14 @@ namespace Crab.Web.Components.Pages;
 
 public partial class Workspace
 {
+    [Inject]
+    private AssistantWorkspaceState AssistantState { get; set; } = null!;
+
     private AssistantLayoutMode assistantLayoutMode = AssistantLayoutMode.Docked;
-    private CustomerDetails? activeCustomer;
 
     private Task SetActiveCustomerAsync(CustomerDetails? customer)
     {
-        activeCustomer = customer;
+        AssistantState.SetActiveCustomer(customer);
         return Task.CompletedTask;
     }
 

@@ -2,6 +2,7 @@ using Crab.Web.ApiClients;
 using Crab.Web.Configuration;
 using Crab.Web.Components;
 using Crab.Web.Preferences;
+using Crab.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<UserPreferencesInterop>();
 builder.Services.AddScoped<UserPreferencesService>();
+builder.Services.AddScoped<AssistantWorkspaceState>();
 
 builder.Services.AddHttpClient<CrabApiClient>(client =>
 {

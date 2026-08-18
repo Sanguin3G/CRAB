@@ -19,3 +19,7 @@ npm-debug.log*
 # IDE and OS files
 .DS_Store
 Thumbs.db
+
+# Local browser/visual QA artifacts
+.playwright-cli/
+output/

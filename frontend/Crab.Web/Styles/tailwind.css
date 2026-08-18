@@ -2762,8 +2762,13 @@ a {
     position: absolute;
     inset-inline-end: 0;
     inset-block-start: 0;
-    height: 28px;
-    width: 28px;
+    display: grid;
+    height: 38px;
+    width: 38px;
+    place-items: center;
+    padding: 0;
+    box-shadow: var(--shadow-control);
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 80ms ease;
 }
 
 .crm-sidebar-toggle:hover,
@@ -2774,13 +2779,24 @@ a {
 
 .crm-sidebar-toggle svg,
 .crm-icon-button svg {
-    height: 16px;
-    width: 16px;
+    height: 19px;
+    width: 19px;
 }
 
 .crm-sidebar-compact .crm-sidebar-toggle {
-    inset-inline-end: -5px;
-    inset-block-start: 43px;
+    position: static;
+    inset: auto;
+    margin-inline: auto;
+}
+
+.crm-sidebar-toggle:active {
+    box-shadow: inset 0 1px 3px rgb(21 40 40 / 0.16);
+    transform: translateY(1px);
+}
+
+.crm-sidebar-toggle:focus-visible {
+    outline: 2px solid var(--crm-accent);
+    outline-offset: 2px;
 }
 
 .crm-sidebar-compact .crm-sidebar-expandable,
@@ -2793,7 +2809,9 @@ a {
 }
 
 .crm-sidebar-compact .crm-brand-lockup {
+    width: 40px;
     justify-content: center;
+    padding-inline: 0;
 }
 
 .crm-sidebar-compact .crm-nav-link {
@@ -2811,8 +2829,11 @@ a {
 }
 
 .crm-sidebar-compact .crm-user-menu-trigger {
+    width: 40px;
+    height: 40px;
     justify-content: center;
-    padding-inline: 4px;
+    margin-inline: auto;
+    padding: 2px;
 }
 
 .crm-workspace-grid {
@@ -2832,6 +2853,28 @@ a {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    border-color: color-mix(in srgb, var(--assistant-accent) 42%, var(--border-strong));
+    background: var(--assistant-accent-soft);
+    color: var(--assistant-accent-strong);
+    box-shadow: var(--shadow-control);
+    font-weight: 750;
+    transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease, transform 80ms ease;
+}
+
+.crm-open-assistant:hover {
+    border-color: var(--assistant-accent);
+    background: color-mix(in srgb, var(--assistant-accent-soft) 78%, var(--surface-primary));
+    box-shadow: 0 4px 10px rgb(169 50 83 / .12);
+}
+
+.crm-open-assistant:active {
+    box-shadow: inset 0 1px 3px rgb(21 40 40 / 0.14);
+    transform: translateY(1px);
+}
+
+.crm-open-assistant:focus-visible {
+    outline: 2px solid var(--assistant-accent);
+    outline-offset: 2px;
 }
 
 .crm-open-assistant svg {
@@ -2854,14 +2897,20 @@ a {
 }
 
 .crm-assistant-heading-copy {
+    flex: 1 1 auto;
     min-width: 0;
+}
+
+.crm-assistant-lamp {
+    margin-inline-start: auto;
+    margin-inline-end: 2px;
 }
 
 .crm-assistant-header-actions {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-inline-start: auto;
+    margin-inline-start: 0;
 }
 
 .crm-icon-button {
@@ -2871,8 +2920,7 @@ a {
 }
 
 .crm-assistant-context-bar {
-    display: flex;
-    align-items: center;
+    display: grid;
     gap: 8px;
     min-width: 0;
     border-bottom: 1px solid var(--border-soft);
@@ -2882,30 +2930,92 @@ a {
     font-size: 10px;
 }
 
-.crm-assistant-context-status {
+.crm-assistant-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.crm-assistant-context-chip,
+.crm-assistant-model-chip {
     display: inline-flex;
+    min-height: 26px;
     align-items: center;
     gap: 6px;
-    white-space: nowrap;
-}
-
-.crm-assistant-context-status > span {
-    height: 6px;
-    width: 6px;
+    border: 1px solid var(--border-soft);
     border-radius: 999px;
-    background: var(--crm-accent);
+    padding: 4px 8px;
+    white-space: nowrap;
 }
 
-.crm-assistant-profile-badge {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--assistant-accent-strong);
+.crm-assistant-context-chip {
+    border-color: color-mix(in srgb, var(--status-success) 28%, var(--border-soft));
+    color: var(--status-success);
+    background: var(--status-success-soft);
     font-weight: 700;
 }
 
-.crm-assistant-context-bar .crm-assistant-reset {
+.crm-assistant-status-dot {
+    height: 6px;
+    width: 6px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: currentColor;
+}
+
+.crm-assistant-model-chip {
+    min-width: 0;
+    border-color: color-mix(in srgb, var(--assistant-accent) 28%, var(--border-soft));
+    color: var(--assistant-accent-strong);
+    background: color-mix(in srgb, var(--assistant-accent-soft) 72%, var(--surface-primary));
+}
+
+.crm-assistant-chip-label {
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.crm-assistant-model-chip strong {
+    font-weight: 800;
+}
+
+.crm-assistant-model-chip small {
+    overflow: hidden;
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crm-assistant-active-entity {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+    border-left: 2px solid var(--crm-accent);
+    padding-left: 8px;
+    color: var(--text-muted);
+}
+
+.crm-assistant-active-entity span {
+    color: var(--text-subtle);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.crm-assistant-active-entity strong {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crm-assistant-meta-row .crm-assistant-reset {
     margin-inline-start: auto;
     white-space: nowrap;
 }
@@ -3147,6 +3257,11 @@ a {
     inset-block-end: 0;
 }
 
+.crm-sidebar-compact .crm-appearance-menu {
+    inset-block-start: auto;
+    inset-block-end: 0;
+}
+
 .crm-user-menu-identity {
     display: flex;
     align-items: center;
@@ -3221,6 +3336,31 @@ a {
 
 .crm-settings-page {
     max-width: 980px;
+}
+
+.crm-intelligence-page {
+    max-width: 1120px;
+}
+
+.crm-intelligence-heading {
+    margin-bottom: 18px;
+}
+
+.crm-intelligence-primary {
+    min-width: 0;
+}
+
+.crm-intelligence-primary .crm-assistant-panel {
+    position: relative;
+    top: auto;
+    width: min(100%, 980px);
+    min-block-size: min(760px, calc(100dvh - 190px));
+    max-block-size: calc(100dvh - 126px);
+    margin-inline: auto;
+}
+
+.crm-intelligence-primary .crm-assistant-context-bar {
+    padding-inline: 18px;
 }
 
 .crm-settings-card {
@@ -3436,6 +3576,11 @@ a {
 
     .crm-assistant-panel-focus {
         min-block-size: calc(100dvh - 170px);
+    }
+
+    .crm-intelligence-primary .crm-assistant-panel {
+        min-block-size: calc(100dvh - 170px);
+        max-block-size: none;
     }
 
     .crm-assistant-titlebar {

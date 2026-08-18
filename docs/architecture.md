@@ -10,6 +10,9 @@ flowchart LR
     Adapter -->|HTTP| Mock[Crab.MockCrm<br/>ASP.NET Core API]
     Mock --> EF[EF Core]
     EF --> DB[(SQLite<br/>synthetic data)]
+    API --> Agent[CRAB Agent Service<br/>ChatClientAgent]
+    Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
+    Agent --> Session[(In-memory AgentSession)]
 ```
 
 The current customer flow is:
@@ -21,7 +24,8 @@ Browser -> Crab.Web -> HTTP -> Crab.Api -> ICrmClient/HTTP -> Crab.MockCrm -> EF
 Responsibilities and boundaries:
 
 - `Crab.Web` renders the Blazor UI, owns local page state, and calls only `Crab.Api`.
-- `Crab.Api` exposes normalized application endpoints and owns the CRM provider boundary.
+- `Crab.Api` exposes normalized application endpoints, owns the CRM provider
+  boundary, and hosts the CRAB agent application service.
 - `ICrmClient` hides provider-specific HTTP details from API controllers.
 - `MockCrmClient` calls the separate mock CRM service and explicitly maps its responses.
 - `Crab.Contracts` contains dependency-free normalized public contracts.
@@ -30,9 +34,25 @@ Responsibilities and boundaries:
 - `Crab.Api` and `Crab.Web` do not access the SQLite file or `MockCrmDbContext`.
 - CRM failures are translated into safe validation, not-found, gateway, and timeout responses.
 - Current CRM records and source metadata describe a local synthetic provider only.
+- The agent uses `ChatClientAgent` for generic orchestration, session history,
+  and function-tool dispatch. CRAB owns CRM semantics and tool definitions.
+- Gemini is supplied by `Google.GenAI` as an `IChatClient` through
+  `Microsoft.Extensions.AI`.
+- `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
+- Sessions are process-local `AgentSession` instances for the demo; there is
+  no Redis or permanent chat history.
 
 The separate mock CRM preserves a realistic HTTP boundary for local OJT work.
 It is a development substitute, not a real Bank A CRM integration.
+
+## Current AI decisions
+
+- Microsoft Agent Framework owns generic agent orchestration, session plumbing,
+  and function-tool dispatch.
+- CRAB owns CRM business semantics, allowlisted model profiles, and the
+  `CrmConversationContext` StateBag shape.
+- Future RAG remains explicit for knowledge schema, chunking, retrieval policy,
+  source metadata, grounding, and evaluation. It is not implemented here.
 
 ## Planned architecture
 
@@ -61,6 +81,9 @@ database is not the final Bank A CRM database.
 - Interactive Server provides straightforward server-side Blazor interactivity without a WebAssembly client project.
 - The separate API boundary keeps the web application independent from provider implementations.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
-- PostgreSQL, pgvector, Redis, RAG, MCP, and LLM integration are deferred until their requirements are concrete.
+- PostgreSQL, pgvector, Redis, RAG, MCP, and durable audit storage remain
+  future infrastructure; the current Gemini agent is intentionally small.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
+- The Day 5 agent/runtime decision is recorded in
+  `docs/decisions/0002-agent-framework-gemini.md`.

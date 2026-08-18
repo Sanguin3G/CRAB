@@ -17,6 +17,60 @@ namespace Crab.MockCrm.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
 
+            modelBuilder.Entity("Crab.MockCrm.Data.Entities.Campaign", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Objective")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartDate");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Campaigns");
+                });
+
+            modelBuilder.Entity("Crab.MockCrm.Data.Entities.CampaignCustomer", b =>
+                {
+                    b.Property<string>("CampaignId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("CampaignId", "CustomerId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("CampaignCustomers");
+                });
+
             modelBuilder.Entity("Crab.MockCrm.Data.Entities.Customer", b =>
                 {
                     b.Property<string>("Id")
@@ -192,6 +246,25 @@ namespace Crab.MockCrm.Data.Migrations
                     b.ToTable("ProductHoldings");
                 });
 
+            modelBuilder.Entity("Crab.MockCrm.Data.Entities.CampaignCustomer", b =>
+                {
+                    b.HasOne("Crab.MockCrm.Data.Entities.Campaign", "Campaign")
+                        .WithMany("Customers")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Crab.MockCrm.Data.Entities.Customer", "Customer")
+                        .WithMany("Campaigns")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("Crab.MockCrm.Data.Entities.Interaction", b =>
                 {
                     b.HasOne("Crab.MockCrm.Data.Entities.Customer", "Customer")
@@ -225,8 +298,15 @@ namespace Crab.MockCrm.Data.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("Crab.MockCrm.Data.Entities.Campaign", b =>
+                {
+                    b.Navigation("Customers");
+                });
+
             modelBuilder.Entity("Crab.MockCrm.Data.Entities.Customer", b =>
                 {
+                    b.Navigation("Campaigns");
+
                     b.Navigation("Interactions");
 
                     b.Navigation("Opportunities");

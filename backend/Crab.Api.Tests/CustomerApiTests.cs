@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Crab.Api.Integrations.Crm;
 using Crab.Contracts.Crm;
+using Crab.Contracts.Campaigns;
 using Crab.Contracts.Customers;
 using Crab.Contracts.Sources;
 using Microsoft.AspNetCore.Hosting;
@@ -221,6 +222,33 @@ public sealed class CustomerApiTests
         Assert.True(status.UsesSyntheticData);
     }
 
+    [Fact]
+    public async Task Campaign_routes_return_normalized_campaign_contracts()
+    {
+        var campaign = new CampaignSummary(
+            "CMP-INS-001",
+            "Gia đình vững vàng",
+            "Family protection outreach",
+            "Active",
+            new DateOnly(2026, 7, 7),
+            new DateOnly(2026, 10, 5),
+            "INS-001");
+        var stub = new StubCrmClient { Campaigns = [campaign], CustomerCampaigns = [campaign] };
+        using var factory = CreateFactory(stub);
+        using var client = factory.CreateClient();
+
+        using var allResponse = await client.GetAsync("/api/campaigns");
+        using var customerResponse = await client.GetAsync("/api/customers/CUS-001/campaigns");
+        var campaigns = await allResponse.Content.ReadFromJsonAsync<List<CampaignSummary>>();
+        var customerCampaigns = await customerResponse.Content.ReadFromJsonAsync<List<CampaignSummary>>();
+
+        Assert.Equal(HttpStatusCode.OK, allResponse.StatusCode);
+        Assert.Equal("CMP-INS-001", Assert.Single(campaigns!).Id);
+        Assert.Equal(HttpStatusCode.OK, customerResponse.StatusCode);
+        Assert.Equal("CUS-001", stub.LastCampaignCustomerId);
+        Assert.Equal("CMP-INS-001", Assert.Single(customerCampaigns!).Id);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(StubCrmClient stub) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
@@ -248,6 +276,10 @@ public sealed class CustomerApiTests
 
         public IReadOnlyList<CustomerOpportunity> Opportunities { get; init; } = [];
 
+        public IReadOnlyList<CampaignSummary> Campaigns { get; init; } = [];
+
+        public IReadOnlyList<CampaignSummary>? CustomerCampaigns { get; init; }
+
         public Exception? Failure { get; init; }
 
         public bool Available { get; init; } = true;
@@ -255,6 +287,8 @@ public sealed class CustomerApiTests
         public bool SearchCalled { get; private set; }
 
         public string? LastQuery { get; private set; }
+
+        public string? LastCampaignCustomerId { get; private set; }
 
         public Task<bool> CheckAvailabilityAsync(
             CancellationToken cancellationToken = default) =>
@@ -293,5 +327,31 @@ public sealed class CustomerApiTests
             Failure is null
                 ? Task.FromResult<IReadOnlyList<CustomerOpportunity>?>(Opportunities)
                 : Task.FromException<IReadOnlyList<CustomerOpportunity>?>(Failure);
+
+        public Task<IReadOnlyList<CampaignSummary>> GetCampaignsAsync(
+            CancellationToken cancellationToken = default) =>
+            Failure is null
+                ? Task.FromResult(Campaigns)
+                : Task.FromException<IReadOnlyList<CampaignSummary>>(Failure);
+
+        public Task<CampaignSummary?> GetCampaignAsync(
+            string campaignId,
+            CancellationToken cancellationToken = default) =>
+            Failure is null
+                ? Task.FromResult(Campaigns.SingleOrDefault(campaign => campaign.Id == campaignId))
+                : Task.FromException<CampaignSummary?>(Failure);
+
+        public Task<IReadOnlyList<CampaignSummary>?> GetCustomerCampaignsAsync(
+            string customerId,
+            CancellationToken cancellationToken = default) =>
+            GetCustomerCampaignsAndRecordAsync(customerId);
+
+        private Task<IReadOnlyList<CampaignSummary>?> GetCustomerCampaignsAndRecordAsync(string customerId)
+        {
+            LastCampaignCustomerId = customerId;
+            return Failure is null
+                ? Task.FromResult<IReadOnlyList<CampaignSummary>?>(CustomerCampaigns ?? Campaigns)
+                : Task.FromException<IReadOnlyList<CampaignSummary>?>(Failure);
+        }
     }
 }

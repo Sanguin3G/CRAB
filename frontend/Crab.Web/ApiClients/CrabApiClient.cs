@@ -1,13 +1,22 @@
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Crab.Contracts.AI;
 using Crab.Contracts;
 using Crab.Contracts.Crm;
 using Crab.Contracts.Customers;
+using Crab.Contracts.Campaigns;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crab.Web.ApiClients;
 
 public sealed class CrabApiClient(HttpClient httpClient)
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     public async Task<SystemInfoResponse> GetSystemInfoAsync(
         CancellationToken cancellationToken = default)
     {
@@ -99,6 +108,36 @@ public sealed class CrabApiClient(HttpClient httpClient)
         return await ReadJsonAsync<IReadOnlyList<CustomerOpportunity>>(response, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CampaignSummary>?> GetCustomerCampaignsAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/campaigns";
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<IReadOnlyList<CampaignSummary>>(response, cancellationToken);
+    }
+
+    public async Task<ChatResponse> SendChatAsync(
+        ChatRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsJsonAsync(
+            "/api/chat",
+            request,
+            JsonOptions,
+            cancellationToken);
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<ChatResponse>(response, cancellationToken);
+    }
+
     private async Task<T> GetRequiredAsync<T>(
         string requestUri,
         CancellationToken cancellationToken)
@@ -114,7 +153,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
     {
         try
         {
-            return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
+            return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
                 ?? throw new InvalidOperationException("The CRAB API returned an empty response.");
         }
         catch (System.Text.Json.JsonException exception)

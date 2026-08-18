@@ -4,6 +4,7 @@ using System.Text.Json;
 using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm.Contracts;
 using Crab.Contracts.Customers;
+using Crab.Contracts.Campaigns;
 using Crab.Contracts.Sources;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -165,6 +166,74 @@ public sealed class MockCrmClient(
         return payload.Select(Map).ToArray();
     }
 
+    public async Task<IReadOnlyList<CampaignSummary>> GetCampaignsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync("get campaigns", "/api/campaigns", cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw CreateResponseException(response, "get campaigns");
+        }
+
+        var payload = await ReadJsonAsync<IReadOnlyList<MockCampaignResponse>>(
+            response,
+            "get campaigns",
+            cancellationToken);
+
+        return payload.Select(Map).ToArray();
+    }
+
+    public async Task<CampaignSummary?> GetCampaignAsync(
+        string campaignId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/campaigns/{Uri.EscapeDataString(campaignId)}";
+        using var response = await SendAsync("get campaign", requestUri, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw CreateResponseException(response, "get campaign");
+        }
+
+        var payload = await ReadJsonAsync<MockCampaignResponse>(
+            response,
+            "get campaign",
+            cancellationToken);
+
+        return Map(payload);
+    }
+
+    public async Task<IReadOnlyList<CampaignSummary>?> GetCustomerCampaignsAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/campaigns";
+        using var response = await SendAsync("get customer campaigns", requestUri, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw CreateResponseException(response, "get customer campaigns");
+        }
+
+        var payload = await ReadJsonAsync<IReadOnlyList<MockCampaignResponse>>(
+            response,
+            "get customer campaigns",
+            cancellationToken);
+
+        return payload.Select(Map).ToArray();
+    }
+
     private async Task<HttpResponseMessage> SendAsync(
         string operation,
         string requestUri,
@@ -284,4 +353,14 @@ public sealed class MockCrmClient(
             response.CurrencyCode,
             response.ExpectedCloseDate,
             response.NextStep);
+
+    private static CampaignSummary Map(MockCampaignResponse response) =>
+        new(
+            response.CampaignId,
+            response.Name,
+            response.Objective,
+            response.Status,
+            response.StartDate,
+            response.EndDate,
+            response.ProductCode);
 }

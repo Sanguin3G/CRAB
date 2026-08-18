@@ -13,6 +13,10 @@ public sealed class MockCrmDbContext(DbContextOptions<MockCrmDbContext> options)
 
     public DbSet<Opportunity> Opportunities => Set<Opportunity>();
 
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<CampaignCustomer> CampaignCustomers => Set<CampaignCustomer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Customer>(entity =>
@@ -75,6 +79,31 @@ public sealed class MockCrmDbContext(DbContextOptions<MockCrmDbContext> options)
             entity.HasIndex(opportunity => opportunity.CustomerId);
             entity.HasIndex(opportunity => opportunity.ExpectedCloseDate);
             entity.HasIndex(opportunity => opportunity.Stage);
+        });
+
+        modelBuilder.Entity<Campaign>(entity =>
+        {
+            entity.HasKey(campaign => campaign.Id);
+            entity.Property(campaign => campaign.Name).IsRequired().HasMaxLength(200);
+            entity.Property(campaign => campaign.Objective).IsRequired().HasMaxLength(1000);
+            entity.Property(campaign => campaign.Status).IsRequired().HasMaxLength(30);
+            entity.Property(campaign => campaign.ProductCode).HasMaxLength(50);
+            entity.HasIndex(campaign => campaign.Status);
+            entity.HasIndex(campaign => campaign.StartDate);
+        });
+
+        modelBuilder.Entity<CampaignCustomer>(entity =>
+        {
+            entity.HasKey(link => new { link.CampaignId, link.CustomerId });
+            entity.HasOne(link => link.Campaign)
+                .WithMany(campaign => campaign.Customers)
+                .HasForeignKey(link => link.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(link => link.Customer)
+                .WithMany(customer => customer.Campaigns)
+                .HasForeignKey(link => link.CustomerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(link => link.CustomerId);
         });
     }
 }

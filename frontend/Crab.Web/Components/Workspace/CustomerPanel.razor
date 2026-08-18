@@ -76,13 +76,21 @@
                                        ErrorMessage="@interactionsError"
                                        OnRetry="RetryInteractionsAsync" />
         }
-        else
+        else if (selectedTab == "opportunities")
         {
             <CustomerOpportunitiesList Opportunities="opportunities"
                                         HasCustomer="selectedCustomer is not null"
                                         IsLoading="isLoadingOpportunities"
                                         ErrorMessage="@opportunitiesError"
                                         OnRetry="RetryOpportunitiesAsync" />
+        }
+        else
+        {
+            <CustomerCampaignsList Campaigns="campaigns"
+                                   HasCustomer="selectedCustomer is not null"
+                                   IsLoading="isLoadingCampaigns"
+                                   ErrorMessage="@campaignsError"
+                                   OnRetry="RetryCampaignsAsync" />
         }
     </div>
 </section>

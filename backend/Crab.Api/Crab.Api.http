@@ -33,6 +33,23 @@ Accept: application/json
 GET {{baseUrl}}/api/customers/CUS-001/opportunities
 Accept: application/json
 
+### Campaigns
+GET {{baseUrl}}/api/campaigns
+Accept: application/json
+
+### Customer campaigns
+GET {{baseUrl}}/api/customers/CUS-001/campaigns
+Accept: application/json
+
+### Chat (requires AI:ApiKey in the API environment)
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+
+{
+  "message": "Cho tôi xem Nguyễn Văn An.",
+  "modelProfile": "Economy"
+}
+
 ### Unknown customer
 GET {{baseUrl}}/api/customers/UNKNOWN
 Accept: application/json

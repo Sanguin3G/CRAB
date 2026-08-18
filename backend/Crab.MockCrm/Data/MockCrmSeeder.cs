@@ -96,6 +96,43 @@ public sealed class MockCrmSeeder
             await dbContext.Opportunities.AddRangeAsync(opportunities, cancellationToken);
         }
 
+        if (!await dbContext.Campaigns.AnyAsync(cancellationToken))
+        {
+            var campaigns = new[]
+            {
+                new Campaign
+                {
+                    Id = "CMP-INS-001",
+                    Name = "Gia đình vững vàng",
+                    Objective = "Tiếp cận khách hàng phù hợp với nhu cầu bảo vệ gia đình.",
+                    Status = "Active",
+                    StartDate = today.AddDays(-30),
+                    EndDate = today.AddDays(60),
+                    ProductCode = "INS-001"
+                },
+                new Campaign
+                {
+                    Id = "CMP-SAV-001",
+                    Name = "Tích lũy cho tương lai",
+                    Objective = "Giới thiệu giải pháp tiết kiệm cho mục tiêu trung và dài hạn.",
+                    Status = "Active",
+                    StartDate = today.AddDays(-14),
+                    EndDate = today.AddDays(90),
+                    ProductCode = "SAV-001"
+                }
+            };
+
+            var campaignCustomers = new[]
+            {
+                new CampaignCustomer { CampaignId = "CMP-INS-001", CustomerId = "CUS-001" },
+                new CampaignCustomer { CampaignId = "CMP-INS-001", CustomerId = "CUS-003" },
+                new CampaignCustomer { CampaignId = "CMP-SAV-001", CustomerId = "CUS-001" }
+            };
+
+            await dbContext.Campaigns.AddRangeAsync(campaigns, cancellationToken);
+            await dbContext.CampaignCustomers.AddRangeAsync(campaignCustomers, cancellationToken);
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

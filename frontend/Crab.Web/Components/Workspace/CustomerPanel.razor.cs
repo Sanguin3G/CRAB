@@ -1,4 +1,5 @@
 using Crab.Contracts.Customers;
+using Crab.Contracts.Campaigns;
 using Crab.Web.ApiClients;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -16,28 +17,34 @@ public partial class CustomerPanel : IAsyncDisposable
     [
         ("overview", "Overview"),
         ("interactions", "Interactions"),
-        ("opportunities", "Opportunities")
+        ("opportunities", "Opportunities"),
+        ("campaigns", "Campaigns")
     ];
 
     private CancellationTokenSource? customerRequestCts;
     private CancellationTokenSource? interactionsRequestCts;
     private CancellationTokenSource? opportunitiesRequestCts;
+    private CancellationTokenSource? campaignsRequestCts;
     private IReadOnlyList<CustomerSummary> results = [];
     private IReadOnlyList<CustomerInteraction> interactions = [];
     private IReadOnlyList<CustomerOpportunity> opportunities = [];
+    private IReadOnlyList<CampaignSummary> campaigns = [];
     private CustomerDetails? selectedCustomer;
     private string? selectedCustomerId;
     private string? interactionsCustomerId;
     private string? opportunitiesCustomerId;
+    private string? campaignsCustomerId;
     private string? errorMessage;
     private string? interactionsError;
     private string? opportunitiesError;
+    private string? campaignsError;
     private string selectedTab = "overview";
     private bool hasSearched;
     private bool isSearching;
     private bool isLoadingCustomer;
     private bool isLoadingInteractions;
     private bool isLoadingOpportunities;
+    private bool isLoadingCampaigns;
 
     private Task SearchAsync(EditContext _) => ExecuteSearchAsync();
 
@@ -104,10 +111,13 @@ public partial class CustomerPanel : IAsyncDisposable
         selectedTab = "overview";
         interactions = [];
         opportunities = [];
+        campaigns = [];
         interactionsCustomerId = null;
         opportunitiesCustomerId = null;
+        campaignsCustomerId = null;
         interactionsError = null;
         opportunitiesError = null;
+        campaignsError = null;
         isLoadingCustomer = true;
         errorMessage = null;
 
@@ -165,6 +175,10 @@ public partial class CustomerPanel : IAsyncDisposable
         {
             await LoadOpportunitiesAsync(selectedCustomerId);
         }
+        else if (tabKey == "campaigns" && campaignsCustomerId != selectedCustomerId)
+        {
+            await LoadCampaignsAsync(selectedCustomerId);
+        }
     }
 
     private Task RetryInteractionsAsync() =>
@@ -172,6 +186,9 @@ public partial class CustomerPanel : IAsyncDisposable
 
     private Task RetryOpportunitiesAsync() =>
         selectedCustomerId is null ? Task.CompletedTask : LoadOpportunitiesAsync(selectedCustomerId);
+
+    private Task RetryCampaignsAsync() =>
+        selectedCustomerId is null ? Task.CompletedTask : LoadCampaignsAsync(selectedCustomerId);
 
     private async Task LoadInteractionsAsync(string customerId)
     {
@@ -269,20 +286,72 @@ public partial class CustomerPanel : IAsyncDisposable
         }
     }
 
+    private async Task LoadCampaignsAsync(string customerId)
+    {
+        CancelCampaignsRequest();
+        var request = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCts.Token);
+        campaignsRequestCts = request;
+        var cancellationToken = request.Token;
+
+        isLoadingCampaigns = true;
+        campaignsError = null;
+
+        try
+        {
+            var loadedCampaigns = await CrabApiClient.GetCustomerCampaignsAsync(customerId, cancellationToken);
+
+            if (loadedCampaigns is null)
+            {
+                campaignsError = "Campaign information could not be found for this customer.";
+                campaigns = [];
+            }
+            else
+            {
+                campaigns = loadedCampaigns;
+                campaignsCustomerId = customerId;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+            if (!lifetimeCts.IsCancellationRequested)
+            {
+                campaignsError = "Campaign information could not be loaded. Check the CRM service and retry.";
+                campaigns = [];
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(campaignsRequestCts, request))
+            {
+                isLoadingCampaigns = false;
+                campaignsRequestCts = null;
+            }
+
+            request.Dispose();
+        }
+    }
+
     private void ResetSelectedCustomer()
     {
         selectedCustomer = null;
         selectedCustomerId = null;
         interactions = [];
         opportunities = [];
+        campaigns = [];
         interactionsCustomerId = null;
         opportunitiesCustomerId = null;
+        campaignsCustomerId = null;
         interactionsError = null;
         opportunitiesError = null;
+        campaignsError = null;
         selectedTab = "overview";
         isLoadingCustomer = false;
         isLoadingInteractions = false;
         isLoadingOpportunities = false;
+        isLoadingCampaigns = false;
     }
 
     private void CancelCustomerRequest()
@@ -298,8 +367,10 @@ public partial class CustomerPanel : IAsyncDisposable
     {
         CancelInteractionsRequest();
         CancelOpportunitiesRequest();
+        CancelCampaignsRequest();
         isLoadingInteractions = false;
         isLoadingOpportunities = false;
+        isLoadingCampaigns = false;
     }
 
     private void CancelInteractionsRequest()
@@ -314,6 +385,13 @@ public partial class CustomerPanel : IAsyncDisposable
         opportunitiesRequestCts?.Cancel();
         opportunitiesRequestCts?.Dispose();
         opportunitiesRequestCts = null;
+    }
+
+    private void CancelCampaignsRequest()
+    {
+        campaignsRequestCts?.Cancel();
+        campaignsRequestCts?.Dispose();
+        campaignsRequestCts = null;
     }
 
     public ValueTask DisposeAsync()

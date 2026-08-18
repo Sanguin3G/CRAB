@@ -19,6 +19,7 @@ builder.Services.AddDbContext<MockCrmDbContext>(options => options.UseSqlite(sql
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<MockCrmSeeder>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IMockCrmHealthService, MockCrmHealthService>();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();

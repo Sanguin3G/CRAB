@@ -7,7 +7,27 @@
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 4. PostgreSQL, pgvector, Docker, and other infrastructure remain deferred.
+Docker is not required to build or run Day 5. FlyEnv is preferred for future
+PostgreSQL experiments; PostgreSQL, pgvector, Redis, and other infrastructure
+remain optional and are not required for normal development.
+
+## Gemini configuration
+
+The assistant uses Google AI Studio credentials through ASP.NET Core
+configuration. Keep the key out of source control. Either use user-secrets:
+
+```bash
+dotnet user-secrets --project backend/Crab.Api set "AI:ApiKey" "your-google-ai-studio-key"
+```
+
+or set `AI__ApiKey` in the process environment. The committed configuration
+contains only the allowlisted profiles:
+
+- Economy · Gemini 3.5 Flash-Lite
+- Demo · Gemini 3.6 Flash
+
+The default is Economy. Tests use a fake `IChatClient` and do not consume
+Gemini quota.
 
 ## HTTPS certificate
 
@@ -63,6 +83,10 @@ The request path is:
 ```text
 Crab.Web -> HTTP -> Crab.Api -> HTTP -> Crab.MockCrm -> SQLite
 ```
+
+The assistant path remains in `Crab.Api` and reaches CRM facts only through
+`ICrmClient`. Agent sessions are in-memory and are lost when the API process
+restarts.
 
 All mock records are synthetic. To reset them:
 

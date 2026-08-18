@@ -1,0 +1,7 @@
+namespace Crab.Contracts.AI;
+
+public sealed record ChatResponse(
+    Guid ConversationId,
+    string Message,
+    CrabModelProfile ModelProfile,
+    string ModelId);

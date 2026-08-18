@@ -19,4 +19,6 @@ public sealed class Customer
     public ICollection<Interaction> Interactions { get; set; } = [];
 
     public ICollection<Opportunity> Opportunities { get; set; } = [];
+
+    public ICollection<CampaignCustomer> Campaigns { get; set; } = [];
 }

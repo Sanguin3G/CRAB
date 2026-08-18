@@ -1,4 +1,5 @@
 using Crab.Contracts.Customers;
+using Crab.Contracts.Campaigns;
 
 namespace Crab.Api.Integrations.Crm;
 
@@ -22,6 +23,17 @@ public interface ICrmClient
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CustomerOpportunity>?> GetOpportunitiesAsync(
+        string customerId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CampaignSummary>> GetCampaignsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<CampaignSummary?> GetCampaignAsync(
+        string campaignId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CampaignSummary>?> GetCustomerCampaignsAsync(
         string customerId,
         CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,4 @@
-<aside id="assistant" aria-labelledby="assistant-heading" class="crm-assistant-panel">
+<aside id="assistant" aria-labelledby="assistant-heading" class="crm-assistant-panel" aria-busy="@isSending">
     <div class="crm-assistant-titlebar">
         <CrabMark CssClass="crm-assistant-mark" Label="CRAB Assistant mascot" />
         <div>
@@ -6,41 +6,68 @@
             <h2 id="assistant-heading" class="crm-assistant-title">CRAB Assistant</h2>
             <p class="crm-assistant-subtitle">Relationship support utility</p>
         </div>
-        <span class="crm-assistant-lamp" title="Assistant disabled"><span aria-hidden="true"></span></span>
+        <span class="crm-assistant-lamp @(isSending ? "crm-assistant-lamp-busy" : "")" title="@(isSending ? "Assistant is working" : "Assistant ready")"><span aria-hidden="true"></span></span>
     </div>
 
     <div class="crm-assistant-context">
-        <p class="crm-assistant-label">Current context</p>
-        <p class="crm-assistant-context-title">Customer record workspace</p>
-        <p class="crm-assistant-context-copy">The selected record stays in the main CRM area. Assistant tools are not enabled yet.</p>
+        <p class="crm-assistant-label">Model profile</p>
+        <p class="crm-assistant-context-title">@ProfileLabel(selectedProfile)</p>
+        <p class="crm-assistant-context-copy">CRM facts are retrieved through the application API. The current conversation is kept in memory on the server.</p>
     </div>
 
-    <div class="crm-assistant-section">
-        <h3 class="crm-assistant-label">Future actions</h3>
-        <div class="crm-assistant-prompts">
-            @foreach (var prompt in prompts)
+    <div class="crm-assistant-messages" aria-live="polite" aria-label="Assistant conversation">
+        @if (messages.Count == 0)
+        {
+            <p class="crm-assistant-empty">Ask about a customer, opportunity, or campaign to begin.</p>
+        }
+        else
+        {
+            @foreach (var message in messages)
             {
-                <button type="button" disabled aria-disabled="true" class="crm-assistant-prompt">
-                    <CrabIcon Name="assistant" CssClass="h-4 w-4" />
-                    @prompt
-                </button>
+                <article @key="message.Id" class="crm-assistant-chat-message @(message.IsUser ? "crm-assistant-chat-message-user" : "crm-assistant-chat-message-agent")">
+                    <p class="crm-assistant-chat-role">@(message.IsUser ? "You" : "CRAB Assistant")</p>
+                    <p class="crm-assistant-chat-text">@message.Text</p>
+                    @if (!message.IsUser && message.ModelId is not null)
+                    {
+                        <p class="crm-assistant-chat-meta">@ProfileLabel(message.ModelProfile) · @message.ModelId</p>
+                    }
+                </article>
             }
-        </div>
+        }
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="crm-assistant-error" role="alert">@errorMessage</div>
+    }
 
     <div class="crm-assistant-section">
-        <label for="assistant-message" class="crm-assistant-label">Assistant message</label>
-        <textarea id="assistant-message" rows="3" disabled placeholder="Chat becomes available after CRM integration." class="crm-assistant-input"></textarea>
-        <button type="button" disabled class="crm-control crm-control-assistant crm-assistant-send">Assistant unavailable</button>
+        <div class="crm-assistant-composer-heading">
+            <label for="assistant-model" class="crm-assistant-label">Model</label>
+            <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@isSending">New conversation</button>
+        </div>
+        <InputSelect id="assistant-model" @bind-Value="selectedProfile" class="crm-assistant-model-select" aria-label="Assistant model profile">
+            @foreach (var profile in profiles)
+            {
+                <option value="@profile">@ProfileLabel(profile)</option>
+            }
+        </InputSelect>
     </div>
-</aside>
 
-@code {
-    private static readonly string[] prompts =
-    [
-        "Summarize this customer",
-        "Show active opportunities",
-        "Review recent interactions",
-        "Draft a follow-up email"
-    ];
-}
+    <EditForm Model="composer" OnSubmit="SubmitAsync" FormName="assistant-chat">
+        <div class="crm-assistant-section">
+            <label for="assistant-message" class="crm-assistant-label">Assistant message</label>
+            <InputTextArea id="assistant-message"
+                           @bind-Value="composer.Message"
+                           rows="3"
+                           maxlength="2000"
+                           placeholder="Ví dụ: Cho tôi xem Nguyễn Văn An."
+                           class="crm-assistant-input"
+                           aria-describedby="assistant-message-help" />
+            <p id="assistant-message-help" class="crm-assistant-input-help">Maximum 2,000 characters. Send only synthetic CRM questions in this demo.</p>
+            <button type="submit" disabled="@(isSending || string.IsNullOrWhiteSpace(composer.Message))" class="crm-control crm-control-assistant crm-assistant-send">
+                @(isSending ? "Working…" : "Send")
+            </button>
+        </div>
+    </EditForm>
+</aside>

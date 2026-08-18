@@ -161,6 +161,41 @@ public sealed class MockCrmApiTests : IClassFixture<MockCrmWebApplicationFactory
     }
 
     [Fact]
+    public async Task Campaigns_return_seeded_campaigns_and_customer_relationship()
+    {
+        using var allResponse = await client.GetAsync("/api/campaigns");
+        var allCampaigns = await allResponse.Content.ReadFromJsonAsync<List<CampaignResponse>>();
+
+        using var customerResponse = await client.GetAsync("/api/customers/CUS-001/campaigns");
+        var customerCampaigns = await customerResponse.Content.ReadFromJsonAsync<List<CampaignResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, allResponse.StatusCode);
+        Assert.Contains(allCampaigns!, campaign => campaign.CampaignId == "CMP-INS-001");
+        Assert.Equal(HttpStatusCode.OK, customerResponse.StatusCode);
+        Assert.Contains(customerCampaigns!, campaign => campaign.CampaignId == "CMP-INS-001");
+    }
+
+    [Fact]
+    public async Task Customer_without_campaigns_returns_empty_array()
+    {
+        using var response = await client.GetAsync("/api/customers/CUS-002/campaigns");
+        var campaigns = await response.Content.ReadFromJsonAsync<List<CampaignResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(campaigns!);
+    }
+
+    [Fact]
+    public async Task Unknown_campaign_and_customer_return_not_found()
+    {
+        using var campaignResponse = await client.GetAsync("/api/campaigns/UNKNOWN");
+        using var customerResponse = await client.GetAsync("/api/customers/UNKNOWN/campaigns");
+
+        Assert.Equal(HttpStatusCode.NotFound, campaignResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, customerResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task Unknown_customer_related_routes_return_not_found()
     {
         using var interactionsResponse = await client.GetAsync("/api/customers/UNKNOWN/interactions");
@@ -182,5 +217,7 @@ public sealed class MockCrmApiTests : IClassFixture<MockCrmWebApplicationFactory
         Assert.Equal(23, await dbContext.ProductHoldings.CountAsync());
         Assert.Equal(6, await dbContext.Interactions.CountAsync());
         Assert.Equal(5, await dbContext.Opportunities.CountAsync());
+        Assert.Equal(2, await dbContext.Campaigns.CountAsync());
+        Assert.Equal(3, await dbContext.CampaignCustomers.CountAsync());
     }
 }

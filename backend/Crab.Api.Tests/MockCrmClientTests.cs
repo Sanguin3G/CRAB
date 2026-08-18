@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm;
 using Crab.Contracts.Customers;
+using Crab.Contracts.Campaigns;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -185,6 +186,37 @@ public sealed class MockCrmClientTests
         Assert.Equal("OPP-001", opportunity.Id);
         Assert.Equal(350000000m, opportunity.EstimatedValue);
         Assert.Equal(new DateOnly(2026, 8, 20), opportunity.ExpectedCloseDate);
+    }
+
+    [Fact]
+    public async Task Campaigns_are_mapped_from_the_mock_provider()
+    {
+        var handler = new RecordingHandler(request =>
+        {
+            Assert.Equal("/api/customers/CUS-001/campaigns", request.RequestUri!.AbsolutePath);
+            return JsonResponse(new[]
+            {
+                new
+                {
+                    campaignId = "CMP-INS-001",
+                    name = "Gia đình vững vàng",
+                    objective = "Family protection outreach",
+                    status = "Active",
+                    startDate = "2026-07-07",
+                    endDate = "2026-10-05",
+                    productCode = "INS-001"
+                }
+            });
+        });
+        using var client = CreateClient(handler);
+        var crmClient = CreateCrmClient(client);
+
+        var campaigns = await crmClient.GetCustomerCampaignsAsync("CUS-001");
+
+        var campaign = Assert.Single(campaigns!);
+        Assert.Equal("CMP-INS-001", campaign.Id);
+        Assert.Equal("Active", campaign.Status);
+        Assert.Equal("INS-001", campaign.ProductCode);
     }
 
     [Fact]

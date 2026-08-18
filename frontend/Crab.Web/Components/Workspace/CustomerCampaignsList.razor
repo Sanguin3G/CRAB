@@ -1,0 +1,79 @@
+@using System.Globalization
+@using Crab.Contracts.Campaigns
+
+<section class="crm-record-section" aria-labelledby="customer-campaigns-heading" aria-live="polite">
+    <div class="crm-section-heading">
+        <div>
+            <p class="crm-eyebrow">CRM data</p>
+            <h3 id="customer-campaigns-heading" class="crm-section-title">Campaigns</h3>
+        </div>
+        @if (!IsLoading && HasCustomer && string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <span class="crm-results-count">@Campaigns.Count campaign@(Campaigns.Count == 1 ? string.Empty : "s")</span>
+        }
+    </div>
+
+    @if (!HasCustomer)
+    {
+        <p class="crm-empty-state"><CrabIcon Name="assistant" /> Select a customer to view campaign information.</p>
+    }
+    else if (IsLoading)
+    {
+        <p class="crm-inline-state crm-inline-state-info" role="status"><CrabIcon Name="assistant" /> Loading campaigns from the mock CRM…</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="crm-error-state" role="alert">
+            <span><CrabIcon Name="warning" /> @ErrorMessage</span>
+            <button type="button" class="crm-control crm-control-danger" @onclick="OnRetry">Retry</button>
+        </div>
+    }
+    else if (Campaigns.Count == 0)
+    {
+        <p class="crm-empty-state"><CrabIcon Name="assistant" /> No campaigns are targeting this customer.</p>
+    }
+    else
+    {
+        <div class="crm-data-list">
+            @foreach (var campaign in Campaigns)
+            {
+                <article @key="campaign.Id" class="crm-data-row">
+                    <div class="crm-data-icon crm-data-icon-teal"><CrabIcon Name="assistant" /></div>
+                    <div class="crm-data-main">
+                        <div class="crm-data-heading">
+                            <div>
+                                <h4 class="crm-data-title">@campaign.Name</h4>
+                                <p class="crm-data-subtitle">@campaign.Id@(string.IsNullOrWhiteSpace(campaign.ProductCode) ? string.Empty : $" · {campaign.ProductCode}")</p>
+                            </div>
+                            <StatusBadge Label="@campaign.Status" Tone="success" />
+                        </div>
+                        <dl class="crm-data-details">
+                            <div><dt>Objective</dt><dd>@campaign.Objective</dd></div>
+                            <div><dt>Dates</dt><dd>@FormatDate(campaign.StartDate) – @FormatDate(campaign.EndDate)</dd></div>
+                        </dl>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<CampaignSummary> Campaigns { get; set; } = [];
+
+    [Parameter]
+    public bool HasCustomer { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    private static string FormatDate(DateOnly date) =>
+        date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+}

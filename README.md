@@ -4,8 +4,7 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 5 -- Campaign CRM context, real Agent Framework/Gemini chat, and assistant
-workstation polish.
+Day 6 -- Stateful CRM agent context and auditable AI operations.
 
 The current implementation includes:
 
@@ -29,10 +28,14 @@ The current implementation includes:
 - read-only customer interactions and opportunities across the workspace tabs;
 - controlled CRM unavailable and timeout responses;
 - safe LocalMock provider status and source metadata for customer details;
+- Agent Framework CRM tools for customer, interaction, opportunity, and
+  campaign reads;
+- session-scoped CRM entity references for Vietnamese multi-turn follow-ups;
+- optional PostgreSQL `ai_audit_events` persistence for LLM and tool metadata;
 - GitHub Actions CI.
 
-PostgreSQL, pgvector, Redis, RAG, authentication, durable chat history, and
-persistent audit behavior remain deferred.
+pgvector, Redis, RAG, authentication, and durable chat history remain
+deferred. PostgreSQL is optional and currently used only for AI audit metadata.
 
 ## Repository structure
 
@@ -66,8 +69,8 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 5. PostgreSQL, pgvector, and
-container setup remain deferred.
+Docker is not required to build or run Day 6. FlyEnv/native PostgreSQL is
+optional for the AI audit store; pgvector and container setup remain deferred.
 
 ## Initial setup
 

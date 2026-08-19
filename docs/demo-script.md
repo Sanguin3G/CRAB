@@ -1,13 +1,20 @@
 # Demo script
 
-Status: Planned for Week 4
+Status: Day 6 manual verification complete. Draft generation and approvals
+remain future work.
 
-Expected future demo:
+Current demo:
 
 1. Retrieve customer information.
 2. Continue across customer, opportunity, and interaction context.
-3. Generate a grounded email or call-script draft.
-4. Review source references.
-5. Show audit records.
+3. Retrieve campaigns for the same active customer.
+4. Start a new conversation and verify the customer context is empty.
+5. Show PostgreSQL `ai_audit_events` records for LLM and tool calls.
 
-The Phase 0 demo is limited to the Home page and the System Status API smoke path. No fake CRM data, accuracy numbers, performance measurements, screenshots, or test results are included here.
+Future demo additions:
+
+1. Generate a grounded email or call-script draft.
+2. Review source references.
+
+The current demo uses deterministic synthetic CRM data only. It does not claim
+production accuracy or banking compliance.

@@ -3,6 +3,8 @@ using Crab.Api.AI;
 using Crab.Api.Integrations.Crm;
 using Crab.Api.Middleware;
 using System.Text.Json.Serialization;
+using Crab.Api.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +32,21 @@ builder.Services.AddOptions<AiOptions>()
     .Validate(options => Enum.IsDefined(options.DefaultProfile), "AI:DefaultProfile is not supported.")
     .ValidateOnStart();
 
+var aiPostgresConfiguration = builder.Configuration
+    .GetSection($"{AiOptions.SectionName}:Postgres")
+    .Get<AiOptions.AiPostgresOptions>() ?? new AiOptions.AiPostgresOptions();
+
+if (aiPostgresConfiguration.Enabled && !string.IsNullOrWhiteSpace(aiPostgresConfiguration.ConnectionString))
+{
+    builder.Services.AddPooledDbContextFactory<CrabAiDbContext>(options =>
+        options.UseNpgsql(aiPostgresConfiguration.ConnectionString));
+    builder.Services.AddSingleton<IAiAuditStore, PostgresAiAuditStore>();
+}
+else
+{
+    builder.Services.AddSingleton<IAiAuditStore, NullAiAuditStore>();
+}
+
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();
 builder.Services.AddSingleton<ICrabAgentService, CrabAgentService>();
 
@@ -48,6 +65,16 @@ builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, clie
 });
 
 var app = builder.Build();
+
+if (aiPostgresConfiguration.Enabled &&
+    aiPostgresConfiguration.AutoMigrate &&
+    !string.IsNullOrWhiteSpace(aiPostgresConfiguration.ConnectionString))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<CrabAiDbContext>>();
+    await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+    await dbContext.Database.MigrateAsync();
+}
 
 app.UseExceptionHandler();
 

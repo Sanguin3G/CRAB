@@ -7,9 +7,10 @@
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 5. FlyEnv is preferred for future
-PostgreSQL experiments; PostgreSQL, pgvector, Redis, and other infrastructure
-remain optional and are not required for normal development.
+Docker is not required to build or run Day 6. FlyEnv is preferred for the
+optional PostgreSQL AI audit store; PostgreSQL, pgvector, Redis, and other
+infrastructure remain optional and are not required for normal build/test
+development.
 
 ## Gemini configuration
 
@@ -34,6 +35,44 @@ under `crab.user-preferences.v1`: theme, default model profile, and reasoning
 preference. CRM records, conversations, agent sessions, and secrets are not
 stored there. Change appearance through the user/avatar menu; change AI
 defaults through `/settings`.
+
+## Optional PostgreSQL AI audit store
+
+Day 6 uses PostgreSQL only for CRAB-side AI audit metadata. The Mock CRM keeps
+owning its SQLite database. Normal builds, tests, and API startup work with
+this store disabled (the committed default).
+
+FlyEnv PostgreSQL 18.4 was rechecked locally on 2026-08-19 at
+`127.0.0.1:5432` with the default local role `root` and no password. The
+`crab_ai` database, EF migration table, and `ai_audit_events` table are
+present. The last check found 60 audit events; this count increases when the
+real agent runs with audit persistence enabled. If FlyEnv PostgreSQL is
+stopped, start its PostgreSQL module before running these commands. Create the
+database and apply the EF migration once:
+
+```powershell
+$psql = 'D:\Hackerman\FlyEnv\PhpWebStudy-Data\env\postgresql\bin\psql.exe'
+& $psql -h 127.0.0.1 -p 5432 -U root -d postgres -c 'CREATE DATABASE crab_ai;'
+dotnet ef database update --project backend/Crab.Api/Crab.Api.csproj --startup-project backend/Crab.Api/Crab.Api.csproj
+```
+
+Enable it through user-secrets or environment variables; do not put a real
+connection password in committed configuration:
+
+```powershell
+dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:Enabled' 'true'
+dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:ConnectionString' 'Host=127.0.0.1;Port=5432;Database=crab_ai;Username=root'
+dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:AutoMigrate' 'false'
+```
+
+The API writes the `ai_audit_events` table only when enabled. Audit failure is
+logged and does not replace a successful customer-facing answer. The audit
+record contains provider/model/tool metadata, success, error type, and
+duration; it does not store prompts, CRM payloads, or secrets.
+
+The FlyEnv PostgreSQL installation does not currently expose the `vector`
+extension in `pg_available_extensions`. Do not start Docker or create the RAG
+schema as a workaround; resolve native pgvector availability before Day 7.
 
 ## HTTPS certificate
 

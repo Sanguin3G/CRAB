@@ -39,5 +39,6 @@ the model choice explicit and deterministic for that turn.
 - CRM tools remain application capabilities and call `ICrmClient`, never EF or
   SQLite directly.
 - Sessions are process-local until a later encrypted persistence decision.
-- RAG, embeddings, MCP, Redis, compaction, approvals, and durable audit remain
-  separate future work.
+- RAG, embeddings, MCP, Redis, compaction, approvals, and durable chat history
+  remain separate future work. Optional AI audit persistence was added in ADR
+  0003 without changing the agent/provider boundary decided here.

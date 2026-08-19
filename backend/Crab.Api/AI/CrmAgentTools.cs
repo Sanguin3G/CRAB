@@ -23,9 +23,21 @@ public sealed class CrmAgentTools(
             name: "search_customer",
             description: "Search the CRM for a synthetic customer by customer ID or name. Use this for customer facts; never invent a customer record."),
         AIFunctionFactory.Create(
+            GetCustomerAsync,
+            name: "get_customer",
+            description: "Retrieve the current CRM profile for a known customer ID. Use this when the RM provides or confirms a customer ID."),
+        AIFunctionFactory.Create(
+            GetCustomerInteractionsAsync,
+            name: "get_customer_interactions",
+            description: "Retrieve recent CRM interactions for a customer. Pass a customer ID, or leave it empty when the active customer is already established in this conversation."),
+        AIFunctionFactory.Create(
+            GetCustomerOpportunitiesAsync,
+            name: "get_customer_opportunities",
+            description: "Retrieve current sales opportunities for a CRM customer. Pass a customer ID, or leave it empty when the active customer is already established in this conversation."),
+        AIFunctionFactory.Create(
             GetCustomerCampaignsAsync,
             name: "get_customer_campaigns",
-            description: "Get campaigns targeting a CRM customer. Pass the customer ID returned by search_customer, or leave it empty when the active customer is already established in this conversation.")
+            description: "Retrieve campaigns associated with or targeting a CRM customer. Pass a customer ID, or leave it empty when the active customer is already established in this conversation.")
     ];
 
     [Description("Search the CRM for a synthetic customer by customer ID or name.")]
@@ -63,17 +75,84 @@ public sealed class CrmAgentTools(
         return JsonSerializer.Serialize(matches, JsonOptions);
     }
 
+    [Description("Retrieve the current CRM profile for a known customer ID.")]
+    public async Task<string> GetCustomerAsync(
+        string customerId,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(customerId))
+        {
+            return "No customer ID was provided.";
+        }
+
+        var customer = await crmClient.GetCustomerAsync(customerId.Trim(), cancellationToken);
+
+        if (customer is null)
+        {
+            return "The customer was not found in the CRM.";
+        }
+
+        SetActiveCustomer(customer.Id);
+        return JsonSerializer.Serialize(customer, JsonOptions);
+    }
+
+    [Description("Retrieve recent CRM interactions for a customer.")]
+    public async Task<string> GetCustomerInteractionsAsync(
+        string? customerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var resolvedCustomerId = ResolveCustomerId(customerId);
+
+        if (resolvedCustomerId is null)
+        {
+            return "No active customer is known. Search for a customer first.";
+        }
+
+        var interactions = await crmClient.GetInteractionsAsync(resolvedCustomerId, cancellationToken);
+
+        if (interactions is null)
+        {
+            return "The customer was not found in the CRM.";
+        }
+
+        return interactions.Count == 0
+            ? "The customer has no recorded interactions in the CRM."
+            : JsonSerializer.Serialize(interactions, JsonOptions);
+    }
+
+    [Description("Retrieve current sales opportunities for a customer.")]
+    public async Task<string> GetCustomerOpportunitiesAsync(
+        string? customerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var resolvedCustomerId = ResolveCustomerId(customerId);
+
+        if (resolvedCustomerId is null)
+        {
+            return "No active customer is known. Search for a customer first.";
+        }
+
+        var opportunities = await crmClient.GetOpportunitiesAsync(resolvedCustomerId, cancellationToken);
+
+        if (opportunities is null)
+        {
+            return "The customer was not found in the CRM.";
+        }
+
+        return opportunities.Count == 0
+            ? "The customer has no open opportunities in the CRM."
+            : JsonSerializer.Serialize(opportunities, JsonOptions);
+    }
+
     [Description("Get campaigns targeting a CRM customer.")]
     public async Task<string> GetCustomerCampaignsAsync(
         string? customerId = null,
         CancellationToken cancellationToken = default)
     {
         LogTool("get_customer_campaigns");
-        var resolvedCustomerId = string.IsNullOrWhiteSpace(customerId)
-            ? GetContext().ActiveCustomerId
-            : customerId.Trim();
+        var resolvedCustomerId = ResolveCustomerId(customerId);
 
-        if (string.IsNullOrWhiteSpace(resolvedCustomerId))
+        if (resolvedCustomerId is null)
         {
             return "No active customer is known. Search for a customer first.";
         }
@@ -90,6 +169,11 @@ public sealed class CrmAgentTools(
             : JsonSerializer.Serialize(campaigns, JsonOptions);
     }
 
+    private string? ResolveCustomerId(string? customerId) =>
+        string.IsNullOrWhiteSpace(customerId)
+            ? GetContext().ActiveCustomerId
+            : customerId.Trim();
+
     private CrmConversationContext GetContext() =>
         session.StateBag.GetValue<CrmConversationContext>(ContextStateKey) ?? new CrmConversationContext();
 
@@ -97,6 +181,8 @@ public sealed class CrmAgentTools(
     {
         var context = GetContext();
         context.ActiveCustomerId = customerId;
+        context.ActiveOpportunityId = null;
+        context.ActiveCampaignId = null;
         session.StateBag.SetValue(ContextStateKey, context);
     }
 

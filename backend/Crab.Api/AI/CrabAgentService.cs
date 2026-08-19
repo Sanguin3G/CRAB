@@ -15,15 +15,18 @@ public sealed class CrabAgentService(
     IOptions<AiOptions> options,
     ILogger<CrabAgentService> logger,
     ILoggerFactory loggerFactory,
-    IServiceProvider serviceProvider) : ICrabAgentService
+    IServiceProvider serviceProvider,
+    IAiAuditStore auditStore) : ICrabAgentService
 {
     private const int MaxMessageLength = 2000;
     private const string AgentInstructions = """
         Bạn là CRAB Assistant, copilot cho Relationship Manager của Bank A.
         Trả lời chủ yếu bằng tiếng Việt và hiểu cách diễn đạt tự nhiên trong nghiệp vụ ngân hàng Việt Nam.
-        Dùng các công cụ CRM cho dữ kiện khách hàng và chiến dịch; không tự bịa hoặc suy đoán dữ liệu CRM.
+        Dùng các công cụ CRM cho dữ kiện khách hàng, cơ hội, tương tác và chiến dịch; không tự bịa hoặc suy đoán dữ liệu CRM.
         Phân biệt rõ thông tin đã biết với thông tin chưa có hoặc không thể truy cập.
         Không nói rằng một hành động đã xảy ra nếu chưa có công cụ xác nhận.
+        Dùng ngữ cảnh hội thoại để hiểu các câu hỏi tiếp theo như “anh ấy”, “cơ hội”, “chiến dịch” hoặc “tương tác gần đây”.
+        Khi cần dữ kiện CRM, hãy gọi công cụ CRM thay vì yêu cầu người dùng lặp lại mã khách hàng nếu ngữ cảnh hiện tại đã có khách hàng đang hoạt động.
         Trả lời ngắn gọn, thực tế và phù hợp với công việc CRM. Kiến thức sản phẩm/RAG sẽ được bổ sung ở giai đoạn sau.
         """;
 
@@ -54,7 +57,7 @@ public sealed class CrabAgentService(
             if (sessionEntry.Agent is null)
             {
                 var chatClient = chatClientFactory.Create();
-                sessionEntry.Agent = CreateAgent(chatClient);
+                sessionEntry.Agent = CreateAgent(chatClient, conversationId);
                 sessionEntry.Session = await sessionEntry.Agent.CreateSessionAsync(cancellationToken);
                 sessionEntry.Tools = new CrmAgentTools(
                     crmClient,
@@ -74,6 +77,10 @@ public sealed class CrabAgentService(
                 new ChatOptions
                 {
                     ModelId = modelId,
+                    AdditionalProperties = new AdditionalPropertiesDictionary
+                    {
+                        ["crab.conversation-id"] = conversationId.ToString("D")
+                    },
                     Temperature = 0,
                     MaxOutputTokens = 1024,
                     Tools = sessionEntry.Tools,
@@ -132,7 +139,7 @@ public sealed class CrabAgentService(
         }
     }
 
-    private ChatClientAgent CreateAgent(IChatClient chatClient)
+    private AIAgent CreateAgent(IChatClient chatClient, Guid conversationId)
     {
         var agent = new ChatClientAgent(
             chatClient,
@@ -143,7 +150,67 @@ public sealed class CrabAgentService(
             loggerFactory,
             serviceProvider);
 
-        return agent;
+        return agent
+            .AsBuilder()
+            .Use((_, context, next, cancellationToken) => AuditFunctionInvocationAsync(
+                conversationId,
+                context,
+                next,
+                cancellationToken))
+            .Build();
+    }
+
+    private async ValueTask<object?> AuditFunctionInvocationAsync(
+        Guid conversationId,
+        FunctionInvocationContext context,
+        Func<FunctionInvocationContext, CancellationToken, ValueTask<object?>> next,
+        CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var toolName = context.Function.Name;
+
+        try
+        {
+            var result = await next(context, cancellationToken);
+            await auditStore.RecordAsync(
+                new AiAuditEvent(
+                    conversationId,
+                    "tool",
+                    DateTimeOffset.UtcNow,
+                    ToolName: toolName,
+                    DurationMs: stopwatch.ElapsedMilliseconds,
+                    Success: true),
+                cancellationToken);
+
+            logger.LogInformation(
+                "CRM tool completed. ConversationId={ConversationId}, ToolName={ToolName}, DurationMs={DurationMs}",
+                conversationId,
+                toolName,
+                stopwatch.ElapsedMilliseconds);
+
+            return result;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await auditStore.RecordAsync(
+                new AiAuditEvent(
+                    conversationId,
+                    "tool",
+                    DateTimeOffset.UtcNow,
+                    ToolName: toolName,
+                    DurationMs: stopwatch.ElapsedMilliseconds,
+                    Success: false,
+                    ErrorType: exception.GetType().Name),
+                cancellationToken);
+
+            logger.LogError(
+                exception,
+                "CRM tool failed. ConversationId={ConversationId}, ToolName={ToolName}, DurationMs={DurationMs}",
+                conversationId,
+                toolName,
+                stopwatch.ElapsedMilliseconds);
+            throw;
+        }
     }
 
     private static void ValidateRequest(ChatRequest request)
@@ -184,7 +251,7 @@ public sealed class CrabAgentService(
     {
         public SemaphoreSlim Gate { get; } = new(1, 1);
 
-        public ChatClientAgent? Agent { get; set; }
+        public AIAgent? Agent { get; set; }
 
         public AgentSession Session { get; set; } = null!;
 

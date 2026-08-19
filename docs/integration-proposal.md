@@ -1,7 +1,8 @@
 # Integration proposal
 
-Status: Reference proposal — CRM integration and future infrastructure remain
-planned; the Day 5 agent runtime is implemented separately in ADR 0002.
+Status: Reference proposal — external CRM integration and future retrieval
+infrastructure remain planned; the Day 6 agent/audit runtime is implemented in
+ADRs 0002 and 0003.
 
 ## CRM Sandbox integration
 
@@ -29,7 +30,7 @@ Future assistant output should be grounded in retrieved CRM and approved knowled
 
 ## LLM gateway
 
-The current Day 5 implementation keeps the agent application service in
+The current Day 6 implementation keeps the agent application service in
 `Crab.Api`, uses Microsoft Agent Framework with Gemini through
 `Microsoft.Extensions.AI.IChatClient`, and keeps model profiles allowlisted.
 An API-owned provider boundary may later add durable policy, evaluation, and
@@ -37,11 +38,17 @@ audit concerns; it must not become a redundant wrapper around `IChatClient`.
 
 ## PostgreSQL and pgvector
 
-Persistence and vector search are deferred until a concrete data model and retrieval requirement exist. PostgreSQL and pgvector setup begins in Week 2.
+PostgreSQL is now an optional CRAB AI-side store for the Day 6 `ai_audit_events`
+table. It does not replace Mock CRM SQLite. Vector search and pgvector remain
+deferred until the concrete knowledge model and retrieval requirements are
+implemented for Day 7.
 
 ## Audit logging
 
-Future audit records may capture important actions, source references, and generated drafts. Persistent audit storage is not implemented.
+Day 6 persists limited LLM/tool operational metadata through PostgreSQL. Raw
+prompts, CRM payloads, secrets, and authorization headers are intentionally not
+stored. Encryption, retention, access control, and durable chat history remain
+future production requirements.
 
 ## Context management
 

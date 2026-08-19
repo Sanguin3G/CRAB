@@ -14,11 +14,13 @@ crab/
 ├── references.md
 ├── docs/
 ├── backend/
-│   ├── Crab.Api/
-│   ├── Crab.Contracts/
-│   └── Crab.Api.Tests/
+│   ├── Crab.Api/              # CRAB API, agent, CRM adapter, optional AI audit store
+│   ├── Crab.Contracts/        # dependency-free HTTP contracts
+│   ├── Crab.Api.Tests/
+│   ├── Crab.MockCrm/          # synthetic CRM HTTP service and SQLite owner
+│   └── Crab.MockCrm.Tests/
 ├── frontend/
-│   └── Crab.Web/
+│   └── Crab.Web/               # Blazor Interactive Server UI
 ├── vectorstore/
 │   └── knowledge-base/
 └── data/

@@ -35,3 +35,12 @@
 - persistent audit logs;
 - email sending;
 - deployment.
+
+## Current implementation note
+
+This file records the original Phase 0 boundary. Later milestone work has
+implemented the CRM foundation, the Agent Framework/Gemini assistant, and an
+optional PostgreSQL-backed AI audit store. The Phase 0 exclusions remain
+historical rather than a claim that those features are absent from the current
+repository. RAG, embeddings, pgvector, Redis, MCP, durable chat history, and
+production security remain deferred.

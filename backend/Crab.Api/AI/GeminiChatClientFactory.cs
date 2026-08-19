@@ -7,7 +7,9 @@ namespace Crab.Api.AI;
 
 public sealed class GeminiChatClientFactory(
     IOptions<AiOptions> options,
-    ILogger<GeminiChatClientFactory> logger) : IGeminiChatClientFactory, IDisposable
+    IAiAuditStore auditStore,
+    ILogger<GeminiChatClientFactory> logger,
+    ILogger<AuditingChatClient> auditLogger) : IGeminiChatClientFactory, IDisposable
 {
     private readonly AiOptions aiOptions = options.Value;
     private readonly Lock sync = new();
@@ -34,11 +36,17 @@ public sealed class GeminiChatClientFactory(
 
             logger.LogInformation("Creating the configured Gemini IChatClient");
             var client = new Client(apiKey: aiOptions.ApiKey);
-            chatClient = client
+            var configuredClient = client
                 .AsIChatClient()
                 .AsBuilder()
                 .UseFunctionInvocation()
                 .Build();
+
+            chatClient = new AuditingChatClient(
+                configuredClient,
+                aiOptions,
+                auditStore,
+                auditLogger);
 
             return chatClient;
         }

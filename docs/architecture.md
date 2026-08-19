@@ -13,6 +13,8 @@ flowchart LR
     API --> Agent[CRAB Agent Service<br/>ChatClientAgent]
     Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
     Agent --> Session[(In-memory AgentSession)]
+    API --> Audit[AI audit boundary<br/>IChatClient + function callback]
+    Audit --> PG[(PostgreSQL<br/>CRAB AI audit store)]
     Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
     Web --> Scoped[Scoped assistant presentation state<br/>conversation/context across routes]
 ```
@@ -45,6 +47,16 @@ Responsibilities and boundaries:
 - `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.
+- `AgentSession.StateBag` stores only CRM entity references in
+  `CrmConversationContext`: `ActiveCustomerId`, `ActiveOpportunityId`, and
+  `ActiveCampaignId`. It does not cache CRM facts.
+- `Crab.Api` records LLM round-trips through an `IChatClient` audit decorator
+  and records function calls through the installed Agent Framework function
+  invocation callback. Both write a small `ai_audit_events` record through
+  `CrabAiDbContext` when PostgreSQL audit storage is enabled.
+- PostgreSQL is an AI-side operational store; it does not replace the
+  MockCrm-owned SQLite database. Audit writes contain metadata and timings,
+  not raw prompts, CRM payloads, API keys, or connection credentials.
 - The Web shell owns presentation-only layout state: expanded/compact
   navigation and Docked/Focus/Hidden assistant mode. A scoped
   `AssistantWorkspaceState` preserves the Web-side conversation presentation,
@@ -79,9 +91,8 @@ flowchart LR
     API -. planned .-> MCP[MCP tools and context]
     API -. planned .-> RAG[RAG retriever and embeddings]
     API -. planned .-> LLM[LLM gateway]
-    API -. planned .-> PG[(PostgreSQL + pgvector)]
+    API -. future vector store .-> PGV[(PostgreSQL + pgvector)]
     API -. planned .-> REDIS[Redis context store]
-    API -. planned .-> AUDIT[Persistent audit logging]
 ```
 
 Planned work must not be represented as a current dependency. A future real
@@ -94,9 +105,12 @@ database is not the final Bank A CRM database.
 - Interactive Server provides straightforward server-side Blazor interactivity without a WebAssembly client project.
 - The separate API boundary keeps the web application independent from provider implementations.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
-- PostgreSQL, pgvector, Redis, RAG, MCP, and durable audit storage remain
-  future infrastructure; the current Gemini agent is intentionally small.
+- PostgreSQL is current only for optional AI audit persistence. pgvector,
+  Redis, RAG, MCP, and durable chat history remain future infrastructure; the
+  current Gemini agent is intentionally small.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
 - The Day 5 agent/runtime decision is recorded in
   `docs/decisions/0002-agent-framework-gemini.md`.
+- The Day 6 AI audit persistence decision is recorded in
+  `docs/decisions/0003-postgres-ai-audit.md`.

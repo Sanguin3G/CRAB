@@ -59,14 +59,22 @@ public sealed record AssistantMessage(
     string Text,
     CrabModelProfile ModelProfile,
     ReasoningPreference Reasoning,
-    string? ModelId)
+    string? ModelId,
+    IReadOnlyList<ChatKnowledgeSource> Sources)
 {
     public static AssistantMessage User(
         string text,
         CrabModelProfile modelProfile,
         ReasoningPreference reasoning) =>
-        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null);
+        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null, []);
 
     public static AssistantMessage Agent(ChatResponse response) =>
-        new(Guid.NewGuid(), false, response.Message, response.ModelProfile, response.Reasoning, response.ModelId);
+        new(
+            Guid.NewGuid(),
+            false,
+            response.Message,
+            response.ModelProfile,
+            response.Reasoning,
+            response.ModelId,
+            response.Sources ?? []);
 }

@@ -1,7 +1,7 @@
 <aside id="assistant"
        aria-labelledby="assistant-heading"
        class="crm-assistant-panel crm-assistant-panel-@LayoutMode.ToString().ToLowerInvariant()"
-       aria-busy="@isSending">
+       aria-busy="@composer.IsBusy">
     <div class="crm-assistant-titlebar">
         <CrabMark CssClass="crm-assistant-mark" Label="CRAB Assistant mascot" />
         <div class="crm-assistant-heading-copy">
@@ -9,8 +9,8 @@
             <h2 id="assistant-heading" class="crm-assistant-title">CRAB Assistant</h2>
             <p class="crm-assistant-subtitle">Relationship support utility</p>
         </div>
-        <span class="crm-assistant-lamp @(isSending ? "crm-assistant-lamp-busy" : "")"
-              title="@(isSending ? "Assistant is working" : "Assistant ready")">
+        <span class="crm-assistant-lamp @(composer.IsBusy ? "crm-assistant-lamp-busy" : "")"
+              title="@(composer.IsBusy ? "Assistant is working" : "Assistant ready")">
             <span aria-hidden="true"></span>
         </span>
         <div class="crm-assistant-header-actions">
@@ -55,7 +55,7 @@
                 <strong>@ProfileName(ConversationState.ConversationProfile)</strong>
                 <small>@ProviderModelLabel(ConversationState.ConversationProfile)</small>
             </span>
-            <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@isSending">New conversation</button>
+            <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@composer.IsBusy">New conversation</button>
         </div>
         @if (ActiveCustomer is not null)
         {
@@ -94,6 +94,26 @@
                     {
                         <AssistantMarkdown Text="@message.Text" />
                     }
+                    @if (!message.IsUser && message.Sources.Count > 0)
+                    {
+                        <section class="crm-assistant-sources" aria-label="Grounded knowledge sources">
+                            <p class="crm-assistant-sources-title">Sources</p>
+                            <ul class="crm-assistant-source-list">
+                                @foreach (var source in message.Sources)
+                                {
+                                    <li @key="source.Reference" class="crm-assistant-source-card">
+                                        <strong>@source.Title</strong>
+                                        <span class="crm-assistant-source-summary">@SourceSummary(source)</span>
+                                        <span class="crm-assistant-source-synthetic">Synthetic demo source</span>
+                                        <details class="crm-assistant-source-reference">
+                                            <summary>Reference</summary>
+                                            <code>@source.Reference</code>
+                                        </details>
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
                     @if (!message.IsUser && message.ModelId is not null)
                     {
                         <p class="crm-assistant-chat-meta">@ProfileLabel(message.ModelProfile) · @ReasoningLabel(message.Reasoning)</p>
@@ -109,20 +129,27 @@
     }
 
     <EditForm Model="composer" OnSubmit="SubmitAsync" FormName="assistant-chat">
-        <div class="crm-assistant-composer">
+        <div class="crm-assistant-composer" aria-busy="@composer.IsBusy">
             <label for="assistant-message" class="crm-assistant-label">Message</label>
             <div class="crm-assistant-composer-row">
-                <InputTextArea id="assistant-message"
-                               @bind-Value="composer.Message"
-                               rows="3"
-                               maxlength="2000"
-                               placeholder="Ví dụ: Cho tôi xem Nguyễn Văn An."
-                               class="crm-assistant-input"
-                               aria-describedby="assistant-message-help" />
+                <textarea id="assistant-message"
+                          value="@composer.Message"
+                          @oninput="UpdateMessage"
+                          rows="3"
+                          maxlength="2000"
+                          placeholder="Ví dụ: Cho tôi xem Nguyễn Văn An."
+                          class="crm-assistant-input"
+                          disabled="@composer.IsInputDisabled"
+                          aria-describedby="assistant-message-help"></textarea>
                 <button type="submit"
-                        disabled="@(isSending || string.IsNullOrWhiteSpace(composer.Message))"
-                        class="crm-control crm-control-assistant crm-assistant-send">
-                    @(isSending ? "Working…" : "Send")
+                        disabled="@composer.IsSendDisabled"
+                        aria-label="@composer.SendButtonAriaLabel"
+                        class="crm-control crm-control-assistant crm-assistant-send @(composer.IsBusy ? "is-busy" : "")">
+                    @if (composer.IsBusy)
+                    {
+                        <span class="crm-assistant-send-spinner" aria-hidden="true"></span>
+                    }
+                    @composer.SendButtonLabel
                 </button>
             </div>
             <p id="assistant-message-help" class="crm-assistant-input-help">Maximum 2,000 characters. Synthetic CRM data only.</p>

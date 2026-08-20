@@ -5,7 +5,7 @@ using Crab.Web.Configuration;
 using Crab.Web.Preferences;
 using Crab.Web.Services;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Crab.Web.Components.Workspace;
 
@@ -37,9 +37,8 @@ public partial class AssistantPanel : IAsyncDisposable
     public EventCallback<AssistantLayoutMode> OnLayoutModeChanged { get; set; }
 
     private readonly CancellationTokenSource lifetimeCts = new();
-    private readonly ChatComposerModel composer = new();
+    private readonly AssistantComposerState composer = new();
     private string? errorMessage;
-    private bool isSending;
     private bool preferencesLoaded;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -55,9 +54,9 @@ public partial class AssistantPanel : IAsyncDisposable
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task SubmitAsync(EditContext _)
+    private async Task SubmitAsync()
     {
-        if (isSending || string.IsNullOrWhiteSpace(composer.Message))
+        if (!composer.TryBeginSend(out var message))
         {
             return;
         }
@@ -69,11 +68,10 @@ public partial class AssistantPanel : IAsyncDisposable
             preferencesLoaded = true;
         }
 
-        var message = composer.Message.Trim();
-        composer.Message = string.Empty;
         errorMessage = null;
-        isSending = true;
         ConversationState.AddUserMessage(message);
+
+        await InvokeAsync(StateHasChanged);
 
         try
         {
@@ -99,7 +97,8 @@ public partial class AssistantPanel : IAsyncDisposable
         }
         finally
         {
-            isSending = false;
+            composer.CompleteSend();
+            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -109,9 +108,12 @@ public partial class AssistantPanel : IAsyncDisposable
         return InvokeAsync(StateHasChanged);
     }
 
+    private void UpdateMessage(ChangeEventArgs eventArgs) =>
+        composer.Message = eventArgs.Value?.ToString() ?? string.Empty;
+
     private Task ResetConversationAsync()
     {
-        if (isSending)
+        if (composer.IsBusy)
         {
             return Task.CompletedTask;
         }
@@ -131,15 +133,25 @@ public partial class AssistantPanel : IAsyncDisposable
     private static string ReasoningLabel(ReasoningPreference preference) =>
         preference == ReasoningPreference.Automatic ? "Automatic" : preference.ToString();
 
+    private static string SourceSummary(ChatKnowledgeSource source)
+    {
+        var category = source.Category?.ToLowerInvariant() switch
+        {
+            "insurance" => "Insurance product",
+            "insurance-guidance" => "Suitability guidance",
+            "term-deposit" => "Term deposit product",
+            _ => "Knowledge guidance"
+        };
+
+        return string.IsNullOrWhiteSpace(source.ProductCode)
+            ? category
+            : $"{category} · {source.ProductCode}";
+    }
+
     public ValueTask DisposeAsync()
     {
         lifetimeCts.Cancel();
         lifetimeCts.Dispose();
         return ValueTask.CompletedTask;
-    }
-
-    private sealed class ChatComposerModel
-    {
-        public string Message { get; set; } = string.Empty;
     }
 }

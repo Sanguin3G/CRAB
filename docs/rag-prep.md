@@ -256,6 +256,30 @@ The existing opportunity tool accepts an optional product type. It activates
 Insurance result resolves to `OPP-002` while the unfiltered two-opportunity
 result does not choose arbitrarily.
 
+### Day 7 hardening pass
+
+The chat response now carries a deduplicated `Sources` collection containing
+only title, source reference, category, and product code from successful
+`search_knowledge` calls in that turn. It never includes chunk content,
+embeddings, distances, or database objects, and it is cleared before every
+agent run so a later non-RAG answer cannot inherit an earlier source list.
+
+The Web UI renders these as compact cards. Each card has RM-facing product or
+guidance metadata, a visible `Synthetic demo source` label, and the raw
+relative path only in a secondary reference disclosure. The agent still emits
+source names in answer text under its grounding instructions.
+
+The assistant composer now uses one derived processing state for the input,
+Send button, busy indicator, disabled attributes, cursor, and `aria-busy`.
+Live fast, multi-tool, and API-unavailable checks confirmed that the controls
+transition together without timing delays.
+
+A raw live API response and the serialized chat response contained no doubled
+spaces, while the Markdown renderer performs no whitespace normalization and
+its prose CSS does not justify text. Therefore no global whitespace rewrite was
+added; it would risk changing Markdown semantics without evidence of a CRAB
+rendering defect.
+
 ### Verification
 
 The real native scenario succeeded:
@@ -273,11 +297,10 @@ Ngân hàng có gói tài trợ mua du thuyền không?
 
 The Docker audit table recorded successful `search_knowledge` tool events
 with duration and conversation ID, without prompts, retrieved chunks,
-embeddings, or secrets. The complete test suite passes with 76 tests.
+embeddings, or secrets. The complete test suite passes with 84 tests.
 
 ## Deliberately deferred after implementation
 
-- richer structured citation UI beyond source references in assistant text;
 - broader retrieval evaluation than the Day 7 manual probe set;
 - approval/review workflow for replacing synthetic demo sources with approved
   material;

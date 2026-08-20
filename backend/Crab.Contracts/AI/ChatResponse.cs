@@ -5,4 +5,5 @@ public sealed record ChatResponse(
     string Message,
     CrabModelProfile ModelProfile,
     string ModelId,
-    ReasoningPreference Reasoning);
+    ReasoningPreference Reasoning,
+    IReadOnlyList<ChatKnowledgeSource>? Sources = null);

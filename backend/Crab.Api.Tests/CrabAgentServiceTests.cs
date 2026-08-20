@@ -248,6 +248,7 @@ public sealed class CrabAgentServiceTests
         var tools = new KnowledgeAgentTools(
             knowledgeSearch,
             Guid.NewGuid(),
+            new KnowledgeEvidenceCollector(),
             LoggerFactory.Create(_ => { }).CreateLogger<KnowledgeAgentTools>());
 
         var result = await tools.SearchKnowledgeAsync("cơ hội bảo hiểm có phù hợp không");
@@ -256,6 +257,87 @@ public sealed class CrabAgentServiceTests
         Assert.Contains("products/insurance-protection-demo.md", result);
         Assert.Equal("cơ hội bảo hiểm có phù hợp không", knowledgeSearch.LastQuery);
         Assert.Null(session.StateBag.GetValue<CrmConversationContext>("crab.crm.conversation-context"));
+    }
+
+    [Fact]
+    public async Task Knowledge_tool_sources_are_returned_structurally_for_the_current_agent_run()
+    {
+        var knowledgeSearch = new FakeKnowledgeSearch
+        {
+            Results =
+            [
+                new KnowledgeSearchResult(
+                    Guid.NewGuid(),
+                    "Demo suitability content.",
+                    "Demo Insurance Suitability Guidance",
+                    "guidance/insurance-suitability-guidance.md",
+                    "Evidence",
+                    "INS-001",
+                    "insurance",
+                    0,
+                    0.22)
+            ]
+        };
+        var service = CreateService(new KnowledgeToolCallingChatClient(), knowledgeSearch: knowledgeSearch);
+
+        var response = await service.SendAsync(new ChatRequest
+        {
+            Message = "Cơ hội bảo hiểm đó phù hợp không?"
+        });
+
+        var source = Assert.Single(response.Sources!);
+        Assert.Equal("Demo Insurance Suitability Guidance", source.Title);
+        Assert.Equal("guidance/insurance-suitability-guidance.md", source.Reference);
+        Assert.Equal("INS-001", source.ProductCode);
+        Assert.Equal("insurance", source.Category);
+    }
+
+    [Fact]
+    public async Task Knowledge_sources_are_not_carried_into_a_later_turn_without_a_knowledge_tool_call()
+    {
+        var knowledgeSearch = new FakeKnowledgeSearch
+        {
+            Results =
+            [
+                new KnowledgeSearchResult(
+                    Guid.NewGuid(),
+                    "Demo suitability content.",
+                    "Demo Insurance Suitability Guidance",
+                    "guidance/insurance-suitability-guidance.md",
+                    "Evidence",
+                    "INS-001",
+                    "insurance",
+                    0,
+                    0.22)
+            ]
+        };
+        var service = CreateService(new KnowledgeToolCallingChatClient(), knowledgeSearch: knowledgeSearch);
+
+        var first = await service.SendAsync(new ChatRequest { Message = "Cơ hội bảo hiểm đó phù hợp không?" });
+        var second = await service.SendAsync(new ChatRequest
+        {
+            ConversationId = first.ConversationId,
+            Message = "Cảm ơn."
+        });
+
+        Assert.NotEmpty(first.Sources!);
+        Assert.Empty(second.Sources!);
+    }
+
+    [Fact]
+    public async Task Unsupported_knowledge_question_returns_no_evidence_and_records_no_sources()
+    {
+        var collector = new KnowledgeEvidenceCollector();
+        var tools = new KnowledgeAgentTools(
+            new FakeKnowledgeSearch(),
+            Guid.NewGuid(),
+            collector,
+            LoggerFactory.Create(_ => { }).CreateLogger<KnowledgeAgentTools>());
+
+        var result = await tools.SearchKnowledgeAsync("Ngân hàng có gói tài trợ mua du thuyền không?");
+
+        Assert.Contains("No accepted knowledge evidence", result);
+        Assert.Empty(collector.Snapshot());
     }
 
     [Fact]
@@ -452,6 +534,48 @@ public sealed class CrabAgentServiceTests
 
             return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
                 new ChatMessage(ChatRole.Assistant, "CRM result includes CUS-001.")));
+        }
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "response");
+            await Task.CompletedTask;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class KnowledgeToolCallingChatClient : IChatClient
+    {
+        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var hasFunctionResult = messages
+                .SelectMany(message => message.Contents)
+                .OfType<FunctionResultContent>()
+                .Any();
+
+            if (!hasFunctionResult)
+            {
+                var call = new FunctionCallContent(
+                    "knowledge-call-1",
+                    "search_knowledge",
+                    new Dictionary<string, object?> { ["query"] = "cơ hội bảo hiểm có phù hợp không" });
+                return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
+                    new ChatMessage(ChatRole.Assistant, [call])));
+            }
+
+            return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
+                new ChatMessage(ChatRole.Assistant, "Grounded suitability response.")));
         }
 
         public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(

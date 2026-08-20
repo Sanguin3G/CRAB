@@ -9,6 +9,7 @@ namespace Crab.Api.AI;
 public sealed class KnowledgeAgentTools(
     IKnowledgeSearch knowledgeSearch,
     Guid conversationId,
+    KnowledgeEvidenceCollector evidenceCollector,
     ILogger<KnowledgeAgentTools> logger)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -57,6 +58,8 @@ public sealed class KnowledgeAgentTools(
                 result.Category,
                 result.ChunkIndex))
             .ToArray();
+
+        evidenceCollector.Record(results);
 
         var message = evidence.Length == 0
             ? "No accepted knowledge evidence supports this question. Do not answer product or policy claims from memory."

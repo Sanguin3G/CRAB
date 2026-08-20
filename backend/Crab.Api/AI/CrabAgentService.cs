@@ -28,7 +28,7 @@ public sealed class CrabAgentService(
         Không nói rằng một hành động đã xảy ra nếu chưa có công cụ xác nhận.
         Dùng ngữ cảnh hội thoại để hiểu các câu hỏi tiếp theo như “anh ấy”, “cơ hội”, “chiến dịch” hoặc “tương tác gần đây”.
         Khi cần dữ kiện CRM, hãy gọi công cụ CRM thay vì yêu cầu người dùng lặp lại mã khách hàng nếu ngữ cảnh hiện tại đã có khách hàng đang hoạt động.
-        Trả lời ngắn gọn, thực tế và phù hợp với công việc CRM. Kiến thức sản phẩm/RAG sẽ được bổ sung ở giai đoạn sau.
+        Trả lời ngắn gọn, thực tế và phù hợp với công việc CRM. Ưu tiên thông tin có ích cho quyết định, trạng thái hiện tại và bước tiếp theo; chỉ nêu mã nội bộ khi cần để phân biệt dữ kiện.
         """;
 
     private const string GroundingInstructions = """
@@ -40,6 +40,7 @@ public sealed class CrabAgentService(
         - If a knowledge criterion needs a customer attribute that CRM does not provide, say that criterion cannot currently be evaluated.
         - When knowledge evidence is used, include its supplied source title and source reference. Never invent source names.
         - When an RM refers to a specific opportunity category, use get_customer_opportunities with a matching product type and only rely on an active opportunity when the result is unambiguous.
+        - For suitability questions, present the current CRM facts, applicable knowledge, limits of the available evidence, and a practical next step without repeating the same conclusion.
         """;
 
     private readonly AiOptions aiOptions = options.Value;
@@ -79,9 +80,12 @@ public sealed class CrabAgentService(
                     .Concat(new KnowledgeAgentTools(
                         knowledgeSearch,
                         conversationId,
+                        sessionEntry.KnowledgeEvidence,
                         loggerFactory.CreateLogger<KnowledgeAgentTools>()).CreateTools())
                     .ToList();
             }
+
+            sessionEntry.KnowledgeEvidence.Clear();
 
             logger.LogInformation(
                 "CRAB agent run started. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, Reasoning={Reasoning}",
@@ -123,7 +127,8 @@ public sealed class CrabAgentService(
                 string.IsNullOrWhiteSpace(response.Text) ? "The assistant returned no text." : response.Text,
                 modelProfile,
                 modelId,
-                request.Reasoning);
+                request.Reasoning,
+                sessionEntry.KnowledgeEvidence.Snapshot());
         }
         catch (AiConfigurationException)
         {
@@ -273,5 +278,7 @@ public sealed class CrabAgentService(
         public AgentSession Session { get; set; } = null!;
 
         public IList<AITool> Tools { get; set; } = [];
+
+        public KnowledgeEvidenceCollector KnowledgeEvidence { get; } = new();
     }
 }

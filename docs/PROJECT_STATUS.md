@@ -58,6 +58,19 @@ knowledge evidence.
 - unsupported yacht-financing knowledge returns an explicit no-evidence
   response.
 
+### Day 7 hardening pass
+
+- the assistant composer has one derived send lifecycle. Its input, Send
+  button, busy indicator, disabled state, cursor, and ARIA labels change
+  together; no delayed visual reset is used;
+- `ChatResponse` returns structured source metadata for the current
+  `search_knowledge` run only. The Web UI renders concise source cards with
+  product/guidance metadata, a synthetic-demo label, and a secondary source
+  reference disclosure;
+- a live API and browser trace found no doubled spaces in provider/API text,
+  and the Markdown renderer does not transform whitespace or justify prose.
+  No unsafe global whitespace normalizer was added.
+
 ### Workflow
 
 - `AGENTS.md` defines purpose-based local commits, explicit staging, review
@@ -74,7 +87,6 @@ knowledge evidence.
 
 ## Deferred
 
-- richer structured citation UI beyond source references in assistant text;
 - broader retrieval evaluation and threshold calibration beyond the Day 7
   manual probe set;
 - production approval/review workflows for knowledge sources;
@@ -114,12 +126,15 @@ knowledge evidence.
 - Native Day 7 demo: pass — CRM customer and opportunity facts were combined
   with insurance evidence, source references were included, and the
   unsupported yacht question returned no-evidence behavior;
+- Day 7 hardening: pass — fast, multi-tool, and API-unavailable browser flows
+  kept the Send button's actual and visual states synchronized; source cards
+  rendered structured, synthetic source metadata;
 - Docker persistence after real ingestion: pass — knowledge counts, vector
   extension, EF schema, and audit rows survived `down`/`up` without `-v`;
 - `npm run css:build --prefix frontend/Crab.Web`: pass;
 - `dotnet restore CRAB.sln`: pass;
 - `dotnet build CRAB.sln`: pass, 0 warnings and 0 errors;
-- `dotnet test CRAB.sln`: pass — 76 tests (58 API, 18 Mock CRM);
+- `dotnet test CRAB.sln`: pass — 84 tests (61 API, 18 Mock CRM, 5 Web);
 - `dotnet format CRAB.sln --verify-no-changes`: pass;
 - no alternate vector store or Dockerized CRAB application was added; no
   HNSW/IVFFlat index, hybrid search, reranker, or long-term retrieved-context
@@ -129,5 +144,4 @@ knowledge evidence.
 
 Day 8 should begin with a review of the Day 7 retrieval probe and source
 approval boundary, then address only the highest-value follow-up such as
-structured source rendering or broader evaluation. Do not treat similarity as
-suitability.
+broader evaluation. Do not treat similarity as suitability.

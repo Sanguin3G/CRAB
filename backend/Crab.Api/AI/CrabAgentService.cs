@@ -12,6 +12,7 @@ namespace Crab.Api.AI;
 public sealed class CrabAgentService(
     IGeminiChatClientFactory chatClientFactory,
     Crab.Api.Integrations.Crm.ICrmClient crmClient,
+    Crab.Api.Knowledge.IKnowledgeSearch knowledgeSearch,
     IOptions<AiOptions> options,
     ILogger<CrabAgentService> logger,
     ILoggerFactory loggerFactory,
@@ -28,6 +29,17 @@ public sealed class CrabAgentService(
         Dùng ngữ cảnh hội thoại để hiểu các câu hỏi tiếp theo như “anh ấy”, “cơ hội”, “chiến dịch” hoặc “tương tác gần đây”.
         Khi cần dữ kiện CRM, hãy gọi công cụ CRM thay vì yêu cầu người dùng lặp lại mã khách hàng nếu ngữ cảnh hiện tại đã có khách hàng đang hoạt động.
         Trả lời ngắn gọn, thực tế và phù hợp với công việc CRM. Kiến thức sản phẩm/RAG sẽ được bổ sung ở giai đoạn sau.
+        """;
+
+    private const string GroundingInstructions = """
+        Grounding rules:
+        - Use CRM tools for current customer, opportunity, interaction, campaign, and holding facts.
+        - Use search_knowledge for approved product, policy, process, and relationship-manager guidance.
+        - A suitability explanation requires both current CRM facts and accepted knowledge evidence. Vector similarity is not a suitability decision.
+        - If search_knowledge returns no accepted evidence, say that the available knowledge does not support the answer; do not answer product or policy claims from memory.
+        - If a knowledge criterion needs a customer attribute that CRM does not provide, say that criterion cannot currently be evaluated.
+        - When knowledge evidence is used, include its supplied source title and source reference. Never invent source names.
+        - When an RM refers to a specific opportunity category, use get_customer_opportunities with a matching product type and only rely on an active opportunity when the result is unambiguous.
         """;
 
     private readonly AiOptions aiOptions = options.Value;
@@ -63,7 +75,12 @@ public sealed class CrabAgentService(
                     crmClient,
                     sessionEntry.Session,
                     conversationId,
-                    loggerFactory.CreateLogger<CrmAgentTools>()).CreateTools();
+                    loggerFactory.CreateLogger<CrmAgentTools>()).CreateTools()
+                    .Concat(new KnowledgeAgentTools(
+                        knowledgeSearch,
+                        conversationId,
+                        loggerFactory.CreateLogger<KnowledgeAgentTools>()).CreateTools())
+                    .ToList();
             }
 
             logger.LogInformation(
@@ -143,7 +160,7 @@ public sealed class CrabAgentService(
     {
         var agent = new ChatClientAgent(
             chatClient,
-            AgentInstructions,
+            AgentInstructions + Environment.NewLine + GroundingInstructions,
             "crab_assistant",
             "Bank A relationship manager CRM copilot",
             [],

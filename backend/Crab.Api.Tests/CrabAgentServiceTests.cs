@@ -1,6 +1,7 @@
 using Crab.Api.AI;
 using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm;
+using Crab.Api.Knowledge;
 using Crab.Contracts.AI;
 using Crab.Contracts.Campaigns;
 using Crab.Contracts.Customers;
@@ -130,6 +131,24 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
+    public async Task Agent_registers_crm_and_knowledge_tools_for_each_conversation()
+    {
+        var chatClient = new FakeChatClient();
+        var service = CreateService(chatClient);
+
+        await service.SendAsync(new ChatRequest { Message = "Xin chào" });
+
+        var toolNames = chatClient.LastOptions!.Tools!
+            .OfType<AIFunction>()
+            .Select(tool => tool.Name)
+            .ToArray();
+
+        Assert.Contains("search_customer", toolNames);
+        Assert.Contains("get_customer_opportunities", toolNames);
+        Assert.Contains("search_knowledge", toolNames);
+    }
+
+    [Fact]
     public async Task Customer_read_tools_use_icrmclient_and_active_customer_context()
     {
         var crmClient = new FakeCrmClient();
@@ -159,6 +178,84 @@ public sealed class CrabAgentServiceTests
         Assert.Contains("no recorded interactions", interactions, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("no open opportunities", opportunities, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("CMP-INS-001", campaigns);
+    }
+
+    [Fact]
+    public async Task Opportunity_product_filter_sets_active_opportunity_only_when_unambiguous()
+    {
+        var crmClient = new FakeCrmClient
+        {
+            Opportunities =
+            [
+                new CustomerOpportunity("OPP-001", "Term deposit renewal", "TermDeposit", "Qualified", 350000000m, "VND", new DateOnly(2026, 9, 3), "Compare renewal terms."),
+                new CustomerOpportunity("OPP-002", "Family protection review", "Insurance", "Discovery", 120000000m, "VND", new DateOnly(2026, 9, 19), "Collect protection priorities.")
+            ]
+        };
+        var agent = new ChatClientAgent(
+            new FakeChatClient(),
+            "test agent",
+            "test_agent",
+            "test",
+            [],
+            LoggerFactory.Create(_ => { }),
+            new ServiceCollection().BuildServiceProvider());
+        var session = await agent.CreateSessionAsync();
+        var tools = new CrmAgentTools(
+            crmClient,
+            session,
+            Guid.NewGuid(),
+            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+
+        await tools.SearchCustomerAsync("Nguyễn Văn An");
+        await tools.GetCustomerOpportunitiesAsync();
+
+        Assert.Null(GetContext(session).ActiveOpportunityId);
+
+        var insuranceResult = await tools.GetCustomerOpportunitiesAsync(productType: "insurance");
+
+        Assert.Contains("OPP-002", insuranceResult);
+        Assert.Equal("OPP-002", GetContext(session).ActiveOpportunityId);
+    }
+
+    [Fact]
+    public async Task Search_knowledge_tool_returns_source_metadata_and_does_not_change_crm_context()
+    {
+        var knowledgeSearch = new FakeKnowledgeSearch
+        {
+            Results =
+            [
+                new KnowledgeSearchResult(
+                    Guid.NewGuid(),
+                    "Demo guidance content.",
+                    "Insurance Protection Demo",
+                    "products/insurance-protection-demo.md",
+                    "Eligibility",
+                    "INS-DEMO-001",
+                    "insurance",
+                    0,
+                    0.22)
+            ]
+        };
+        var agent = new ChatClientAgent(
+            new FakeChatClient(),
+            "test agent",
+            "test_agent",
+            "test",
+            [],
+            LoggerFactory.Create(_ => { }),
+            new ServiceCollection().BuildServiceProvider());
+        var session = await agent.CreateSessionAsync();
+        var tools = new KnowledgeAgentTools(
+            knowledgeSearch,
+            Guid.NewGuid(),
+            LoggerFactory.Create(_ => { }).CreateLogger<KnowledgeAgentTools>());
+
+        var result = await tools.SearchKnowledgeAsync("cơ hội bảo hiểm có phù hợp không");
+
+        Assert.Contains("Insurance Protection Demo", result);
+        Assert.Contains("products/insurance-protection-demo.md", result);
+        Assert.Equal("cơ hội bảo hiểm có phù hợp không", knowledgeSearch.LastQuery);
+        Assert.Null(session.StateBag.GetValue<CrmConversationContext>("crab.crm.conversation-context"));
     }
 
     [Fact]
@@ -264,15 +361,20 @@ public sealed class CrabAgentServiceTests
     private static CrabAgentService CreateService(
         IChatClient chatClient,
         FakeCrmClient? crmClient = null,
-        IAiAuditStore? auditStore = null) =>
+        IAiAuditStore? auditStore = null,
+        IKnowledgeSearch? knowledgeSearch = null) =>
         new(
             new FakeGeminiChatClientFactory(chatClient),
             crmClient ?? new FakeCrmClient(),
+            knowledgeSearch ?? new FakeKnowledgeSearch(),
             Options.Create(new AiOptions()),
             LoggerFactory.Create(_ => { }).CreateLogger<CrabAgentService>(),
             LoggerFactory.Create(_ => { }),
             new ServiceCollection().BuildServiceProvider(),
             auditStore ?? new NullAiAuditStore());
+
+    private static CrmConversationContext GetContext(AgentSession session) =>
+        session.StateBag.GetValue<CrmConversationContext>("crab.crm.conversation-context") ?? new CrmConversationContext();
 
     private sealed class FakeGeminiChatClientFactory(IChatClient chatClient) : IGeminiChatClientFactory
     {
@@ -370,6 +472,8 @@ public sealed class CrabAgentServiceTests
 
     private sealed class FakeCrmClient : ICrmClient
     {
+        public IReadOnlyList<CustomerOpportunity> Opportunities { get; init; } = [];
+
         public string? LastSearchQuery { get; private set; }
 
         public string? LastCustomerId { get; private set; }
@@ -425,7 +529,7 @@ public sealed class CrabAgentServiceTests
             CancellationToken cancellationToken = default)
         {
             LastOpportunitiesCustomerId = customerId;
-            return Task.FromResult<IReadOnlyList<CustomerOpportunity>?>([]);
+            return Task.FromResult<IReadOnlyList<CustomerOpportunity>?>(Opportunities);
         }
 
         public Task<IReadOnlyList<CampaignSummary>> GetCampaignsAsync(
@@ -445,6 +549,22 @@ public sealed class CrabAgentServiceTests
             LastCampaignCustomerId = customerId;
             return Task.FromResult<IReadOnlyList<CampaignSummary>?>(
             [new CampaignSummary("CMP-INS-001", "Gia đình vững vàng", "Family protection", "Active", new DateOnly(2026, 8, 1), new DateOnly(2026, 10, 1), "INS-001")]);
+        }
+    }
+
+    private sealed class FakeKnowledgeSearch : IKnowledgeSearch
+    {
+        public IReadOnlyList<KnowledgeSearchResult> Results { get; init; } = [];
+
+        public string? LastQuery { get; private set; }
+
+        public Task<IReadOnlyList<KnowledgeSearchResult>> SearchAsync(
+            string query,
+            KnowledgeSearchOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            LastQuery = query;
+            return Task.FromResult(Results);
         }
     }
 

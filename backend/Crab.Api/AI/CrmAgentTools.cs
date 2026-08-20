@@ -33,7 +33,7 @@ public sealed class CrmAgentTools(
         AIFunctionFactory.Create(
             GetCustomerOpportunitiesAsync,
             name: "get_customer_opportunities",
-            description: "Retrieve current sales opportunities for a CRM customer. Pass a customer ID, or leave it empty when the active customer is already established in this conversation."),
+            description: "Retrieve current sales opportunities for a CRM customer. Optionally filter by product type such as Insurance to resolve an opportunity reference. Pass a customer ID, or leave it empty when the active customer is already established in this conversation."),
         AIFunctionFactory.Create(
             GetCustomerCampaignsAsync,
             name: "get_customer_campaigns",
@@ -120,9 +120,10 @@ public sealed class CrmAgentTools(
             : JsonSerializer.Serialize(interactions, JsonOptions);
     }
 
-    [Description("Retrieve current sales opportunities for a customer.")]
+    [Description("Retrieve current sales opportunities for a customer. Optionally filter by product type when the RM refers to a specific opportunity category.")]
     public async Task<string> GetCustomerOpportunitiesAsync(
         string? customerId = null,
+        string? productType = null,
         CancellationToken cancellationToken = default)
     {
         var resolvedCustomerId = ResolveCustomerId(customerId);
@@ -139,9 +140,28 @@ public sealed class CrmAgentTools(
             return "The customer was not found in the CRM.";
         }
 
-        return opportunities.Count == 0
-            ? "The customer has no open opportunities in the CRM."
-            : JsonSerializer.Serialize(opportunities, JsonOptions);
+        var filteredOpportunities = string.IsNullOrWhiteSpace(productType)
+            ? opportunities
+            : opportunities
+                .Where(opportunity => string.Equals(
+                    opportunity.ProductType,
+                    productType.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+        if (filteredOpportunities.Count == 0)
+        {
+            return string.IsNullOrWhiteSpace(productType)
+                ? "The customer has no open opportunities in the CRM."
+                : "No opportunity matching that product type was found for the customer.";
+        }
+
+        if (filteredOpportunities.Count == 1)
+        {
+            SetActiveOpportunity(filteredOpportunities[0].Id, resolvedCustomerId);
+        }
+
+        return JsonSerializer.Serialize(filteredOpportunities, JsonOptions);
     }
 
     [Description("Get campaigns targeting a CRM customer.")]
@@ -183,6 +203,18 @@ public sealed class CrmAgentTools(
         context.ActiveCustomerId = customerId;
         context.ActiveOpportunityId = null;
         context.ActiveCampaignId = null;
+        session.StateBag.SetValue(ContextStateKey, context);
+    }
+
+    private void SetActiveOpportunity(string opportunityId, string customerId)
+    {
+        var context = GetContext();
+        if (!string.Equals(context.ActiveCustomerId, customerId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        context.ActiveOpportunityId = opportunityId;
         session.StateBag.SetValue(ContextStateKey, context);
     }
 

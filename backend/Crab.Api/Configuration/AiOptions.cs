@@ -60,7 +60,7 @@ public sealed class AiOptions
 
         public int TopK { get; init; } = 5;
 
-        public double MaxCosineDistance { get; init; } = 0.45;
+        public double MaxCosineDistance { get; init; } = 0.40;
 
         public int ChunkTargetCharacters { get; init; } = 1500;
 

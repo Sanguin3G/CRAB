@@ -16,8 +16,6 @@ public sealed class AiOptions
 
     public AiPostgresOptions Postgres { get; init; } = new();
 
-    public KnowledgeOptions Knowledge { get; init; } = new();
-
     public string ResolveModel(CrabModelProfile profile) =>
         profile switch
         {

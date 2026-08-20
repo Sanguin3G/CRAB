@@ -1,6 +1,7 @@
 using Crab.Api.Configuration;
 using Crab.Api.AI;
 using Crab.Api.Integrations.Crm;
+using Crab.Api.Knowledge;
 using Crab.Api.Middleware;
 using System.Text.Json.Serialization;
 using Crab.Api.Persistence;
@@ -67,6 +68,12 @@ else
 
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();
 builder.Services.AddSingleton<ICrabAgentService, CrabAgentService>();
+builder.Services.AddSingleton<KnowledgeManifestLoader>();
+builder.Services.AddSingleton<KnowledgePathResolver>();
+builder.Services.AddSingleton<MarkdownKnowledgeChunker>();
+builder.Services.AddSingleton<IGeminiEmbeddingService, GeminiEmbeddingService>();
+builder.Services.AddSingleton<IKnowledgeDocumentStore, KnowledgeDocumentStore>();
+builder.Services.AddScoped<KnowledgeIngestionService>();
 
 builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, client) =>
 {
@@ -102,6 +109,22 @@ if (args.Any(argument => string.Equals(argument, "--verify-knowledge-storage", S
     var result = await probe.RunAsync();
 
     Console.WriteLine($"Knowledge storage probe: dimensions={result.EmbeddingDimensions}, temporaryRowRemains={result.TemporaryRowRemains}");
+    await app.DisposeAsync();
+    return;
+}
+
+if (args.Any(argument => string.Equals(argument, "--ingest-knowledge", StringComparison.OrdinalIgnoreCase)))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var ingestionService = scope.ServiceProvider.GetRequiredService<KnowledgeIngestionService>();
+    var summary = await ingestionService.IngestAsync();
+
+    Console.WriteLine("Knowledge ingestion complete");
+    Console.WriteLine($"Documents: {summary.Documents}");
+    Console.WriteLine($"Created: {summary.Created}");
+    Console.WriteLine($"Updated: {summary.Updated}");
+    Console.WriteLine($"Skipped: {summary.Skipped}");
+    Console.WriteLine($"Chunks: {summary.Chunks}");
     await app.DisposeAsync();
     return;
 }

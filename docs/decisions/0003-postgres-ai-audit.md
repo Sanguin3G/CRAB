@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted — 2026-08-19
+Accepted — 2026-08-19. Its local-host choice is superseded by ADR 0004;
+the audit schema and privacy boundary remain accepted.
 
 ## Context
 
@@ -35,9 +36,10 @@ Do not store raw prompts, CRM payloads, API keys, authorization headers, or
 database passwords. Audit persistence failures are logged and fail open for a
 customer-facing answer; cancellation still propagates normally.
 
-Use FlyEnv/native PostgreSQL for local verification. Docker is not required.
-PostgreSQL + pgvector remains a future vector/RAG dependency and is not added
-to this migration.
+The original verification used FlyEnv/native PostgreSQL. The current local
+runtime uses Docker PostgreSQL with pgvector as documented in ADR 0004.
+PostgreSQL + pgvector is enabled as infrastructure, but no vector/RAG schema
+is added to this migration.
 
 ## Consequences
 

@@ -5,12 +5,12 @@
 - .NET SDK 10.0.301 or a compatible .NET 10 feature band
 - Node.js and npm
 - Git
+- Docker Desktop with Docker Compose
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 6. FlyEnv is preferred for the
-optional PostgreSQL AI audit store; PostgreSQL, pgvector, Redis, and other
-infrastructure remain optional and are not required for normal build/test
-development.
+CRAB applications run natively on Windows. Docker Desktop runs only the
+PostgreSQL + pgvector AI store. The Mock CRM continues to own its SQLite
+database, and the Web/API/Mock CRM applications are not Dockerized.
 
 ## Gemini configuration
 
@@ -36,43 +36,65 @@ preference. CRM records, conversations, agent sessions, and secrets are not
 stored there. Change appearance through the user/avatar menu; change AI
 defaults through `/settings`.
 
-## Optional PostgreSQL AI audit store
+## Docker PostgreSQL + pgvector AI audit store
 
-Day 6 uses PostgreSQL only for CRAB-side AI audit metadata. The Mock CRM keeps
-owning its SQLite database. Normal builds, tests, and API startup work with
-this store disabled (the committed default).
-
-FlyEnv PostgreSQL 18.4 was rechecked locally on 2026-08-19 at
-`127.0.0.1:5432` with the default local role `root` and no password. The
-`crab_ai` database, EF migration table, and `ai_audit_events` table are
-present. The last check found 60 audit events; this count increases when the
-real agent runs with audit persistence enabled. If FlyEnv PostgreSQL is
-stopped, start its PostgreSQL module before running these commands. Create the
-database and apply the EF migration once:
+The canonical local infrastructure is repository-root `compose.yaml` using
+`pgvector/pgvector:0.8.6-pg18-trixie`. It binds only to `127.0.0.1:5433`, uses
+the named `crab-postgres-data` volume, and exposes the `crab_ai` database as
+the `crab_app` role. The Mock CRM remains on SQLite.
 
 ```powershell
-$psql = 'D:\Hackerman\FlyEnv\PhpWebStudy-Data\env\postgresql\bin\psql.exe'
-& $psql -h 127.0.0.1 -p 5432 -U root -d postgres -c 'CREATE DATABASE crab_ai;'
-dotnet ef database update --project backend/Crab.Api/Crab.Api.csproj --startup-project backend/Crab.Api/Crab.Api.csproj
+docker compose up -d postgres
+docker compose ps
+docker compose logs postgres
 ```
 
-Enable it through user-secrets or environment variables; do not put a real
-connection password in committed configuration:
+Wait for `healthy` before continuing. Common lifecycle commands are:
+
+```powershell
+docker compose stop
+docker compose start
+docker compose down
+```
+
+Do not use `docker compose down -v` unless intentionally deleting local CRAB
+AI database data.
+
+Configure the native API with local user-secrets. Use the same password as the
+ignored `.env` file, but do not commit it:
 
 ```powershell
 dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:Enabled' 'true'
-dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:ConnectionString' 'Host=127.0.0.1;Port=5432;Database=crab_ai;Username=root'
+dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:ConnectionString' 'Host=127.0.0.1;Port=5433;Database=crab_ai;Username=crab_app;Password=your-local-password'
 dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:AutoMigrate' 'false'
+```
+
+Apply the existing Day 6 migration once, with the connection string supplied
+to the EF design-time factory:
+
+```powershell
+$env:AI__Postgres__ConnectionString = 'Host=127.0.0.1;Port=5433;Database=crab_ai;Username=crab_app;Password=your-local-password'
+dotnet ef database update --project backend/Crab.Api/Crab.Api.csproj --startup-project backend/Crab.Api/Crab.Api.csproj
+Remove-Item Env:AI__Postgres__ConnectionString
+```
+
+Verify the Docker database from Windows with any available `psql` client:
+
+```sql
+SELECT version();
+CREATE EXTENSION IF NOT EXISTS vector;
+SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';
 ```
 
 The API writes the `ai_audit_events` table only when enabled. Audit failure is
 logged and does not replace a successful customer-facing answer. The audit
 record contains provider/model/tool metadata, success, error type, and
-duration; it does not store prompts, CRM payloads, or secrets.
+duration; it does not store prompts, CRM payloads, or secrets. The Day 7 RAG
+knowledge schema has not been added yet.
 
-The FlyEnv PostgreSQL installation does not currently expose the `vector`
-extension in `pg_available_extensions`. Do not start Docker or create the RAG
-schema as a workaround; resolve native pgvector availability before Day 7.
+FlyEnv may remain installed for unrelated Windows tooling, but it is not a
+CRAB runtime dependency. Do not start Debian/WSL PostgreSQL, discover a WSL IP,
+or configure `netsh portproxy` for CRAB.
 
 ## HTTPS certificate
 
@@ -95,48 +117,56 @@ dotnet format CRAB.sln --verify-no-changes
 
 ## Run locally
 
-Use four terminals from the repository root.
+Start Docker first, then run the three CRAB applications natively:
 
 Terminal 1:
 
-```bash
-dotnet watch --project backend/Crab.MockCrm --launch-profile https
+```powershell
+docker compose up -d postgres
+docker compose ps
 ```
 
 Terminal 2:
 
 ```bash
-dotnet watch --project backend/Crab.Api --launch-profile https
+dotnet watch --project backend/Crab.MockCrm --launch-profile https
 ```
 
 Terminal 3:
 
 ```bash
-dotnet watch --project frontend/Crab.Web --launch-profile https
+dotnet watch --project backend/Crab.Api --launch-profile https
 ```
 
 Terminal 4:
 
 ```bash
-npm run css:watch --prefix frontend/Crab.Web
+dotnet watch --project frontend/Crab.Web --launch-profile https
 ```
 
-The mock CRM is at https://localhost:7301, the API is at https://localhost:7101, the web application is at https://localhost:7201, and the status page is at https://localhost:7201/system-status.
+The mock CRM is at https://localhost:7301, the API is at https://localhost:7101,
+the web application is at https://localhost:7201, and the status page is at
+https://localhost:7201/system-status.
 
-The request path is:
+The CRM request path is:
 
 ```text
 Crab.Web -> HTTP -> Crab.Api -> HTTP -> Crab.MockCrm -> SQLite
 ```
 
-The assistant path remains in `Crab.Api` and reaches CRM facts only through
-`ICrmClient`. Agent sessions are in-memory and are lost when the API process
-restarts.
+The AI audit path is:
+
+```text
+Crab.Api -> Npgsql -> 127.0.0.1:5433 -> Docker PostgreSQL + pgvector
+```
+
+The assistant path reaches CRM facts only through `ICrmClient`. Agent sessions
+are in-memory and are lost when the API process restarts.
 
 All mock records are synthetic. To reset them:
 
 1. Stop Crab.MockCrm.
-2. Delete backend/Crab.MockCrm/Data/crab-mock-crm.db.
+2. Delete `backend/Crab.MockCrm/Data/crab-mock-crm.db`.
 3. Restart Crab.MockCrm.
 
 Development migrations and relative-date seed data recreate the database.
@@ -145,12 +175,18 @@ Development migrations and relative-date seed data recreate the database.
 
 ### API unavailable on System Status
 
-Confirm that Crab.Api is running with the https launch profile and that https://localhost:7101/health returns HTTP 200.
+Confirm that Crab.Api is running with the https launch profile and that
+https://localhost:7101/health returns HTTP 200.
 
 ### CRM unavailable
 
-Confirm that Crab.MockCrm is running at https://localhost:7301. If the mock CRM is stopped, Crab.Api remains available but customer requests return a controlled gateway error. Restart the mock CRM and retry the workspace search.
+Confirm that Crab.MockCrm is running at https://localhost:7301. If the mock CRM
+is stopped, Crab.Api remains available but customer requests return a controlled
+gateway error. Restart the mock CRM and retry the workspace search.
 
 ### Missing Tailwind output
 
-Run npm ci --prefix frontend/Crab.Web, then npm run css:build --prefix frontend/Crab.Web. The expected output is frontend/Crab.Web/wwwroot/css/app.css. The normal .NET build also runs the CSS build and reports a clear error when node_modules is missing.
+Run `npm ci --prefix frontend/Crab.Web`, then
+`npm run css:build --prefix frontend/Crab.Web`. The expected output is
+`frontend/Crab.Web/wwwroot/css/app.css`. The normal .NET build also runs the CSS
+build and reports a clear error when node_modules is missing.

@@ -8,6 +8,7 @@ crab/
 ├── .editorconfig
 ├── .gitignore
 ├── .env.example
+├── compose.yaml
 ├── README.md
 ├── TRAINING_PLAN.md
 ├── DAILY_SCHEDULE.md

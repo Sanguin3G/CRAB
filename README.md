@@ -4,7 +4,7 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 6 -- Stateful CRM agent context and auditable AI operations.
+Day 7 prep -- Docker pgvector cutover and RAG readiness.
 
 The current implementation includes:
 
@@ -34,8 +34,9 @@ The current implementation includes:
 - optional PostgreSQL `ai_audit_events` persistence for LLM and tool metadata;
 - GitHub Actions CI.
 
-pgvector, Redis, RAG, authentication, and durable chat history remain
-deferred. PostgreSQL is optional and currently used only for AI audit metadata.
+Production RAG, Redis, authentication, and durable chat history remain
+deferred. Docker PostgreSQL with pgvector is now the local AI infrastructure;
+the current database still contains only the Day 6 audit schema.
 
 ## Repository structure
 
@@ -69,8 +70,8 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker is not required to build or run Day 6. FlyEnv/native PostgreSQL is
-optional for the AI audit store; pgvector and container setup remain deferred.
+Docker Desktop is required for the local AI audit store. CRAB applications stay
+native Windows processes; only PostgreSQL + pgvector runs in Docker.
 
 ## Initial setup
 
@@ -82,6 +83,21 @@ dotnet restore CRAB.sln
 dotnet build CRAB.sln
 dotnet test CRAB.sln
 ```
+
+Start the local AI database before running the native applications:
+
+```powershell
+Copy-Item .env.example .env
+# Set CRAB_POSTGRES_PASSWORD in the ignored .env file.
+docker compose up -d postgres
+docker compose ps
+```
+
+The database is available to native Windows processes at
+`127.0.0.1:5433`. Configure `AI:Postgres:Enabled` and
+`AI:Postgres:ConnectionString` through user-secrets or environment variables;
+never commit the password. See [development setup](docs/development-setup.md)
+for the exact commands.
 
 ## Development
 

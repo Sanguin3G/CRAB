@@ -8,7 +8,8 @@ public sealed class CrabAiDbContextFactory : IDesignTimeDbContextFactory<CrabAiD
     public CrabAiDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable("AI__Postgres__ConnectionString")
-            ?? "Host=127.0.0.1;Port=5432;Database=crab_ai;Username=root";
+            ?? throw new InvalidOperationException(
+                "Set AI__Postgres__ConnectionString to the Docker PostgreSQL connection before running EF commands.");
 
         var options = new DbContextOptionsBuilder<CrabAiDbContext>()
             .UseNpgsql(connectionString)

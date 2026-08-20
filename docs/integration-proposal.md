@@ -2,7 +2,7 @@
 
 Status: Reference proposal — external CRM integration and future retrieval
 infrastructure remain planned; the Day 6 agent/audit runtime is implemented in
-ADRs 0002 and 0003.
+ADRs 0002 and 0003. Local AI infrastructure is implemented in ADR 0004.
 
 ## CRM Sandbox integration
 
@@ -38,10 +38,10 @@ audit concerns; it must not become a redundant wrapper around `IChatClient`.
 
 ## PostgreSQL and pgvector
 
-PostgreSQL is now an optional CRAB AI-side store for the Day 6 `ai_audit_events`
-table. It does not replace Mock CRM SQLite. Vector search and pgvector remain
-deferred until the concrete knowledge model and retrieval requirements are
-implemented for Day 7.
+Docker PostgreSQL with pgvector is the canonical local CRAB AI-side store. It
+currently contains only the Day 6 `ai_audit_events` table and does not replace
+Mock CRM SQLite. The concrete knowledge model and retrieval requirements remain
+prep-only in `docs/rag-prep.md`.
 
 ## Audit logging
 

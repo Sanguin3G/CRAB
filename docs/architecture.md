@@ -14,7 +14,7 @@ flowchart LR
     Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
     Agent --> Session[(In-memory AgentSession)]
     API --> Audit[AI audit boundary<br/>IChatClient + function callback]
-    Audit --> PG[(PostgreSQL<br/>CRAB AI audit store)]
+    Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI audit store)]
     Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
     Web --> Scoped[Scoped assistant presentation state<br/>conversation/context across routes]
 ```
@@ -105,9 +105,9 @@ database is not the final Bank A CRM database.
 - Interactive Server provides straightforward server-side Blazor interactivity without a WebAssembly client project.
 - The separate API boundary keeps the web application independent from provider implementations.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
-- PostgreSQL is current only for optional AI audit persistence. pgvector,
-  Redis, RAG, MCP, and durable chat history remain future infrastructure; the
-  current Gemini agent is intentionally small.
+- Docker PostgreSQL + pgvector is current for the CRAB AI-side audit store and
+  future vector work. The current schema contains only `ai_audit_events`;
+  RAG, Redis, MCP, and durable chat history remain future implementation work.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
 - The Day 5 agent/runtime decision is recorded in

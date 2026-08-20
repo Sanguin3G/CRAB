@@ -1,0 +1,35 @@
+{
+  "sources": [
+    {
+      "sourceKey": "insurance-protection-demo-v1",
+      "path": "products/insurance-protection-demo.md",
+      "title": "Demo Insurance Protection Product INS-001",
+      "category": "insurance",
+      "productCode": "INS-001",
+      "version": "1.0"
+    },
+    {
+      "sourceKey": "insurance-suitability-guidance-demo-v1",
+      "path": "guidance/insurance-suitability-guidance.md",
+      "title": "Demo Insurance Suitability Conversation Guidance",
+      "category": "insurance-guidance",
+      "productCode": "INS-001",
+      "version": "1.0"
+    },
+    {
+      "sourceKey": "term-deposit-demo-v1",
+      "path": "products/term-deposit-demo.md",
+      "title": "Demo Term Deposit Renewal Product",
+      "category": "term-deposit",
+      "productCode": "TD-001",
+      "version": "1.0"
+    },
+    {
+      "sourceKey": "rm-consulting-guidance-demo-v1",
+      "path": "guidance/rm-consulting-guidance.md",
+      "title": "Demo RM Product Consultation Guidance",
+      "category": "rm-guidance",
+      "version": "1.0"
+    }
+  ]
+}

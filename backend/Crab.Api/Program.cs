@@ -73,6 +73,7 @@ builder.Services.AddSingleton<KnowledgePathResolver>();
 builder.Services.AddSingleton<MarkdownKnowledgeChunker>();
 builder.Services.AddSingleton<IGeminiEmbeddingService, GeminiEmbeddingService>();
 builder.Services.AddSingleton<IKnowledgeDocumentStore, KnowledgeDocumentStore>();
+builder.Services.AddSingleton<IKnowledgeSearch, PgvectorKnowledgeSearch>();
 builder.Services.AddScoped<KnowledgeIngestionService>();
 
 builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, client) =>
@@ -125,6 +126,33 @@ if (args.Any(argument => string.Equals(argument, "--ingest-knowledge", StringCom
     Console.WriteLine($"Updated: {summary.Updated}");
     Console.WriteLine($"Skipped: {summary.Skipped}");
     Console.WriteLine($"Chunks: {summary.Chunks}");
+    await app.DisposeAsync();
+    return;
+}
+
+var searchArgumentIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(argument, "--search-knowledge", StringComparison.OrdinalIgnoreCase));
+if (searchArgumentIndex >= 0)
+{
+    var query = args.Skip(searchArgumentIndex + 1).FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(query))
+    {
+        throw new InvalidOperationException("Pass a query after --search-knowledge.");
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var search = scope.ServiceProvider.GetRequiredService<IKnowledgeSearch>();
+    var results = await search.SearchAsync(query);
+
+    Console.WriteLine($"Knowledge search results: {results.Count}");
+    foreach (var result in results)
+    {
+        Console.WriteLine($"Distance: {result.Distance:F4} | {result.SourceTitle} | {result.SourceReference} | {result.Heading}");
+        Console.WriteLine(result.Content);
+        Console.WriteLine();
+    }
+
     await app.DisposeAsync();
     return;
 }

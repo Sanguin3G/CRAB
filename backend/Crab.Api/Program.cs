@@ -47,8 +47,10 @@ builder.Services.AddOptions<AiOptions.KnowledgeOptions>()
 var aiPostgresConfiguration = builder.Configuration
     .GetSection($"{AiOptions.SectionName}:Postgres")
     .Get<AiOptions.AiPostgresOptions>() ?? new AiOptions.AiPostgresOptions();
+var aiPostgresIsConfigured = aiPostgresConfiguration.Enabled &&
+                            !string.IsNullOrWhiteSpace(aiPostgresConfiguration.ConnectionString);
 
-if (aiPostgresConfiguration.Enabled && !string.IsNullOrWhiteSpace(aiPostgresConfiguration.ConnectionString))
+if (aiPostgresIsConfigured)
 {
     var dataSourceBuilder = new NpgsqlDataSourceBuilder(aiPostgresConfiguration.ConnectionString);
     dataSourceBuilder.UseVector();
@@ -60,10 +62,15 @@ if (aiPostgresConfiguration.Enabled && !string.IsNullOrWhiteSpace(aiPostgresConf
             serviceProvider.GetRequiredService<NpgsqlDataSource>(),
             npgsqlOptions => npgsqlOptions.UseVector()));
     builder.Services.AddSingleton<IAiAuditStore, PostgresAiAuditStore>();
+
+    builder.Services.AddSingleton<IKnowledgeDocumentStore, KnowledgeDocumentStore>();
+    builder.Services.AddSingleton<IKnowledgeSearch, PgvectorKnowledgeSearch>();
+    builder.Services.AddScoped<KnowledgeIngestionService>();
 }
 else
 {
     builder.Services.AddSingleton<IAiAuditStore, NullAiAuditStore>();
+    builder.Services.AddSingleton<IKnowledgeSearch, UnavailableKnowledgeSearch>();
 }
 
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();
@@ -72,9 +79,6 @@ builder.Services.AddSingleton<KnowledgeManifestLoader>();
 builder.Services.AddSingleton<KnowledgePathResolver>();
 builder.Services.AddSingleton<MarkdownKnowledgeChunker>();
 builder.Services.AddSingleton<IGeminiEmbeddingService, GeminiEmbeddingService>();
-builder.Services.AddSingleton<IKnowledgeDocumentStore, KnowledgeDocumentStore>();
-builder.Services.AddSingleton<IKnowledgeSearch, PgvectorKnowledgeSearch>();
-builder.Services.AddScoped<KnowledgeIngestionService>();
 
 builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, client) =>
 {
@@ -92,9 +96,7 @@ builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, clie
 
 var app = builder.Build();
 
-if (aiPostgresConfiguration.Enabled &&
-    aiPostgresConfiguration.AutoMigrate &&
-    !string.IsNullOrWhiteSpace(aiPostgresConfiguration.ConnectionString))
+if (aiPostgresIsConfigured && aiPostgresConfiguration.AutoMigrate)
 {
     await using var scope = app.Services.CreateAsyncScope();
     var dbContextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<CrabAiDbContext>>();
@@ -104,6 +106,8 @@ if (aiPostgresConfiguration.Enabled &&
 
 if (args.Any(argument => string.Equals(argument, "--verify-knowledge-storage", StringComparison.OrdinalIgnoreCase)))
 {
+    EnsureKnowledgeStorageConfigured(aiPostgresIsConfigured);
+
     await using var scope = app.Services.CreateAsyncScope();
     var dbContextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<CrabAiDbContext>>();
     var probe = new KnowledgeStorageProbe(dbContextFactory, TimeProvider.System);
@@ -116,6 +120,8 @@ if (args.Any(argument => string.Equals(argument, "--verify-knowledge-storage", S
 
 if (args.Any(argument => string.Equals(argument, "--ingest-knowledge", StringComparison.OrdinalIgnoreCase)))
 {
+    EnsureKnowledgeStorageConfigured(aiPostgresIsConfigured);
+
     await using var scope = app.Services.CreateAsyncScope();
     var ingestionService = scope.ServiceProvider.GetRequiredService<KnowledgeIngestionService>();
     var summary = await ingestionService.IngestAsync();
@@ -135,6 +141,8 @@ var searchArgumentIndex = Array.FindIndex(
     argument => string.Equals(argument, "--search-knowledge", StringComparison.OrdinalIgnoreCase));
 if (searchArgumentIndex >= 0)
 {
+    EnsureKnowledgeStorageConfigured(aiPostgresIsConfigured);
+
     var query = args.Skip(searchArgumentIndex + 1).FirstOrDefault();
     if (string.IsNullOrWhiteSpace(query))
     {
@@ -171,5 +179,14 @@ app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();
+
+static void EnsureKnowledgeStorageConfigured(bool isConfigured)
+{
+    if (!isConfigured)
+    {
+        throw new InvalidOperationException(
+            "Knowledge commands require AI:Postgres:Enabled=true and a non-empty AI:Postgres:ConnectionString.");
+    }
+}
 
 public partial class Program;

@@ -31,6 +31,15 @@ public sealed record KnowledgeSearchResult(
     int ChunkIndex,
     double Distance);
 
+public sealed class UnavailableKnowledgeSearch : IKnowledgeSearch
+{
+    public Task<IReadOnlyList<KnowledgeSearchResult>> SearchAsync(
+        string query,
+        KnowledgeSearchOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<KnowledgeSearchResult>>([]);
+}
+
 public sealed class PgvectorKnowledgeSearch(
     IDbContextFactory<CrabAiDbContext> dbContextFactory,
     IGeminiEmbeddingService embeddingService,

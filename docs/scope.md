@@ -40,7 +40,9 @@
 
 This file records the original Phase 0 boundary. Later milestone work has
 implemented the CRM foundation, the Agent Framework/Gemini assistant, and an
-optional PostgreSQL-backed AI audit store. The Phase 0 exclusions remain
-historical rather than a claim that those features are absent from the current
-repository. RAG, embeddings, pgvector, Redis, MCP, durable chat history, and
-production security remain deferred.
+optional PostgreSQL-backed AI audit store. Day 7 also implemented synthetic
+knowledge ingestion, Gemini embeddings, PostgreSQL + pgvector retrieval, and
+grounded source metadata. The Phase 0 exclusions remain historical rather than
+a claim that those features are absent from the current repository. Redis, MCP,
+durable chat history, production security, and production knowledge approval
+remain deferred.

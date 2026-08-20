@@ -4,7 +4,8 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 7 prep -- Docker pgvector cutover and RAG readiness.
+Day 7 complete -- grounded banking knowledge and assistant hardening for the
+demo scope.
 
 The current implementation includes:
 
@@ -32,11 +33,17 @@ The current implementation includes:
   campaign reads;
 - session-scoped CRM entity references for Vietnamese multi-turn follow-ups;
 - optional PostgreSQL `ai_audit_events` persistence for LLM and tool metadata;
+- deterministic ingestion of explicitly synthetic demo knowledge into Docker
+  PostgreSQL + pgvector;
+- on-demand `search_knowledge` retrieval with source metadata, no-evidence
+  behaviour, and CRM-plus-knowledge suitability grounding;
+- grounded-source cards and a synchronized assistant composer lifecycle;
 - GitHub Actions CI.
 
-Production RAG, Redis, authentication, and durable chat history remain
-deferred. Docker PostgreSQL with pgvector is now the local AI infrastructure;
-the current database still contains only the Day 6 audit schema.
+Production knowledge approval, Redis, authentication, durable chat history,
+and broader retrieval evaluation remain deferred. Docker PostgreSQL with
+pgvector is the local AI audit and knowledge store; its schema includes both
+the Day 6 audit table and Day 7 knowledge tables.
 
 ## Repository structure
 
@@ -47,7 +54,7 @@ backend/Crab.Api.Tests/     API integration and adapter tests
 backend/Crab.MockCrm/       Synthetic ASP.NET Core CRM with SQLite
 backend/Crab.MockCrm.Tests/ Mock CRM endpoint and SQLite tests
 frontend/Crab.Web/          Blazor Web App with global Interactive Server
-vectorstore/knowledge-base/ Reserved future non-sensitive knowledge sources
+vectorstore/knowledge-base/ Synthetic Day 7 knowledge sources and manifest
 data/                       Reserved synthetic/sample data location
 docs/                       Architecture, setup, scope, and future proposals
 ```
@@ -60,6 +67,9 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - [Architecture](docs/architecture.md)
 - [Scope](docs/scope.md)
 - [Development setup](docs/development-setup.md)
+- [Day 7 RAG record](docs/rag-prep.md)
+- [Demo script](docs/demo-script.md)
+- [Roadmap](docs/roadmap.md)
 - [CRM API notes](docs/crm-api-notes.md)
 - [Architecture decisions](docs/decisions/)
 - [Codex orchestration workflow](docs/codex-workflow.md)
@@ -71,8 +81,9 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - Git
 - A trusted local ASP.NET Core HTTPS development certificate
 
-Docker Desktop is required for the local AI audit store. CRAB applications stay
-native Windows processes; only PostgreSQL + pgvector runs in Docker.
+Docker Desktop is required for the local AI audit and knowledge store. CRAB
+applications stay native Windows processes; only PostgreSQL + pgvector runs in
+Docker.
 
 ## Initial setup
 
@@ -173,21 +184,19 @@ Development migrations and relative-date seed data will recreate the database.
 
 ## Configuration and secrets
 
-.env.example lists future configuration names only. Do not commit .env, API keys, CRM tokens, LLM credentials, database passwords, customer information, or API exports.
+.env.example contains the Docker Compose password placeholder plus optional
+future configuration names. Do not commit .env, API keys, CRM tokens, LLM
+credentials, database passwords, customer information, or API exports.
 
-Future local secrets should use .NET Secret Manager, with deployment-specific secret storage later. The current mock CRM has no authentication.
+Local API secrets use .NET Secret Manager or process environment variables;
+deployment-specific secret storage remains future work. The current mock CRM
+has no authentication.
 
 ## Git workflow
 
-Use the simple team flow:
-
-```text
-main
-<- develop
-<- feature/<feature-name>
-```
-
-Use Conventional Commit messages such as:
+Follow the purpose-based local-commit workflow in `AGENTS.md`: stage explicit
+reviewed paths, commit one verified coherent change at a time, and never push
+automatically. Use Conventional Commit messages such as:
 
 ```text
 feat(mock-crm): add SQLite customer data service
@@ -198,9 +207,9 @@ docs: update CRM API notes
 
 ## Future phases
 
-1. Real CRM API connectivity and provider replacement
-2. LLM-assisted grounded drafting
-3. Context management and persistence
-4. Evaluation, hardening, and demo preparation
+1. Retrieval evaluation and source-approval boundaries for the synthetic RAG demo
+2. Real CRM API connectivity and provider replacement
+3. Context management, durable history, and production security
+4. Broader evaluation, hardening, and demo preparation
 
 See docs/architecture.md, docs/development-setup.md, docs/scope.md, docs/crm-api-notes.md, docs/integration-proposal.md, and docs/demo-script.md.

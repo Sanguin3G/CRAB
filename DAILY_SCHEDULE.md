@@ -1,5 +1,8 @@
 # Lịch làm việc theo Ngày/Giờ — 30 Ngày
 
+> Historical schedule baseline. For implemented functionality and current
+> milestone status, see `docs/PROJECT_STATUS.md`.
+
 Stack không bắt buộc cụ thể — chọn **1 trong 3**: Java (Spring Boot), .NET (ASP.NET Core), hoặc Python (FastAPI). Các bước, mốc output không đổi theo ngôn ngữ; chỉ khác ở tên framework khi code. RAG tự xây (chunking, embedding, vector DB, retrieval) và giao tiếp với LLM provider đều qua HTTP/SQL chuẩn nên dùng chung cho cả 3 lựa chọn — **không dùng nền tảng RAG có sẵn (Dify)**.
 
 30 ngày dưới đây là **giai đoạn xây dựng**. Lịch rehearsal + demo chính thức nằm **ngoài phạm vi tháng này**, xem mục "Lịch Demo" ở cuối file.

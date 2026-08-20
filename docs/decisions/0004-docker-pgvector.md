@@ -38,3 +38,11 @@ not add the Day 7 knowledge schema or RAG behavior in this prep.
 - A local password remains in ignored `.env`/user-secrets only.
 - Docker Desktop becomes a development prerequisite for the AI audit store.
 - The existing Day 6 EF migration remains unchanged; no RAG migration is added.
+
+## Follow-up outcome
+
+This decision records the Day 7 preparation boundary, not a permanent ban on
+knowledge storage. Day 7 later added the separate
+`20260820040838_Day7KnowledgePersistence` migration, synthetic knowledge
+ingestion, and exact pgvector retrieval. Those changes use the Docker
+infrastructure selected here; this infrastructure decision remains unchanged.

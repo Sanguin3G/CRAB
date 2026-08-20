@@ -16,7 +16,7 @@ flowchart LR
     Agent --> Search[search_knowledge<br/>on-demand tool]
     Search --> RAG[Knowledge search<br/>embedding + cosine retrieval]
     API --> Audit[AI audit boundary<br/>IChatClient + function callback]
-    Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI audit store)]
+    Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI store)]
     RAG --> PG
     Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
     Web --> Scoped[Scoped assistant presentation state<br/>conversation/context across routes]
@@ -52,6 +52,10 @@ Responsibilities and boundaries:
 - `search_knowledge` is invoked only when product, policy, process, or
   suitability evidence is needed. It returns source metadata and never stores
   retrieved chunks in the CRM conversation context.
+- When optional PostgreSQL storage is not configured, the API still starts for
+  CRM-only use and `search_knowledge` returns no accepted evidence; ingestion,
+  storage probes, and direct knowledge search commands require the configured
+  store.
 - `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.

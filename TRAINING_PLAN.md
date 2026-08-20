@@ -1,6 +1,9 @@
 # Kế hoạch Đào tạo & Output — 1 Tháng
 ## Dự án: CRM AI Co-Pilot cho Bank A
 
+> Historical training baseline. For implemented functionality and current
+> milestone status, see `docs/PROJECT_STATUS.md`.
+
 Stack đề xuất: **Java (Spring Boot) / .NET (ASP.NET Core) / Python (FastAPI)** — chọn 1, các bước dưới đây không đổi. Backend gồm Orchestrator, MCP (Context Manager), LLM Gateway, CRM Connector và **RAG Engine tự xây** (không dùng nền tảng RAG có sẵn như Dify). **PostgreSQL** (kèm extension `pgvector` cho vector search) + Redis cho lưu trữ/session, frontend chat tối giản (React hoặc HTML+JS).
 
 Nguyên tắc: mỗi tuần kết thúc bằng **1 output kiểm chứng được + 1 commit/PR** lên GitHub theo cấu trúc ở `docs/repo-structure.md`. Toàn bộ 30 ngày là **giai đoạn xây dựng**; lịch demo chính thức nằm **ngoài phạm vi tháng này**, xem `DAILY_SCHEDULE.md`.

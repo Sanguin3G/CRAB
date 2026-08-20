@@ -15,7 +15,7 @@ crab/
 ├── references.md
 ├── docs/
 ├── backend/
-│   ├── Crab.Api/              # CRAB API, agent, CRM adapter, optional AI audit store
+│   ├── Crab.Api/              # CRAB API, agent, CRM adapter, audit and RAG services
 │   ├── Crab.Contracts/        # dependency-free HTTP contracts
 │   ├── Crab.Api.Tests/
 │   ├── Crab.MockCrm/          # synthetic CRM HTTP service and SQLite owner
@@ -23,7 +23,7 @@ crab/
 ├── frontend/
 │   └── Crab.Web/               # Blazor Interactive Server UI
 ├── vectorstore/
-│   └── knowledge-base/
+│   └── knowledge-base/        # synthetic Day 7 sources and manifest
 └── data/
 ```
 

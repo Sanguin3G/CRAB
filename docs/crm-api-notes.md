@@ -67,7 +67,9 @@ The local sample response contracts are in backend/Crab.MockCrm/Contracts. Real 
 
 ## Security restrictions
 
-All local records are synthetic. Do not commit CRM API keys, tokens, exports, or real customer information. Future local secrets should use .NET Secret Manager.
+All local records are synthetic. Do not commit CRM API keys, tokens, exports,
+or real customer information. Use .NET Secret Manager or process environment
+variables for local secrets.
 
 All records in Crab.MockCrm are synthetic development data. They contain no real customer, account, contact, or banking information.
 

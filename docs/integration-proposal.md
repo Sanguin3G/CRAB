@@ -1,8 +1,9 @@
 # Integration proposal
 
-Status: Reference proposal — external CRM integration and future retrieval
-infrastructure remain planned; the Day 6 agent/audit runtime is implemented in
-ADRs 0002 and 0003. Local AI infrastructure is implemented in ADR 0004.
+Status: Reference proposal — external CRM integration remains planned. The
+current synthetic CRM, agent/audit runtime, local pgvector infrastructure, and
+small Day 7 RAG path are implemented. The historical decisions are recorded in
+ADRs 0002 through 0004 and `docs/rag-prep.md`.
 
 ## CRM Sandbox integration
 
@@ -26,11 +27,15 @@ Timeout limits, retryable status codes, backoff, and idempotency rules must be a
 
 ## Data grounding
 
-Future assistant output should be grounded in retrieved CRM and approved knowledge-base data. The system should identify which sources support a response.
+The current assistant uses CRM for operational customer and opportunity facts
+and synthetic knowledge for product, policy, process, and suitability guidance.
+It identifies source metadata in grounded answers and reports no evidence for
+unsupported knowledge questions. Production approval of knowledge sources and
+real external retrieval remain future requirements.
 
 ## LLM gateway
 
-The current Day 6 implementation keeps the agent application service in
+The current implementation keeps the agent application service in
 `Crab.Api`, uses Microsoft Agent Framework with Gemini through
 `Microsoft.Extensions.AI.IChatClient`, and keeps model profiles allowlisted.
 An API-owned provider boundary may later add durable policy, evaluation, and
@@ -39,13 +44,14 @@ audit concerns; it must not become a redundant wrapper around `IChatClient`.
 ## PostgreSQL and pgvector
 
 Docker PostgreSQL with pgvector is the canonical local CRAB AI-side store. It
-currently contains only the Day 6 `ai_audit_events` table and does not replace
-Mock CRM SQLite. The concrete knowledge model and retrieval requirements remain
-prep-only in `docs/rag-prep.md`.
+contains `ai_audit_events`, `knowledge_documents`, and `knowledge_chunks`; it
+does not replace Mock CRM SQLite. Day 7 uses exact cosine retrieval over
+768-dimensional Gemini embeddings. The implementation record and remaining
+retrieval questions are in `docs/rag-prep.md`.
 
 ## Audit logging
 
-Day 6 persists limited LLM/tool operational metadata through PostgreSQL. Raw
+The audit store persists limited LLM/tool operational metadata through PostgreSQL. Raw
 prompts, CRM payloads, secrets, and authorization headers are intentionally not
 stored. Encryption, retention, access control, and durable chat history remain
 future production requirements.

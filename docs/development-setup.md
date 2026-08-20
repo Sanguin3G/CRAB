@@ -36,7 +36,7 @@ preference. CRM records, conversations, agent sessions, and secrets are not
 stored there. Change appearance through the user/avatar menu; change AI
 defaults through `/settings`.
 
-## Docker PostgreSQL + pgvector AI audit store
+## Docker PostgreSQL + pgvector AI store
 
 The canonical local infrastructure is repository-root `compose.yaml` using
 `pgvector/pgvector:0.8.6-pg18-trixie`. It binds only to `127.0.0.1:5433`, uses
@@ -69,8 +69,8 @@ dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:ConnectionString
 dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:AutoMigrate' 'false'
 ```
 
-Apply the existing Day 6 migration once, with the connection string supplied
-to the EF design-time factory:
+Apply the existing audit and Day 7 knowledge migrations, with the connection
+string supplied to the EF design-time factory:
 
 ```powershell
 $env:AI__Postgres__ConnectionString = 'Host=127.0.0.1;Port=5433;Database=crab_ai;Username=crab_app;Password=your-local-password'

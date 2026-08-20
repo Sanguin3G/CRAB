@@ -70,11 +70,17 @@ knowledge evidence.
 - a live API and browser trace found no doubled spaces in provider/API text,
   and the Markdown renderer does not transform whitespace or justify prose.
   No unsafe global whitespace normalizer was added.
+- when optional PostgreSQL storage is disabled, the API now starts with a
+  no-evidence knowledge search rather than constructing pgvector services
+  without their required DbContext factory; a dedicated host-startup test pins
+  that CI configuration.
 
 ### Workflow
 
 - `AGENTS.md` defines purpose-based local commits, explicit staging, review
   gates, and the permanent no-automatic-push rule.
+- `docs/codex-workflow.md` defines the cost-aware parent-agent and read-only
+  specialist-subagent workflow.
 
 ## Known limitations
 
@@ -134,8 +140,10 @@ knowledge evidence.
 - `npm run css:build --prefix frontend/Crab.Web`: pass;
 - `dotnet restore CRAB.sln`: pass;
 - `dotnet build CRAB.sln`: pass, 0 warnings and 0 errors;
-- `dotnet test CRAB.sln`: pass — 84 tests (61 API, 18 Mock CRM, 5 Web);
+- `dotnet test CRAB.sln`: pass — 85 tests (62 API, 18 Mock CRM, 5 Web);
 - `dotnet format CRAB.sln --verify-no-changes`: pass;
+- GitHub Actions CI: pass — run #13 verified Tailwind, Release build, 85 tests,
+  and formatting with PostgreSQL disabled;
 - no alternate vector store or Dockerized CRAB application was added; no
   HNSW/IVFFlat index, hybrid search, reranker, or long-term retrieved-context
   memory was added.

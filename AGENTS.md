@@ -66,8 +66,33 @@ Architecture changes require an explicit task and appropriate documentation.
 
 Do not use `git reset --hard` or `git clean -fd`. Do not rewrite history,
 push automatically, or merge automatically. Codex may create local commits at
-meaningful, verified checkpoints when the task requests implementation work.
+meaningful, verified checkpoints for coherent code or documentation work.
 Do not claim checks passed unless they were executed.
+
+## Codex orchestration
+
+The parent implementation agent owns repository truth, architecture-sensitive
+decisions, edits, verification, semantic commits, and the final report. Treat
+an external ChatGPT/Sol plan as intent and constraints, not as repository
+truth; inspect the current repository before acting on it. Codex must not
+depend on Sol being available.
+
+Use specialist subagents selectively and only for bounded, read-only questions
+that materially reduce uncertainty. Do not delegate a small, known-surface
+task that direct inspection can settle quickly. Route repository tracing to
+`@explore`, installed-version or official API questions to
+`@docs_researcher`, current external evidence to `@web_researcher`, and
+documentation audits to `@technical_writer`.
+
+When relevant specialist investigations are delegated, wait for all of them
+and consolidate their evidence before implementation or a final
+recommendation. Specialists do not edit files, make architecture decisions,
+stage, commit, push, or own Git history. The parent retains those duties.
+
+The current operational mapping is Terra high for the parent; Luna high for
+specialists; and Luna xhigh only for a bounded, materially difficult unresolved
+investigation. These names are changeable mappings, not repository
+dependencies. See [the detailed Codex workflow](docs/codex-workflow.md).
 
 ## Scope discipline
 

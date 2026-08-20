@@ -62,6 +62,7 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - [Development setup](docs/development-setup.md)
 - [CRM API notes](docs/crm-api-notes.md)
 - [Architecture decisions](docs/decisions/)
+- [Codex orchestration workflow](docs/codex-workflow.md)
 
 ## Prerequisites
 

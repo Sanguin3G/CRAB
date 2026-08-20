@@ -13,7 +13,10 @@ public sealed class CustomerService(MockCrmDbContext dbContext, TimeProvider tim
         CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        var normalizedQuery = query?.Trim();
+        var normalizedQuery = query?
+            .Trim()
+            .TrimEnd('.', '?', '!', '。', '？', '！')
+            .Trim();
         var customers = dbContext.Customers.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(normalizedQuery))

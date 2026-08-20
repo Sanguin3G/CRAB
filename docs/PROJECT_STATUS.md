@@ -93,8 +93,9 @@ remain future work.
   audit count survived `docker compose down` followed by `up` without `-v`;
 - EF: pass — existing `InitialAiAudit` migration applied; no Day 7 migration;
 - Day 6 native regression: pass — real Economy Gemini calls resolved synthetic
-  Nguyễn Văn An/CUS-001 and retrieved two opportunities in the same session;
-- Docker audit write: pass — seven rows inspected with LLM/tool metadata only;
+  Nguyễn Văn An/CUS-001 from the exact punctuated prompt and retrieved two
+  opportunities in the same session;
+- Docker audit write: pass — eleven rows inspected with LLM/tool metadata only;
   prompts, CRM payloads, keys, and passwords were absent;
 - `npm run css:build --prefix frontend/Crab.Web`: pass;
 - `dotnet restore CRAB.sln`: pass;

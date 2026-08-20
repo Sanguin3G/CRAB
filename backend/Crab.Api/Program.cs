@@ -6,6 +6,8 @@ using System.Text.Json.Serialization;
 using Crab.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
+using Pgvector.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +33,15 @@ builder.Services.AddOptions<AiOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.Models.Demo), "AI:Models:Demo is required.")
     .Validate(options => Enum.IsDefined(options.DefaultProfile), "AI:DefaultProfile is not supported.")
     .ValidateOnStart();
+builder.Services.AddOptions<AiOptions.KnowledgeOptions>()
+    .Bind(builder.Configuration.GetSection(AiOptions.KnowledgeOptions.SectionName))
+    .Validate(options => string.Equals(options.EmbeddingModel, "gemini-embedding-2", StringComparison.Ordinal), "Knowledge:EmbeddingModel must be gemini-embedding-2.")
+    .Validate(options => options.EmbeddingDimensions == 768, "Knowledge:EmbeddingDimensions must be 768.")
+    .Validate(options => options.TopK is >= 1 and <= 20, "Knowledge:TopK must be between 1 and 20.")
+    .Validate(options => options.MaxCosineDistance is > 0 and < 2, "Knowledge:MaxCosineDistance must be between 0 and 2.")
+    .Validate(options => options.ChunkTargetCharacters is > 0 && options.ChunkTargetCharacters <= options.ChunkMaximumCharacters, "Knowledge chunk target must be positive and no larger than the maximum.")
+    .Validate(options => options.ChunkOverlapCharacters >= 0 && options.ChunkOverlapCharacters < options.ChunkTargetCharacters, "Knowledge chunk overlap must be non-negative and smaller than the target.")
+    .ValidateOnStart();
 
 var aiPostgresConfiguration = builder.Configuration
     .GetSection($"{AiOptions.SectionName}:Postgres")
@@ -38,8 +49,15 @@ var aiPostgresConfiguration = builder.Configuration
 
 if (aiPostgresConfiguration.Enabled && !string.IsNullOrWhiteSpace(aiPostgresConfiguration.ConnectionString))
 {
-    builder.Services.AddPooledDbContextFactory<CrabAiDbContext>(options =>
-        options.UseNpgsql(aiPostgresConfiguration.ConnectionString));
+    var dataSourceBuilder = new NpgsqlDataSourceBuilder(aiPostgresConfiguration.ConnectionString);
+    dataSourceBuilder.UseVector();
+    var dataSource = dataSourceBuilder.Build();
+
+    builder.Services.AddSingleton(dataSource);
+    builder.Services.AddPooledDbContextFactory<CrabAiDbContext>((serviceProvider, options) =>
+        options.UseNpgsql(
+            serviceProvider.GetRequiredService<NpgsqlDataSource>(),
+            npgsqlOptions => npgsqlOptions.UseVector()));
     builder.Services.AddSingleton<IAiAuditStore, PostgresAiAuditStore>();
 }
 else
@@ -74,6 +92,18 @@ if (aiPostgresConfiguration.Enabled &&
     var dbContextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<CrabAiDbContext>>();
     await using var dbContext = await dbContextFactory.CreateDbContextAsync();
     await dbContext.Database.MigrateAsync();
+}
+
+if (args.Any(argument => string.Equals(argument, "--verify-knowledge-storage", StringComparison.OrdinalIgnoreCase)))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<CrabAiDbContext>>();
+    var probe = new KnowledgeStorageProbe(dbContextFactory, TimeProvider.System);
+    var result = await probe.RunAsync();
+
+    Console.WriteLine($"Knowledge storage probe: dimensions={result.EmbeddingDimensions}, temporaryRowRemains={result.TemporaryRowRemains}");
+    await app.DisposeAsync();
+    return;
 }
 
 app.UseExceptionHandler();

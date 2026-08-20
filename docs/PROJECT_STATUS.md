@@ -2,18 +2,18 @@
 
 ## Last inspected
 
-2026-08-20. This status reflects the verified Day 7 preparation pass. The
-repository now uses Docker Desktop for local PostgreSQL + pgvector; no
-production RAG implementation has been started.
+2026-08-20. This status reflects the verified Day 7 implementation pass. The
+repository uses Docker Desktop for local PostgreSQL + pgvector and now has a
+small, synthetic, end-to-end RAG path.
 
 ## Current milestone
 
-Day 7 prep complete: the native Windows CRAB applications can reach the
-Dockerized PostgreSQL 18.6 AI store at `127.0.0.1:5433`, pgvector 0.8.6 is
-enabled, the existing Day 6 audit migration and real Gemini audit path work,
-and the RAG implementation boundary is documented. The knowledge-base is
-still empty apart from its placeholder README, so grounded product answers
-remain future work.
+Day 7 implementation complete for the demo scope: native Windows CRAB
+applications reach the Dockerized PostgreSQL 18.6 AI store at
+`127.0.0.1:5433`; pgvector 0.8.6 is enabled; the existing audit schema and new
+knowledge schema are applied; deterministic ingestion and exact cosine
+retrieval work; and the Agent Framework can combine CRM facts with accepted
+knowledge evidence.
 
 ## Implemented
 
@@ -38,18 +38,25 @@ remain future work.
   is not a CRAB dependency; WSL PostgreSQL, WSL IP discovery, and portproxy are
   not used;
 - existing `InitialAiAudit` migration applied unchanged to Docker PostgreSQL;
-- `vector` extension enabled for infrastructure preparation only. No knowledge
-  tables, RAG migration, or embedding schema exists.
+- `vector` extension enabled through the shared Npgsql data source; knowledge
+  persistence uses `knowledge_documents` and `knowledge_chunks` with
+  `vector(768)` embeddings.
 
-### RAG readiness
+### Day 7 RAG implementation
 
-- `docs/rag-prep.md` records the package baseline, pgvector integration choice,
-  Gemini embedding model/dimension, source-of-truth rules, domain shape,
-  chunking/retrieval/testing policies, target demo, and unresolved questions;
-- `vectorstore/knowledge-base/` contains only its placeholder README;
-- the required insurance/product/policy knowledge for the Nguyễn Văn An
-  suitability scenario is explicitly identified as missing. No authoritative
-  policy content was invented.
+- `docs/rag-prep.md` records the implementation decisions and verification
+  results;
+- `vectorstore/knowledge-base/` contains four explicitly synthetic Markdown
+  sources plus a JSON manifest;
+- ingestion is idempotent by source key, SHA-256 content hash, model, and
+  dimension;
+- `search_knowledge` retrieves accepted source evidence on demand. CRM remains
+  the source of current customer/opportunity facts, and retrieved chunks are
+  not stored in conversation context;
+- the insurance suitability demo cites its synthetic sources and reports the
+  missing CRM suitability attributes instead of asserting a final decision;
+- unsupported yacht-financing knowledge returns an explicit no-evidence
+  response.
 
 ### Workflow
 
@@ -62,15 +69,15 @@ remain future work.
   variable;
 - agent sessions remain process-local and disappear on API restart;
 - the Docker password remains local-only in ignored `.env`/user-secrets;
-- the real `gemini-embedding-2` request has not been run during prep;
-- approved demo-safe product/policy source material has not been supplied;
+- synthetic demo knowledge is not authoritative Bank A policy;
 - CRM data remains synthetic development data only.
 
 ## Deferred
 
-- KnowledgeDocument/KnowledgeChunk production schema;
-- chunking, ingestion, Gemini embeddings, vector retrieval, SearchKnowledge,
-  grounding, citations, and RAG agent behavior;
+- richer structured citation UI beyond source references in assistant text;
+- broader retrieval evaluation and threshold calibration beyond the Day 7
+  manual probe set;
+- production approval/review workflows for knowledge sources;
 - durable/encrypted chat history, Redis, context compaction, long-term memory,
   MCP, attachments, multimodal input, email, approvals, and multi-agent/
   workflow/harness architectures;
@@ -91,23 +98,36 @@ remain future work.
   neighbor smoke test returned expected ID `1`; no permanent smoke table;
 - persistence: pass — vector extension, EF history, `ai_audit_events`, and
   audit count survived `docker compose down` followed by `up` without `-v`;
-- EF: pass — existing `InitialAiAudit` migration applied; no Day 7 migration;
+- EF: pass — existing `InitialAiAudit` plus
+  `20260820040838_Day7KnowledgePersistence` applied;
 - Day 6 native regression: pass — real Economy Gemini calls resolved synthetic
   Nguyễn Văn An/CUS-001 from the exact punctuated prompt and retrieved two
   opportunities in the same session;
-- Docker audit write: pass — eleven rows inspected with LLM/tool metadata only;
+- Docker audit write: pass — 21 rows inspected with LLM/tool metadata only;
   prompts, CRM payloads, keys, and passwords were absent;
+- Knowledge ingestion: pass — four documents and 18 chunks persisted with
+  `gemini-embedding-2` / 768-dimensional vectors; unchanged re-ingestion
+  skipped all four documents;
+- Retrieval: pass — exact pgvector cosine search with `TopK=5` and an initial
+  `MaxCosineDistance=0.40`; relevant probes stayed at or below 0.3857 while
+  the unsupported yacht probe was rejected at 0.4127;
+- Native Day 7 demo: pass — CRM customer and opportunity facts were combined
+  with insurance evidence, source references were included, and the
+  unsupported yacht question returned no-evidence behavior;
+- Docker persistence after real ingestion: pass — knowledge counts, vector
+  extension, EF schema, and audit rows survived `down`/`up` without `-v`;
 - `npm run css:build --prefix frontend/Crab.Web`: pass;
 - `dotnet restore CRAB.sln`: pass;
 - `dotnet build CRAB.sln`: pass, 0 warnings and 0 errors;
-- `dotnet test CRAB.sln`: pass — 58 tests (40 API, 18 Mock CRM);
+- `dotnet test CRAB.sln`: pass — 76 tests (58 API, 18 Mock CRM);
 - `dotnet format CRAB.sln --verify-no-changes`: pass;
-- no production RAG code, vector knowledge tables, alternate vector store, or
-  Dockerized CRAB application was added.
+- no alternate vector store or Dockerized CRAB application was added; no
+  HNSW/IVFFlat index, hybrid search, reranker, or long-term retrieved-context
+  memory was added.
 
 ## Next milestone
 
-Supply approved synthetic/demo-safe insurance and policy knowledge, then begin
-the separately planned Day 7 implementation with the documented chunking and
-embedding API spike. Do not treat similarity as suitability and do not begin
-from an empty knowledge base without approved content.
+Day 8 should begin with a review of the Day 7 retrieval probe and source
+approval boundary, then address only the highest-value follow-up such as
+structured source rendering or broader evaluation. Do not treat similarity as
+suitability.

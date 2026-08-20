@@ -13,8 +13,11 @@ flowchart LR
     API --> Agent[CRAB Agent Service<br/>ChatClientAgent]
     Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
     Agent --> Session[(In-memory AgentSession)]
+    Agent --> Search[search_knowledge<br/>on-demand tool]
+    Search --> RAG[Knowledge search<br/>embedding + cosine retrieval]
     API --> Audit[AI audit boundary<br/>IChatClient + function callback]
     Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI audit store)]
+    RAG --> PG
     Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
     Web --> Scoped[Scoped assistant presentation state<br/>conversation/context across routes]
 ```
@@ -44,6 +47,11 @@ Responsibilities and boundaries:
   and function-tool dispatch. CRAB owns CRM semantics and tool definitions.
 - Gemini is supplied by `Google.GenAI` as an `IChatClient` through
   `Microsoft.Extensions.AI`.
+- The knowledge path uses `Google.GenAI` `gemini-embedding-2` embeddings at 768
+  dimensions and PostgreSQL pgvector exact cosine search.
+- `search_knowledge` is invoked only when product, policy, process, or
+  suitability evidence is needed. It returns source metadata and never stores
+  retrieved chunks in the CRM conversation context.
 - `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.
@@ -76,22 +84,24 @@ It is a development substitute, not a real Bank A CRM integration.
   and function-tool dispatch.
 - CRAB owns CRM business semantics, allowlisted model profiles, and the
   `CrmConversationContext` StateBag shape.
-- Future RAG remains explicit for knowledge schema, chunking, retrieval policy,
-  source metadata, grounding, and evaluation. It is not implemented here.
+- CRAB owns knowledge schema/metadata, deterministic chunking, ingestion
+  idempotency, retrieval policy, source mapping, and grounding rules. Libraries
+  own vector plumbing, provider calls, and generic Agent Framework mechanics.
 
-## Planned architecture
+## Future architecture additions
 
-The following components are planned and are not implemented in the current
-repository:
+The diagram keeps future CRM/MCP/Redis additions visible. The RAG and
+PostgreSQL + pgvector paths are implemented in the current Day 7 demo; the
+remaining dashed components are not implemented:
 
 ```mermaid
 flowchart LR
     API[Crab.Api]
     API -. planned .-> CRM[Bank A CRM Sandbox provider]
     API -. planned .-> MCP[MCP tools and context]
-    API -. planned .-> RAG[RAG retriever and embeddings]
+    API --> RAG[RAG retriever and embeddings]
     API -. planned .-> LLM[LLM gateway]
-    API -. future vector store .-> PGV[(PostgreSQL + pgvector)]
+    RAG --> PGV[(PostgreSQL + pgvector)]
     API -. planned .-> REDIS[Redis context store]
 ```
 
@@ -105,9 +115,10 @@ database is not the final Bank A CRM database.
 - Interactive Server provides straightforward server-side Blazor interactivity without a WebAssembly client project.
 - The separate API boundary keeps the web application independent from provider implementations.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
-- Docker PostgreSQL + pgvector is current for the CRAB AI-side audit store and
-  future vector work. The current schema contains only `ai_audit_events`;
-  RAG, Redis, MCP, and durable chat history remain future implementation work.
+- Docker PostgreSQL + pgvector is current for the CRAB AI-side audit and
+  knowledge store. The schema contains `ai_audit_events`,
+  `knowledge_documents`, and `knowledge_chunks`; Redis, MCP, and durable chat
+  history remain future work.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
 - The Day 5 agent/runtime decision is recorded in

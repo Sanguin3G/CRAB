@@ -1,19 +1,18 @@
-# Day 7 RAG Preparation
+# Day 7 RAG Preparation and Implementation Record
 
-Status: prep only. This document locks decisions and records unknowns for the
-actual Day 7 implementation. It does not add a knowledge schema, chunker,
-embedding service, ingestion path, retrieval query, agent tool, grounding, or
-citation UI.
+Status: completed for the Day 7 demo scope. The baseline sections below are
+historical preparation notes; the implementation and verification record is
+included after them. The knowledge pack is synthetic demo content and is not
+real Bank A policy.
 
-## Baseline inventory
+## Baseline inventory before implementation
 
-`vectorstore/knowledge-base/` contains only `README.md`. It is a placeholder
-that requests approved, non-sensitive source material; there are no product
-documents, policy documents, email samples, call scripts, or other knowledge
-sources to chunk or embed.
+Before implementation, `vectorstore/knowledge-base/` contained only
+`README.md`. It was a placeholder requesting approved, non-sensitive source
+material; there were no product documents, policy documents, email samples,
+call scripts, or other knowledge sources to chunk or embed.
 
-This collection is synthetic/demo-safe but cannot currently support the target
-scenario:
+That empty collection could not support the target scenario:
 
 ```text
 Nguyễn Văn An -> insurance opportunity -> product suitability question
@@ -35,15 +34,15 @@ The API currently targets .NET 10 and has these relevant resolved packages:
 | `Google.GenAI` | 1.18.0 | Keep; use its embedding API when implementation starts |
 | `Microsoft.Extensions.AI` | 10.9.0 | Keep for the existing chat adapter |
 | `Microsoft.Agents.AI` | 1.17.0 | Keep for agent/session/tool orchestration |
-| `Pgvector.EntityFrameworkCore` | not installed | Add `0.3.0` in the Day 7 feature commit if EF storage is used |
+| `Pgvector.EntityFrameworkCore` | 0.3.0 | Use for EF vector persistence |
 
 The official pgvector .NET README says the current
 `Pgvector.EntityFrameworkCore` package supports EF Core 9 and 10. It documents
 `UseNpgsql(connectionString, options => options.UseVector())` and
 `HasPostgresExtension("vector")`. If CRAB later supplies a custom
 `NpgsqlDataSource`, the data-source builder must also call `UseVector()` before
-`Build()`; the EF options call remains required. No pgvector package was added
-during prep.
+`Build()`; the EF options call remains required. CRAB now registers both sides
+because it constructs one shared custom data source.
 
 References:
 
@@ -63,24 +62,24 @@ profiles only.
 The installed `Google.GenAI` 1.18.0 package exposes:
 
 - `Models.EmbedContentAsync` overloads for text, content, and content lists;
-- `EmbedContentConfig.OutputDimensionality`, `TaskType`, and `Title`;
+- `EmbedContentConfig.OutputDimensionality` and cancellation support;
 - a `CancellationToken` on the async request;
 - an experimental embeddings batch-job API;
 - `GoogleGenAIEmbeddingGenerator.GenerateAsync` through
   `Microsoft.Extensions.AI`.
 
-The implementation must verify the exact task-type and batch behavior against
-the installed package before choosing between the raw Google API and the
-`IEmbeddingGenerator` adapter. Prefer the smallest API that supports distinct
-document/query task types, cancellation, deterministic tests, and the planned
-ingestion volume. Do not copy an older embedding example mechanically.
+For the current `gemini-embedding-2` API, the implementation uses the
+document/query textual prefixes documented by Gemini rather than deprecated
+task-type request properties. It uses the raw API behind one thin service so
+the prefixes, output dimensionality, cancellation, and deterministic tests are
+explicit. One chunk is embedded per request for this small corpus.
 
 References:
 
 - [Gemini embeddings](https://ai.google.dev/gemini-api/docs/embeddings)
 - [Gemini model catalog](https://ai.google.dev/gemini-api/docs/models)
 
-## Planned boundary
+## Implemented pipeline boundary
 
 ```text
 INGESTION
@@ -176,13 +175,111 @@ RM: Cơ hội bảo hiểm đó phù hợp không?
 An unsupported product/policy question must produce an explicit lack of
 available evidence rather than an invented answer.
 
-## Unresolved before implementation
+## Actual Day 7 implementation
 
-- approved demo-safe insurance/product/policy source material is missing;
-- actual Gemini account/model access for `gemini-embedding-2` must be verified;
-- choose raw `EmbedContentAsync` versus `IEmbeddingGenerator` after a tiny
-  compile-time/API spike;
-- confirm task types for document and query embeddings;
-- decide exact chunk limits and source-display format from real KB files;
-- add `Pgvector.EntityFrameworkCore` only with the Day 7 knowledge feature,
-  not in this prep.
+### Knowledge pack
+
+The manifest contains four Markdown sources, all explicitly labeled
+`Synthetic demo knowledge for CRAB — not real Bank A policy.`:
+
+- `products/insurance-protection-demo.md` — synthetic insurance product
+  features and criteria tied only to fields CRAB actually has;
+- `guidance/insurance-suitability-guidance.md` — synthetic RM guidance for
+  separating CRM facts from missing suitability attributes;
+- `products/term-deposit-demo.md` — unrelated product negative control;
+- `guidance/rm-consulting-guidance.md` — general synthetic consultation
+  boundary guidance.
+
+The manifest supplies stable `sourceKey`, path, title, category, product code,
+and version metadata. No real Bank A product or policy was represented.
+
+### Storage and embedding
+
+`Pgvector.EntityFrameworkCore` 0.3.0 is installed. The shared custom
+`NpgsqlDataSourceBuilder` calls `UseVector()` before `Build()`, and EF calls
+`UseNpgsql(dataSource, options => options.UseVector())`. The model declares the
+`vector` extension and maps `KnowledgeChunkEntity.Embedding` to `vector(768)`.
+
+Migration: `20260820040838_Day7KnowledgePersistence`.
+
+Tables:
+
+- `knowledge_documents`: source identity, metadata, SHA-256 content hash,
+  embedding model/dimensions, and timestamps;
+- `knowledge_chunks`: document relationship, deterministic index/heading,
+  content, timestamps, and `vector(768)` embedding.
+
+Unique constraints protect `SourceKey` and `(DocumentId, ChunkIndex)`.
+Normal indexes cover document category, product code, and chunk ownership.
+No approximate vector index was added.
+
+The selected model is `gemini-embedding-2` with 768 dimensions. The app uses
+the installed `Google.GenAI` 1.18.0 raw `EmbedContentAsync` API behind one
+thin application service because current Gemini Embedding 2 guidance uses
+textual retrieval prefixes: `title: ... | text: ...` for documents and
+`task: search result | query: ...` for queries. `OutputDimensionality=768` and
+cancellation are passed on each request. The real smoke call returned exactly
+768 values.
+
+### Chunking and ingestion
+
+Markdown is parsed in heading/section order, grouped at paragraph boundaries,
+and hard-split only when a section exceeds the maximum. The deterministic
+settings are target 1,500 characters, maximum 2,000, and 200-character
+overlap for forced splits. Empty headings and paragraphs are ignored, and
+heading context remains in each chunk.
+
+Ingestion computes a SHA-256 source hash, embeds chunks before persistence,
+and replaces changed document chunks atomically. A document is skipped when
+source key, hash, embedding model, and dimensions are unchanged. Real
+ingestion produced 4 documents and 18 chunks; a second run skipped all four.
+
+### Retrieval and grounding
+
+`IKnowledgeSearch` is the explicit application boundary, implemented by
+`PgvectorKnowledgeSearch`. It uses parameterized exact cosine distance
+(`embedding <=> queryVector`), default `TopK=5`, optional category/product
+filters, and source metadata mapping. The initial empirical policy is
+`MaxCosineDistance=0.40`: relevant probes reached 0.3857, while the best
+unsupported yacht-financing candidate was 0.4127 and was rejected.
+
+`search_knowledge` is an on-demand Agent Framework function tool. Its response
+contains accepted evidence content and source title/reference, but not vectors
+or database internals. CRM remains the source for current customer,
+opportunity, holding, interaction, and campaign facts. Suitability requires
+both CRM facts and accepted knowledge evidence; missing CRM attributes are
+reported as unevaluable, and no-evidence searches are not answered from model
+memory. Retrieved chunks are never copied into `CrmConversationContext`.
+
+The existing opportunity tool accepts an optional product type. It activates
+`ActiveOpportunityId` only for an unambiguous result, so CUS-001's unique
+Insurance result resolves to `OPP-002` while the unfiltered two-opportunity
+result does not choose arbitrarily.
+
+### Verification
+
+The real native scenario succeeded:
+
+```text
+Cho tôi xem Nguyễn Văn An.
+  -> CRM customer facts
+Anh ấy có cơ hội nào?
+  -> CRM opportunities OPP-001 and OPP-002
+Cơ hội bảo hiểm đó phù hợp không?
+  -> OPP-002 + insurance evidence + source references + missing-facts caveat
+Ngân hàng có gói tài trợ mua du thuyền không?
+  -> explicit no-evidence response
+```
+
+The Docker audit table recorded successful `search_knowledge` tool events
+with duration and conversation ID, without prompts, retrieved chunks,
+embeddings, or secrets. The complete test suite passes with 76 tests.
+
+## Deliberately deferred after implementation
+
+- richer structured citation UI beyond source references in assistant text;
+- broader retrieval evaluation than the Day 7 manual probe set;
+- approval/review workflow for replacing synthetic demo sources with approved
+  material;
+- approximate indexes, reranking, hybrid search, and tokenizer dependencies;
+- production-grade ingestion scheduling, retries, and administrative UI.

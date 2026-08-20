@@ -89,8 +89,21 @@ SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';
 The API writes the `ai_audit_events` table only when enabled. Audit failure is
 logged and does not replace a successful customer-facing answer. The audit
 record contains provider/model/tool metadata, success, error type, and
-duration; it does not store prompts, CRM payloads, or secrets. The Day 7 RAG
-knowledge schema has not been added yet.
+duration; it does not store prompts, CRM payloads, retrieved chunks, or
+secrets. The Day 7 knowledge schema is applied by the existing EF migration,
+and the same PostgreSQL database stores the synthetic knowledge pack.
+
+For development ingestion and retrieval probes, run from the repository root:
+
+```powershell
+dotnet run --project backend/Crab.Api -- --ingest-knowledge
+dotnet run --project backend/Crab.Api -- --search-knowledge "quyền lợi sản phẩm bảo hiểm"
+```
+
+Ingestion uses `gemini-embedding-2` with 768 dimensions and requires the local
+`AI:ApiKey` user-secret. Automated tests use deterministic fake embeddings and
+do not call Gemini. The knowledge sources are synthetic demo content, not real
+Bank A policy.
 
 FlyEnv may remain installed for unrelated Windows tooling, but it is not a
 CRAB runtime dependency. Do not start Debian/WSL PostgreSQL, discover a WSL IP,

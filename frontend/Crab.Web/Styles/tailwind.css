@@ -2383,17 +2383,33 @@ a {
     font-weight: 700;
 }
 
-.crm-diagnostic-flow-steps > span:not(.crm-diagnostic-flow-arrow) {
+.crm-diagnostic-flow-step {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     white-space: nowrap;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface-primary);
+    padding: 5px 8px;
 }
 
-.crm-diagnostic-flow-steps svg {
+.crm-diagnostic-flow-step svg {
     height: 16px;
     width: 16px;
-    color: var(--crm-accent-strong);
+    color: currentColor;
+}
+
+.crm-diagnostic-flow-step.is-available {
+    color: var(--status-success);
+    border-color: var(--status-success);
+    background: var(--status-success-soft);
+}
+
+.crm-diagnostic-flow-step.is-unavailable {
+    color: var(--status-danger);
+    border-color: var(--status-danger);
+    background: var(--status-danger-soft);
 }
 
 .crm-diagnostic-flow-arrow {

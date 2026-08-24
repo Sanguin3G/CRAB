@@ -713,6 +713,9 @@ public sealed class CrabAgentServiceTests
                 ],
                 StringComparer.Ordinal));
 
+        public Task<IReadOnlySet<string>> ProbeToolNamesAsync(CancellationToken cancellationToken = default) =>
+            GetToolNamesAsync(cancellationToken);
+
         public async Task<string> CallToolAsync(
             string toolName,
             IReadOnlyDictionary<string, object?> arguments,

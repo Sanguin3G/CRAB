@@ -33,6 +33,14 @@ public sealed class CrabApiClient(HttpClient httpClient)
             cancellationToken);
     }
 
+    public async Task<CrmMcpStatus> GetCrmMcpStatusAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await GetRequiredAsync<CrmMcpStatus>(
+            "/api/mcp/status",
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyList<CustomerSummary>> SearchCustomersAsync(
         string? query,
         bool maturingWithinThirtyDays,

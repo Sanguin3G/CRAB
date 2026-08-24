@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Crab.Api.AI;
 using Crab.Api.Integrations.Crm;
 using Crab.Contracts.Crm;
 using Crab.Contracts.Campaigns;
@@ -7,6 +8,7 @@ using Crab.Contracts.Customers;
 using Crab.Contracts.Sources;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -223,6 +225,56 @@ public sealed class CustomerApiTests
     }
 
     [Fact]
+    public async Task Mcp_status_reports_a_complete_live_crm_tool_surface()
+    {
+        var stub = new StubCrmClient();
+        var mcp = new StubMcpCrmClient
+        {
+            ToolNames = new HashSet<string>(
+            [
+                "search_customer",
+                "get_customer",
+                "get_customer_interactions",
+                "get_customer_opportunities",
+                "get_customer_campaigns"
+            ], StringComparer.Ordinal)
+        };
+        using var factory = CreateFactory(stub, mcp);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/mcp/status");
+        var status = await response.Content.ReadFromJsonAsync<CrmMcpStatus>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(status);
+        Assert.Equal("CRM MCP Server", status.DisplayName);
+        Assert.True(status.Configured);
+        Assert.True(status.Available);
+        Assert.Equal(5, status.DiscoveredToolCount);
+        Assert.Equal(5, status.RequiredToolCount);
+        Assert.True(mcp.ProbeCalled);
+    }
+
+    [Fact]
+    public async Task Mcp_status_reports_unavailable_when_the_live_probe_fails()
+    {
+        var stub = new StubCrmClient();
+        var mcp = new StubMcpCrmClient { ProbeFailure = new McpCrmException("test") };
+        using var factory = CreateFactory(stub, mcp);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/mcp/status");
+        var status = await response.Content.ReadFromJsonAsync<CrmMcpStatus>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(status);
+        Assert.True(status.Configured);
+        Assert.False(status.Available);
+        Assert.Equal(0, status.DiscoveredToolCount);
+        Assert.True(mcp.ProbeCalled);
+    }
+
+    [Fact]
     public async Task Campaign_routes_return_normalized_campaign_contracts()
     {
         var campaign = new CampaignSummary(
@@ -249,13 +301,64 @@ public sealed class CustomerApiTests
         Assert.Equal("CMP-INS-001", Assert.Single(customerCampaigns!).Id);
     }
 
-    private static WebApplicationFactory<Program> CreateFactory(StubCrmClient stub) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    private static WebApplicationFactory<Program> CreateFactory(
+        StubCrmClient stub,
+        StubMcpCrmClient? mcpClient = null)
+    {
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            if (mcpClient is not null)
+            {
+                builder.ConfigureAppConfiguration(configuration =>
+                {
+                    configuration.AddInMemoryCollection(
+                        new Dictionary<string, string?>
+                        {
+                            ["McpCrm:Enabled"] = "true",
+                            ["McpCrm:Endpoint"] = "http://localhost:7401/mcp"
+                        });
+                });
+            }
+
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<ICrmClient>();
                 services.AddSingleton<ICrmClient>(stub);
-            }));
+
+                if (mcpClient is not null)
+                {
+                    services.RemoveAll<ICrmMcpClient>();
+                    services.AddSingleton<ICrmMcpClient>(mcpClient);
+                }
+            });
+        });
+    }
+
+    private sealed class StubMcpCrmClient : ICrmMcpClient
+    {
+        public IReadOnlySet<string> ToolNames { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+        public Exception? ProbeFailure { get; init; }
+
+        public bool ProbeCalled { get; private set; }
+
+        public Task<IReadOnlySet<string>> GetToolNamesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(ToolNames);
+
+        public Task<IReadOnlySet<string>> ProbeToolNamesAsync(CancellationToken cancellationToken = default)
+        {
+            ProbeCalled = true;
+            return ProbeFailure is null
+                ? Task.FromResult(ToolNames)
+                : Task.FromException<IReadOnlySet<string>>(ProbeFailure);
+        }
+
+        public Task<string> CallToolAsync(
+            string toolName,
+            IReadOnlyDictionary<string, object?> arguments,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
 
     private sealed class StubCrmClient : ICrmClient
     {

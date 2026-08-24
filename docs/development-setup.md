@@ -217,6 +217,11 @@ Development migrations and relative-date seed data recreate the database.
 Confirm that Crab.Api is running with the https launch profile and that
 https://localhost:7101/health returns HTTP 200.
 
+System Status checks dependencies when the page opens and when **Refresh** is
+selected. It shows the direct workspace CRM path separately from the assistant
+MCP path: a Local CRM outage affects both paths, while an MCP-server outage
+affects only the assistant path.
+
 ### CRM unavailable
 
 Confirm that Crab.MockCrm is running at https://localhost:7301. If the mock CRM

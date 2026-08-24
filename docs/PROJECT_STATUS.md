@@ -162,7 +162,7 @@ server.
   references are set safely, ambiguous results do not select a reference, and
   MCP failures preserve existing context;
 - Day 8 build/test/format: pass — `dotnet build CRAB.sln` (0 warnings/errors),
-  `dotnet test CRAB.sln` (89 tests: 66 API, 18 Mock CRM, 5 Web), and
+  `dotnet test CRAB.sln` (91 tests: 68 API, 18 Mock CRM, 5 Web), and
   `dotnet format CRAB.sln --verify-no-changes`.
 - Native Day 8 MCP/Gemini smoke: pass — live `Crab.Api` connected to
   `Crab.McpServer` over Streamable HTTP for customer, opportunity, and campaign
@@ -170,6 +170,11 @@ server.
   source metadata and limitations; the yacht and nonsense controls remained
   grounded. MCP server and API telemetry recorded MCP tool invocation without
   logging secrets or raw CRM payloads.
+- System Status dependency check: pass — the page live-probes the direct Local
+  CRM adapter and the MCP server's required CRM tool surface on initial load or
+  Refresh. It renders separate workspace and assistant CRM paths, so a stopped
+  Mock CRM is shown in both Local CRM steps while a stopped MCP server affects
+  only the assistant MCP step.
 
 ## Next milestone
 

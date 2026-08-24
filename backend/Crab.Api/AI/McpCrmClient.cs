@@ -19,6 +19,25 @@ public sealed class McpCrmClient(
         return activeConnection.Tools.Keys.ToHashSet(StringComparer.Ordinal);
     }
 
+    public async Task<IReadOnlySet<string>> ProbeToolNamesAsync(CancellationToken cancellationToken = default)
+    {
+        var activeConnection = await GetConnectionAsync(cancellationToken);
+
+        try
+        {
+            var tools = await activeConnection.Client.ListToolsAsync(cancellationToken: cancellationToken);
+            return tools.Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            throw new McpCrmException("The CRM MCP server could not be reached for a health probe.", exception);
+        }
+    }
+
     public async Task<string> CallToolAsync(
         string toolName,
         IReadOnlyDictionary<string, object?> arguments,
@@ -138,11 +157,13 @@ public sealed class McpCrmClient(
         HttpClientTransport transport,
         IReadOnlyDictionary<string, McpClientTool> tools) : IAsyncDisposable
     {
+        public McpClient Client { get; } = client;
+
         public IReadOnlyDictionary<string, McpClientTool> Tools { get; } = tools;
 
         public async ValueTask DisposeAsync()
         {
-            await client.DisposeAsync();
+            await Client.DisposeAsync();
             await transport.DisposeAsync();
         }
     }

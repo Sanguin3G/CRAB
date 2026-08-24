@@ -2,8 +2,6 @@
 @using Crab.Contracts
 @using Crab.Contracts.Crm
 @using Crab.Web.ApiClients
-@inject CrabApiClient ApiClient
-@inject ILogger<SystemStatus> Logger
 
 <PageTitle>CRAB · System Status</PageTitle>
 
@@ -12,7 +10,7 @@
         <div>
             <p class="crm-eyebrow">System</p>
             <h1 id="system-status-heading" class="crm-page-title">System status</h1>
-            <p class="crm-page-subtitle">A compact diagnostic view of the browser, CRAB API, and synthetic CRM source.</p>
+            <p class="crm-page-subtitle">A compact live diagnostic view of CRAB API, synthetic CRM, and the assistant MCP boundary.</p>
         </div>
         <button type="button" @onclick="RefreshAsync" disabled="@isLoading" class="crm-control crm-control-secondary">
             <CrabIcon Name="refresh" />
@@ -70,7 +68,7 @@
                                 <p class="crm-data-subtitle">Provider adapter and synthetic development source</p>
                             </div>
                             <StatusBadge Label="@(crmStatus?.Available == true ? "Connected" : "Unavailable")"
-                                         Tone="@(crmStatus?.Available == true ? "success" : "warning")" />
+                                         Tone="@(crmStatus?.Available == true ? "success" : "danger")" />
                         </div>
                         <dl class="crm-service-details">
                             <div><dt>Provider</dt><dd>@(crmStatus?.DisplayName ?? "Status not available")</dd></div>
@@ -79,67 +77,59 @@
                         </dl>
                     </div>
                 </article>
+
+                <article class="crm-service-row">
+                    <div class="crm-service-icon crm-service-icon-teal"><CrabIcon Name="assistant" /></div>
+                    <div class="crm-service-main">
+                        <div class="crm-service-heading">
+                            <div>
+                                <h3 class="crm-data-title">CRM MCP Server</h3>
+                                <p class="crm-data-subtitle">Assistant CRM capability boundary</p>
+                            </div>
+                            <StatusBadge Label="@McpStatusLabel" Tone="@McpStatusTone" />
+                        </div>
+                        <dl class="crm-service-details">
+                            <div><dt>Transport</dt><dd>Stateless Streamable HTTP</dd></div>
+                            <div><dt>Tool surface</dt><dd>@McpToolSurfaceLabel</dd></div>
+                            <div><dt>Use</dt><dd>Assistant CRM calls only</dd></div>
+                        </dl>
+                    </div>
+                </article>
             </div>
         </section>
 
-        <section class="crm-diagnostic-flow" aria-labelledby="diagnostic-flow-heading">
+        <section class="crm-diagnostic-flow" aria-labelledby="workspace-diagnostic-flow-heading">
             <div>
-                <p id="diagnostic-flow-heading" class="crm-eyebrow">Diagnostic path</p>
-                <p class="crm-diagnostic-flow-note">The current local development request path is:</p>
+                <p id="workspace-diagnostic-flow-heading" class="crm-eyebrow">Workspace CRM path</p>
+                <p class="crm-diagnostic-flow-note">Customer workspace reads use the direct CRM provider boundary.</p>
             </div>
-            <div class="crm-diagnostic-flow-steps" aria-label="Browser to CRM request path">
-                <span><CrabIcon Name="workspace" /> Browser</span>
+            <div class="crm-diagnostic-flow-steps" aria-label="Workspace CRM path with current dependency state">
+                <span class="crm-diagnostic-flow-step is-available"><CrabIcon Name="workspace" /> Browser</span>
                 <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
-                <span><CrabIcon Name="system" /> Crab.Web</span>
+                <span class="crm-diagnostic-flow-step is-available"><CrabIcon Name="system" /> Crab.Web</span>
                 <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
-                <span><CrabIcon Name="monitor" /> Crab.Api</span>
+                <span class="crm-diagnostic-flow-step is-available"><CrabIcon Name="monitor" /> Crab.Api</span>
                 <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
-                <span><CrabIcon Name="database" /> Local CRM</span>
+                <span class="@CrmPathStepClass"><CrabIcon Name="database" /> Local CRM</span>
+            </div>
+        </section>
+
+        <section class="crm-diagnostic-flow" aria-labelledby="assistant-diagnostic-flow-heading">
+            <div>
+                <p id="assistant-diagnostic-flow-heading" class="crm-eyebrow assistant-eyebrow">Assistant CRM path</p>
+                <p class="crm-diagnostic-flow-note">Assistant CRM tools use MCP before reaching the same current CRM source.</p>
+            </div>
+            <div class="crm-diagnostic-flow-steps" aria-label="Assistant CRM MCP path with current dependency state">
+                <span class="crm-diagnostic-flow-step is-available"><CrabIcon Name="workspace" /> Browser</span>
+                <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
+                <span class="crm-diagnostic-flow-step is-available"><CrabIcon Name="system" /> Crab.Web</span>
+                <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
+                <span class="crm-diagnostic-flow-step is-available"><CrabIcon Name="monitor" /> Crab.Api Agent</span>
+                <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
+                <span class="@McpPathStepClass"><CrabIcon Name="assistant" /> MCP Server</span>
+                <span class="crm-diagnostic-flow-arrow" aria-hidden="true">→</span>
+                <span class="@CrmPathStepClass"><CrabIcon Name="database" /> Local CRM</span>
             </div>
         </section>
     }
 </section>
-
-@code {
-    private SystemInfoResponse? systemInfo;
-    private CrmProviderStatus? crmStatus;
-    private string? errorMessage;
-    private bool isLoading;
-
-    protected override async Task OnInitializedAsync()
-    {
-        await RefreshAsync();
-    }
-
-    private async Task RefreshAsync()
-    {
-        isLoading = true;
-        errorMessage = null;
-
-        try
-        {
-            systemInfo = await ApiClient.GetSystemInfoAsync();
-
-            try
-            {
-                crmStatus = await ApiClient.GetCrmProviderStatusAsync();
-            }
-            catch (Exception exception)
-            {
-                Logger.LogWarning(exception, "Unable to load CRM provider status for the system page.");
-                crmStatus = null;
-            }
-        }
-        catch (Exception exception)
-        {
-            Logger.LogWarning(exception, "Unable to load system information from the API.");
-            systemInfo = null;
-            crmStatus = null;
-            errorMessage = "The system status could not be loaded right now.";
-        }
-        finally
-        {
-            isLoading = false;
-        }
-    }
-}

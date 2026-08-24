@@ -5,6 +5,7 @@ using Crab.Api.Integrations.Email;
 using Crab.Api.Knowledge;
 using Crab.Api.Middleware;
 using Crab.Api.Reminders;
+using Crab.Api.Productivity;
 using System.Text.Json.Serialization;
 using Crab.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -85,12 +86,14 @@ if (aiPostgresIsConfigured)
     builder.Services.AddSingleton<IKnowledgeSearch, PgvectorKnowledgeSearch>();
     builder.Services.AddScoped<KnowledgeIngestionService>();
     builder.Services.AddSingleton<IReminderService, ReminderService>();
+    builder.Services.AddSingleton<IApprovedEmailActionStore, PostgresApprovedEmailActionStore>();
 }
 else
 {
     builder.Services.AddSingleton<IAiAuditStore, NullAiAuditStore>();
     builder.Services.AddSingleton<IKnowledgeSearch, UnavailableKnowledgeSearch>();
     builder.Services.AddSingleton<IReminderService, UnavailableReminderService>();
+    builder.Services.AddSingleton<IApprovedEmailActionStore, UnavailableApprovedEmailActionStore>();
 }
 
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();

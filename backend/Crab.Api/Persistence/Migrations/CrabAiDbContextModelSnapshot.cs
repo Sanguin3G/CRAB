@@ -86,6 +86,44 @@ namespace Crab.Api.Persistence.Migrations
                     b.ToTable("ai_audit_events", (string)null);
                 });
 
+            modelBuilder.Entity("Crab.Api.Persistence.ApprovedEmailActionEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArtifactId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustomerId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId", "ArtifactId")
+                        .IsUnique();
+
+                    b.ToTable("approved_email_actions", (string)null);
+                });
+
             modelBuilder.Entity("Crab.Api.Persistence.KnowledgeChunkEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -193,12 +231,18 @@ namespace Crab.Api.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ArtifactId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("CampaignId")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
                     b.Property<DateTimeOffset?>("CompletedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -234,6 +278,9 @@ namespace Crab.Api.Persistence.Migrations
                         .HasColumnType("character varying(300)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "ConversationId", "ArtifactId")
+                        .IsUnique();
 
                     b.HasIndex("OwnerId", "Status", "DueAtUtc");
 

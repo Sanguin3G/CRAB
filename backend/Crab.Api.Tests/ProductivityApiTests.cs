@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Crab.Api.AI;
 using Crab.Api.Integrations.Email;
+using Crab.Api.Productivity;
 using Crab.Api.Reminders;
 using Crab.Contracts.Email;
 using Crab.Contracts.Reminders;
@@ -64,6 +65,31 @@ public sealed class ProductivityApiTests
     }
 
     [Fact]
+    public async Task Repeating_the_same_approved_email_artifact_returns_the_original_result_without_a_second_send()
+    {
+        var sender = new RecordingEmailSender();
+        var auditStore = new RecordingAuditStore();
+        using var factory = CreateFactory(sender, auditStore: auditStore);
+        using var client = factory.CreateClient();
+        var request = new ApprovedEmailDraftRequest
+        {
+            ConversationId = Guid.NewGuid(),
+            ArtifactId = Guid.NewGuid(),
+            To = "rm-reviewed@example.test",
+            Subject = "Edited subject",
+            Body = "Edited body retained exactly."
+        };
+
+        using var first = await client.PostAsJsonAsync("/api/email/send", request);
+        using var second = await client.PostAsJsonAsync("/api/email/send", request);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Single(sender.Messages);
+        Assert.Single(auditStore.Events);
+    }
+
+    [Fact]
     public async Task Approved_email_send_reports_a_safe_failure_without_sending_a_second_message()
     {
         var sender = new RecordingEmailSender { Failure = new EmailDeliveryException("SMTP password leaked nowhere") };
@@ -113,7 +139,8 @@ public sealed class ProductivityApiTests
     private static WebApplicationFactory<Program> CreateFactory(
         RecordingEmailSender? emailSender = null,
         RecordingReminderService? reminderService = null,
-        RecordingAuditStore? auditStore = null) =>
+        RecordingAuditStore? auditStore = null,
+        RecordingEmailActionStore? emailActionStore = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
@@ -122,6 +149,9 @@ public sealed class ProductivityApiTests
                     services.RemoveAll<IEmailSender>();
                     services.AddSingleton<IEmailSender>(emailSender);
                 }
+
+                services.RemoveAll<IApprovedEmailActionStore>();
+                services.AddSingleton<IApprovedEmailActionStore>(emailActionStore ?? new RecordingEmailActionStore());
 
                 if (reminderService is not null)
                 {
@@ -181,6 +211,51 @@ public sealed class ProductivityApiTests
 
         public Task<ReminderSummary?> CompleteAsync(Guid reminderId, CancellationToken cancellationToken = default) =>
             Task.FromResult<ReminderSummary?>(null);
+    }
+
+    private sealed class RecordingEmailActionStore : IApprovedEmailActionStore
+    {
+        private readonly Dictionary<(Guid ConversationId, Guid ArtifactId), (Guid ActionId, DateTimeOffset? SentAtUtc, bool IsSending)> actions = [];
+
+        public Task<ApprovedEmailActionClaim> BeginAsync(
+            Guid conversationId,
+            Guid artifactId,
+            string? customerId,
+            CancellationToken cancellationToken = default)
+        {
+            var key = (conversationId, artifactId);
+            if (actions.TryGetValue(key, out var existing))
+            {
+                if (existing.SentAtUtc is not null)
+                {
+                    return Task.FromResult(new ApprovedEmailActionClaim(existing.ActionId, existing.SentAtUtc));
+                }
+
+                if (existing.IsSending)
+                {
+                    return Task.FromException<ApprovedEmailActionClaim>(
+                        new ApprovedEmailActionInProgressException("The email is already being sent."));
+                }
+            }
+
+            var actionId = existing.ActionId == Guid.Empty ? Guid.NewGuid() : existing.ActionId;
+            actions[key] = (actionId, null, true);
+            return Task.FromResult(new ApprovedEmailActionClaim(actionId, null));
+        }
+
+        public Task MarkSentAsync(Guid actionId, DateTimeOffset sentAtUtc, CancellationToken cancellationToken = default)
+        {
+            var key = actions.Single(item => item.Value.ActionId == actionId).Key;
+            actions[key] = (actionId, sentAtUtc, false);
+            return Task.CompletedTask;
+        }
+
+        public Task MarkFailedAsync(Guid actionId, CancellationToken cancellationToken = default)
+        {
+            var key = actions.Single(item => item.Value.ActionId == actionId).Key;
+            actions[key] = (actionId, null, false);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class RecordingAuditStore : IAiAuditStore

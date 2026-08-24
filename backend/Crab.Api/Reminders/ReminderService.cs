@@ -30,10 +30,23 @@ public sealed class ReminderService(
             throw new ReminderValidationException("Reminder due time must be in the future.");
         }
 
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var existing = await db.RmReminders.SingleOrDefaultAsync(
+            item => item.OwnerId == options.OwnerId &&
+                    item.ConversationId == command.ConversationId &&
+                    item.ArtifactId == command.ArtifactId,
+            cancellationToken);
+        if (existing is not null)
+        {
+            return ToSummary(existing);
+        }
+
         var reminder = new RmReminderEntity
         {
             Id = Guid.NewGuid(),
             OwnerId = options.OwnerId,
+            ConversationId = command.ConversationId,
+            ArtifactId = command.ArtifactId,
             CustomerId = command.CustomerId,
             OpportunityId = command.OpportunityId,
             CampaignId = command.CampaignId,
@@ -44,9 +57,26 @@ public sealed class ReminderService(
             CreatedAtUtc = now
         };
 
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         db.RmReminders.Add(reminder);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            db.ChangeTracker.Clear();
+            existing = await db.RmReminders.SingleOrDefaultAsync(
+                item => item.OwnerId == options.OwnerId &&
+                        item.ConversationId == command.ConversationId &&
+                        item.ArtifactId == command.ArtifactId,
+                cancellationToken);
+            if (existing is null)
+            {
+                throw;
+            }
+
+            return ToSummary(existing);
+        }
 
         await auditStore.RecordAsync(
             new AiAuditEvent(

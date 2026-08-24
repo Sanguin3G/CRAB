@@ -81,11 +81,16 @@ Responsibilities and boundaries:
   sends exactly the approved To, Subject, and Body through SMTP. The model has
   no `send_email` tool. Development routes SMTP to Docker Mailpit; a different
   approved SMTP relay can be configured without changing the agent/UI path.
+- A metadata-only approved-email action ledger keys delivery by conversation
+  and artifact ID. It prevents a completed approval from being sent again when
+  its assistant card is remounted or a request is repeated; it deliberately
+  stores no recipient, subject, body, credentials, or SMTP response.
 - Reminders are CRAB productivity data, not CRM records and not MCP tools.
   A model proposal is shown with a resolved UTC timestamp; an explicit UI
   confirmation creates an `rm_reminders` row owned by the single demo RM.
-  The service supports active-list and complete operations for a future action
-  surface.
+  The row also stores its conversation/artifact identity and returns the
+  original reminder for a repeated confirmation. The service supports
+  active-list and complete operations for a future action surface.
 - `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.
@@ -154,8 +159,8 @@ database is not the final Bank A CRM database.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
 - Docker PostgreSQL + pgvector is current for the CRAB AI-side audit and
   knowledge store. The schema contains `ai_audit_events`,
-  `knowledge_documents`, `knowledge_chunks`, and `rm_reminders`; Redis and
-  durable chat history remain future work.
+  `knowledge_documents`, `knowledge_chunks`, `rm_reminders`, and
+  `approved_email_actions`; Redis and durable chat history remain future work.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
 - The Day 5 agent/runtime decision is recorded in

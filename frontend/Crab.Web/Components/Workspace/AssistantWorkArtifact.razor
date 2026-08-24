@@ -23,6 +23,7 @@
         break;
 
     case EmailDraftArtifact emailDraft:
+        var emailAction = AssistantState.GetArtifactActionState(emailDraft.Id);
         <section class="crm-work-artifact" aria-label="Editable email draft">
             <p class="crm-work-artifact-kicker">Email draft</p>
             <p class="crm-work-artifact-note">Review and edit this draft. CRAB sends only the exact content you approve.</p>
@@ -30,27 +31,27 @@
                 <DataAnnotationsValidator />
                 <div class="crm-work-artifact-form">
                     <label for="@($"email-to-{emailDraft.Id}")">To</label>
-                    <InputText id="@($"email-to-{emailDraft.Id}")" @bind-Value="emailForm.To" disabled="@isSendingEmail" />
+                    <InputText id="@($"email-to-{emailDraft.Id}")" @bind-Value="emailForm.To" disabled="@(isSendingEmail || emailAction.IsEmailSent)" />
                     <ValidationMessage For="@(() => emailForm.To)" />
 
                     <label for="@($"email-subject-{emailDraft.Id}")">Subject</label>
-                    <InputText id="@($"email-subject-{emailDraft.Id}")" @bind-Value="emailForm.Subject" disabled="@isSendingEmail" />
+                    <InputText id="@($"email-subject-{emailDraft.Id}")" @bind-Value="emailForm.Subject" disabled="@(isSendingEmail || emailAction.IsEmailSent)" />
                     <ValidationMessage For="@(() => emailForm.Subject)" />
 
                     <label for="@($"email-body-{emailDraft.Id}")">Body</label>
-                    <InputTextArea id="@($"email-body-{emailDraft.Id}")" @bind-Value="emailForm.Body" rows="8" disabled="@isSendingEmail" />
+                    <InputTextArea id="@($"email-body-{emailDraft.Id}")" @bind-Value="emailForm.Body" rows="8" disabled="@(isSendingEmail || emailAction.IsEmailSent)" />
                     <ValidationMessage For="@(() => emailForm.Body)" />
                 </div>
                 @if (!string.IsNullOrWhiteSpace(emailError))
                 {
                     <p class="crm-work-artifact-error" role="alert">@emailError</p>
                 }
-                @if (emailSentAtUtc is not null)
+                @if (emailAction.EmailSentAtUtc is not null)
                 {
-                    <p class="crm-work-artifact-success" role="status">Sent at @emailSentAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm").</p>
+                    <p class="crm-work-artifact-success" role="status">Sent at @emailAction.EmailSentAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm").</p>
                 }
-                <button type="submit" class="crm-control crm-work-artifact-action" disabled="@(isSendingEmail || emailSentAtUtc is not null)">
-                    @(isSendingEmail ? "Sending…" : emailSentAtUtc is not null ? "Sent" : "Approve & Send")
+                <button type="submit" class="crm-control crm-work-artifact-action" disabled="@(isSendingEmail || emailAction.IsEmailSent)">
+                    @(isSendingEmail ? "Sending…" : emailAction.IsEmailSent ? "Sent" : "Approve & Send")
                 </button>
             </EditForm>
         </section>
@@ -69,6 +70,7 @@
         break;
 
     case ReminderProposalArtifact reminder:
+        var reminderAction = AssistantState.GetArtifactActionState(reminder.Id);
         <section class="crm-work-artifact" aria-label="Reminder proposal">
             <p class="crm-work-artifact-kicker">Reminder proposal</p>
             <h3>@reminder.Title</h3>
@@ -81,12 +83,12 @@
             {
                 <p class="crm-work-artifact-error" role="alert">@reminderError</p>
             }
-            @if (reminderCreated)
+            @if (reminderAction.IsReminderCreated)
             {
                 <p class="crm-work-artifact-success" role="status">Reminder created.</p>
             }
-            <button type="button" class="crm-control crm-work-artifact-action" @onclick="CreateReminderAsync" disabled="@(isCreatingReminder || reminderCreated)">
-                @(isCreatingReminder ? "Creating…" : reminderCreated ? "Reminder created" : "Create reminder")
+            <button type="button" class="crm-control crm-work-artifact-action" @onclick="CreateReminderAsync" disabled="@(isCreatingReminder || reminderAction.IsReminderCreated)">
+                @(isCreatingReminder ? "Creating…" : reminderAction.IsReminderCreated ? "Reminder created" : "Create reminder")
             </button>
         </section>
         break;

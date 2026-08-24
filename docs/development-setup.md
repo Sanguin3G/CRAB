@@ -84,8 +84,9 @@ dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:ConnectionString
 dotnet user-secrets --project backend/Crab.Api set 'AI:Postgres:AutoMigrate' 'false'
 ```
 
-Apply the existing audit and Day 7 knowledge migrations, with the connection
-string supplied to the EF design-time factory:
+Apply all current AI-store migrations, including audit, Day 7 knowledge, and
+Day 9 productivity/action-identity migrations, with the connection string
+supplied to the EF design-time factory:
 
 ```powershell
 $env:AI__Postgres__ConnectionString = 'Host=127.0.0.1;Port=5433;Database=crab_ai;Username=crab_app;Password=your-local-password'

@@ -55,4 +55,27 @@ public sealed class AssistantWorkspaceStateTests
         Assert.Empty(state.Messages);
         Assert.Null(state.ConversationId);
     }
+
+    [Fact]
+    public void Confirmed_artifact_actions_survive_route_component_recreation_and_clear_with_a_new_conversation()
+    {
+        var state = new AssistantWorkspaceState();
+        var emailArtifactId = Guid.NewGuid();
+        var reminderArtifactId = Guid.NewGuid();
+        var sentAtUtc = new DateTimeOffset(2030, 1, 1, 2, 0, 0, TimeSpan.Zero);
+        var reminderId = Guid.NewGuid();
+
+        state.MarkEmailSent(emailArtifactId, sentAtUtc);
+        state.MarkReminderCreated(reminderArtifactId, reminderId);
+
+        Assert.Equal(sentAtUtc, state.GetArtifactActionState(emailArtifactId).EmailSentAtUtc);
+        Assert.True(state.GetArtifactActionState(emailArtifactId).IsEmailSent);
+        Assert.Equal(reminderId, state.GetArtifactActionState(reminderArtifactId).ReminderId);
+        Assert.True(state.GetArtifactActionState(reminderArtifactId).IsReminderCreated);
+
+        state.StartNewConversation(new UserPreferences());
+
+        Assert.False(state.GetArtifactActionState(emailArtifactId).IsEmailSent);
+        Assert.False(state.GetArtifactActionState(reminderArtifactId).IsReminderCreated);
+    }
 }

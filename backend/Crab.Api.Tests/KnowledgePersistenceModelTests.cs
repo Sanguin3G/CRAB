@@ -18,8 +18,12 @@ public sealed class KnowledgePersistenceModelTests
         using var dbContext = new CrabAiDbContext(options);
         var documentType = dbContext.Model.FindEntityType(typeof(KnowledgeDocumentEntity));
         var chunkType = dbContext.Model.FindEntityType(typeof(KnowledgeChunkEntity));
+        var reminderType = dbContext.Model.FindEntityType(typeof(RmReminderEntity));
+        var emailActionType = dbContext.Model.FindEntityType(typeof(ApprovedEmailActionEntity));
         var nonNullableDocumentType = documentType!;
         var nonNullableChunkType = chunkType!;
+        var nonNullableReminderType = reminderType!;
+        var nonNullableEmailActionType = emailActionType!;
 
         Assert.Equal("knowledge_documents", nonNullableDocumentType.GetTableName());
         Assert.Equal("knowledge_chunks", nonNullableChunkType.GetTableName());
@@ -37,5 +41,22 @@ public sealed class KnowledgePersistenceModelTests
         Assert.NotNull(chunkOrderIndex);
         Assert.True(chunkOrderIndex.IsUnique);
         Assert.NotNull(nonNullableChunkType.FindNavigation(nameof(KnowledgeChunkEntity.Document)));
+
+        var reminderIdentityIndex = nonNullableReminderType.FindIndex(
+            [
+                nonNullableReminderType.FindProperty(nameof(RmReminderEntity.OwnerId))!,
+                nonNullableReminderType.FindProperty(nameof(RmReminderEntity.ConversationId))!,
+                nonNullableReminderType.FindProperty(nameof(RmReminderEntity.ArtifactId))!
+            ]);
+        var emailActionIdentityIndex = nonNullableEmailActionType.FindIndex(
+            [
+                nonNullableEmailActionType.FindProperty(nameof(ApprovedEmailActionEntity.ConversationId))!,
+                nonNullableEmailActionType.FindProperty(nameof(ApprovedEmailActionEntity.ArtifactId))!
+            ]);
+
+        Assert.Equal("rm_reminders", nonNullableReminderType.GetTableName());
+        Assert.Equal("approved_email_actions", nonNullableEmailActionType.GetTableName());
+        Assert.True(reminderIdentityIndex?.IsUnique);
+        Assert.True(emailActionIdentityIndex?.IsUnique);
     }
 }

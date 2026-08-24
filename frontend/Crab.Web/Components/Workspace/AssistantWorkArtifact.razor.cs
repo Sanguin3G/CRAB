@@ -3,6 +3,7 @@ using Crab.Contracts.AI;
 using Crab.Contracts.Email;
 using Crab.Contracts.Reminders;
 using Crab.Web.ApiClients;
+using Crab.Web.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace Crab.Web.Components.Workspace;
@@ -11,6 +12,9 @@ public partial class AssistantWorkArtifact
 {
     [Inject]
     private CrabApiClient CrabApiClient { get; set; } = null!;
+
+    [Inject]
+    private AssistantWorkspaceState AssistantState { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public ChatArtifact Artifact { get; set; } = null!;
@@ -22,10 +26,8 @@ public partial class AssistantWorkArtifact
     private Guid? initializedEmailArtifactId;
     private bool isSendingEmail;
     private string? emailError;
-    private DateTimeOffset? emailSentAtUtc;
     private bool isCreatingReminder;
     private string? reminderError;
-    private bool reminderCreated;
 
     protected override void OnParametersSet()
     {
@@ -39,13 +41,12 @@ public partial class AssistantWorkArtifact
                 Body = emailDraft.Body
             };
             emailError = null;
-            emailSentAtUtc = null;
         }
     }
 
     private async Task SendEmailAsync()
     {
-        if (Artifact is not EmailDraftArtifact || isSendingEmail)
+        if (Artifact is not EmailDraftArtifact || isSendingEmail || AssistantState.GetArtifactActionState(Artifact.Id).IsEmailSent)
         {
             return;
         }
@@ -63,7 +64,7 @@ public partial class AssistantWorkArtifact
                     Subject = emailForm.Subject,
                     Body = emailForm.Body
                 });
-            emailSentAtUtc = result.SentAtUtc;
+            AssistantState.MarkEmailSent(Artifact.Id, result.SentAtUtc);
         }
         catch (CrabApiClientException)
         {
@@ -77,7 +78,7 @@ public partial class AssistantWorkArtifact
 
     private async Task CreateReminderAsync()
     {
-        if (Artifact is not ReminderProposalArtifact reminder || isCreatingReminder || reminderCreated)
+        if (Artifact is not ReminderProposalArtifact reminder || isCreatingReminder || AssistantState.GetArtifactActionState(Artifact.Id).IsReminderCreated)
         {
             return;
         }
@@ -86,7 +87,7 @@ public partial class AssistantWorkArtifact
         reminderError = null;
         try
         {
-            await CrabApiClient.CreateReminderAsync(
+            var createdReminder = await CrabApiClient.CreateReminderAsync(
                 new CreateReminderRequest
                 {
                     ConversationId = ConversationId,
@@ -95,7 +96,7 @@ public partial class AssistantWorkArtifact
                     DueAtUtc = reminder.DueAtUtc,
                     Note = reminder.Note
                 });
-            reminderCreated = true;
+            AssistantState.MarkReminderCreated(reminder.Id, createdReminder.Id);
         }
         catch (CrabApiClientException)
         {

@@ -88,6 +88,10 @@ creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
 - the agent has no `send_email` capability. The Web renders email fields as an
   accessible editable form; **Approve & Send** submits the exact RM-edited
   recipient, subject, and body to a deterministic API endpoint;
+- confirmed email and reminder artifacts retain their completed state when the
+  Assistant is remounted between Customer Workspace and CRAB Intelligence.
+  PostgreSQL also correlates actions by conversation/artifact ID so repeated
+  approval cannot send the email again or create a duplicate reminder row;
 - `IEmailSender` isolates SMTP delivery. `MailKitEmailSender` opens a bounded
   SMTP connection per low-volume delivery; Development uses Docker Mailpit at
   `127.0.0.1:1025` with its inbox at `127.0.0.1:8025`;
@@ -197,9 +201,11 @@ creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
   Refresh. It renders separate workspace and assistant CRM paths, so a stopped
   Mock CRM is shown in both Local CRM steps while a stopped MCP server affects
   only the assistant MCP step.
-- Day 9 migration: pass — `20260824085925_Day9Productivity` applied to the
-  Docker PostgreSQL database; `rm_reminders` exists alongside the existing
-  audit and knowledge tables.
+- Day 9 migrations: pass — `20260824085925_Day9Productivity` and
+  `20260824100639_Day9ArtifactActionIdempotency` applied to the Docker
+  PostgreSQL database; `rm_reminders` and metadata-only
+  `approved_email_actions` exist alongside the existing audit and knowledge
+  tables.
 - Mailpit: pass — `axllent/mailpit:v1.30.7` healthy with localhost-only SMTP
   `127.0.0.1:1025` and inbox `127.0.0.1:8025`.
 - Day 9 deterministic email smoke: pass — a browser-edited synthetic recipient,
@@ -210,13 +216,15 @@ creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
   `CUS-001` and appeared in the active list.
 - Day 9 browser smoke: pass — Playwright verified typed next-action, email,
   call-script, and reminder artifacts; the Context Rail displayed CUS-001 and
-  New Conversation cleared it.
+  New Conversation cleared it. A sent email and created reminder remained
+  visibly completed and disabled after Assistant → Customer Workspace →
+  Assistant navigation.
 - Conversational customer lookup regression: pass — the exact Vietnamese demo
   prompt resolves Nguyễn Văn An/CUS-001 through MCP even when the model passes
   the surrounding conversational phrase to CRM search.
 - Day 9 code verification: pass — CSS build, restore, and solution build
   completed with 0 warnings/errors; the final deterministic test suites pass
-  103 tests (77 API, 19 Mock CRM, 7 Web); format verification passed.
+  104 tests (78 API, 18 Mock CRM, 8 Web); format verification passed.
 
 ## Next milestone
 

@@ -14,6 +14,8 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
 
     public DbSet<RmReminderEntity> RmReminders => Set<RmReminderEntity>();
 
+    public DbSet<ApprovedEmailActionEntity> ApprovedEmailActions => Set<ApprovedEmailActionEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("vector");
@@ -67,6 +69,8 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
         reminder.ToTable("rm_reminders");
         reminder.HasKey(item => item.Id);
         reminder.Property(item => item.OwnerId).HasMaxLength(128).IsRequired();
+        reminder.Property(item => item.ConversationId).IsRequired();
+        reminder.Property(item => item.ArtifactId).IsRequired();
         reminder.Property(item => item.CustomerId).HasMaxLength(128);
         reminder.Property(item => item.OpportunityId).HasMaxLength(128);
         reminder.Property(item => item.CampaignId).HasMaxLength(128);
@@ -76,6 +80,16 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
         reminder.Property(item => item.DueAtUtc).IsRequired();
         reminder.Property(item => item.CreatedAtUtc).IsRequired();
         reminder.HasIndex(item => new { item.OwnerId, item.Status, item.DueAtUtc });
+        reminder.HasIndex(item => new { item.OwnerId, item.ConversationId, item.ArtifactId }).IsUnique();
+
+        var emailAction = modelBuilder.Entity<ApprovedEmailActionEntity>();
+        emailAction.ToTable("approved_email_actions");
+        emailAction.HasKey(item => item.Id);
+        emailAction.Property(item => item.CustomerId).HasMaxLength(128);
+        emailAction.Property(item => item.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+        emailAction.Property(item => item.CreatedAtUtc).IsRequired();
+        emailAction.Property(item => item.UpdatedAtUtc).IsRequired();
+        emailAction.HasIndex(item => new { item.ConversationId, item.ArtifactId }).IsUnique();
     }
 }
 
@@ -116,6 +130,10 @@ public sealed class RmReminderEntity
 
     public string OwnerId { get; set; } = string.Empty;
 
+    public Guid ConversationId { get; set; }
+
+    public Guid ArtifactId { get; set; }
+
     public string? CustomerId { get; set; }
 
     public string? OpportunityId { get; set; }
@@ -133,4 +151,34 @@ public sealed class RmReminderEntity
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public DateTimeOffset? CompletedAtUtc { get; set; }
+}
+
+public enum ApprovedEmailActionStatus
+{
+    Sending,
+    Sent,
+    Failed
+}
+
+/// <summary>
+/// Metadata-only delivery ledger for one explicitly approved email artifact.
+/// It deliberately excludes recipient, subject, body, and SMTP response data.
+/// </summary>
+public sealed class ApprovedEmailActionEntity
+{
+    public Guid Id { get; set; }
+
+    public Guid ConversationId { get; set; }
+
+    public Guid ArtifactId { get; set; }
+
+    public string? CustomerId { get; set; }
+
+    public ApprovedEmailActionStatus Status { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
+
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+
+    public DateTimeOffset? SentAtUtc { get; set; }
 }

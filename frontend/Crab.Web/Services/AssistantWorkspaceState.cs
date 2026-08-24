@@ -27,6 +27,8 @@ public sealed class AssistantWorkspaceState
 
     public List<AssistantMessage> Messages { get; } = [];
 
+    private Dictionary<Guid, AssistantArtifactActionState> ArtifactActions { get; } = [];
+
     public bool IsInitialized { get; private set; }
 
     public void Initialize(UserPreferences preferences)
@@ -46,6 +48,7 @@ public sealed class AssistantWorkspaceState
     {
         ConversationId = null;
         Messages.Clear();
+        ArtifactActions.Clear();
         Context = null;
         ConversationProfile = preferences.DefaultModel;
         ConversationReasoning = preferences.Reasoning;
@@ -64,6 +67,24 @@ public sealed class AssistantWorkspaceState
         Context = response.Context;
         Messages.Add(AssistantMessage.Agent(response));
     }
+
+    public AssistantArtifactActionState GetArtifactActionState(Guid artifactId) =>
+        ArtifactActions.TryGetValue(artifactId, out var state) ? state : AssistantArtifactActionState.Empty;
+
+    public void MarkEmailSent(Guid artifactId, DateTimeOffset sentAtUtc) =>
+        ArtifactActions[artifactId] = GetArtifactActionState(artifactId) with { EmailSentAtUtc = sentAtUtc };
+
+    public void MarkReminderCreated(Guid artifactId, Guid reminderId) =>
+        ArtifactActions[artifactId] = GetArtifactActionState(artifactId) with { ReminderId = reminderId };
+}
+
+public sealed record AssistantArtifactActionState(DateTimeOffset? EmailSentAtUtc, Guid? ReminderId)
+{
+    public static AssistantArtifactActionState Empty { get; } = new(null, null);
+
+    public bool IsEmailSent => EmailSentAtUtc is not null;
+
+    public bool IsReminderCreated => ReminderId is not null;
 }
 
 public sealed record AssistantMessage(

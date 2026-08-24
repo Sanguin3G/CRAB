@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Pgvector.EntityFrameworkCore;
+using Crab.Contracts.Reminders;
 
 namespace Crab.Api.Persistence;
 
@@ -10,6 +11,8 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
     public DbSet<KnowledgeDocumentEntity> KnowledgeDocuments => Set<KnowledgeDocumentEntity>();
 
     public DbSet<KnowledgeChunkEntity> KnowledgeChunks => Set<KnowledgeChunkEntity>();
+
+    public DbSet<RmReminderEntity> RmReminders => Set<RmReminderEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +26,7 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
         entity.Property(auditEvent => auditEvent.ModelProfile).HasMaxLength(32);
         entity.Property(auditEvent => auditEvent.ModelId).HasMaxLength(128);
         entity.Property(auditEvent => auditEvent.ToolName).HasMaxLength(128);
+        entity.Property(auditEvent => auditEvent.ReferenceId).HasMaxLength(128);
         entity.Property(auditEvent => auditEvent.ErrorType).HasMaxLength(256);
         entity.HasIndex(auditEvent => auditEvent.ConversationId);
         entity.HasIndex(auditEvent => auditEvent.OccurredAtUtc);
@@ -58,6 +62,20 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
             .WithMany(knowledgeDocument => knowledgeDocument.Chunks)
             .HasForeignKey(knowledgeChunk => knowledgeChunk.DocumentId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        var reminder = modelBuilder.Entity<RmReminderEntity>();
+        reminder.ToTable("rm_reminders");
+        reminder.HasKey(item => item.Id);
+        reminder.Property(item => item.OwnerId).HasMaxLength(128).IsRequired();
+        reminder.Property(item => item.CustomerId).HasMaxLength(128);
+        reminder.Property(item => item.OpportunityId).HasMaxLength(128);
+        reminder.Property(item => item.CampaignId).HasMaxLength(128);
+        reminder.Property(item => item.Title).HasMaxLength(300).IsRequired();
+        reminder.Property(item => item.Note).HasMaxLength(2000);
+        reminder.Property(item => item.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+        reminder.Property(item => item.DueAtUtc).IsRequired();
+        reminder.Property(item => item.CreatedAtUtc).IsRequired();
+        reminder.HasIndex(item => new { item.OwnerId, item.Status, item.DueAtUtc });
     }
 }
 
@@ -85,7 +103,34 @@ public sealed class AiAuditEventEntity
 
     public string? ErrorType { get; set; }
 
+    public string? ReferenceId { get; set; }
+
     public int? InputTokens { get; set; }
 
     public int? OutputTokens { get; set; }
+}
+
+public sealed class RmReminderEntity
+{
+    public Guid Id { get; set; }
+
+    public string OwnerId { get; set; } = string.Empty;
+
+    public string? CustomerId { get; set; }
+
+    public string? OpportunityId { get; set; }
+
+    public string? CampaignId { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string? Note { get; set; }
+
+    public DateTimeOffset DueAtUtc { get; set; }
+
+    public ReminderStatus Status { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
+
+    public DateTimeOffset? CompletedAtUtc { get; set; }
 }

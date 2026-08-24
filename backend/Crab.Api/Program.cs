@@ -1,8 +1,10 @@
 using Crab.Api.Configuration;
 using Crab.Api.AI;
 using Crab.Api.Integrations.Crm;
+using Crab.Api.Integrations.Email;
 using Crab.Api.Knowledge;
 using Crab.Api.Middleware;
+using Crab.Api.Reminders;
 using System.Text.Json.Serialization;
 using Crab.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +41,17 @@ builder.Services.AddOptions<AiOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.Models.Demo), "AI:Models:Demo is required.")
     .Validate(options => Enum.IsDefined(options.DefaultProfile), "AI:DefaultProfile is not supported.")
     .ValidateOnStart();
+builder.Services.AddOptions<EmailOptions>()
+    .Bind(builder.Configuration.GetSection(EmailOptions.SectionName))
+    .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.Host), "Email:Host is required when email delivery is enabled.")
+    .Validate(options => options.Port is > 0 and <= 65535, "Email:Port must be between 1 and 65535.")
+    .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.FromAddress), "Email:FromAddress is required when email delivery is enabled.")
+    .Validate(options => !options.Enabled || System.Net.Mail.MailAddress.TryCreate(options.FromAddress, out _), "Email:FromAddress must be a valid email address when email delivery is enabled.")
+    .ValidateOnStart();
+builder.Services.AddOptions<ProductivityOptions>()
+    .Bind(builder.Configuration.GetSection(ProductivityOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.OwnerId), "Productivity:OwnerId is required.")
+    .ValidateOnStart();
 builder.Services.AddOptions<AiOptions.KnowledgeOptions>()
     .Bind(builder.Configuration.GetSection(AiOptions.KnowledgeOptions.SectionName))
     .Validate(options => string.Equals(options.EmbeddingModel, "gemini-embedding-2", StringComparison.Ordinal), "Knowledge:EmbeddingModel must be gemini-embedding-2.")
@@ -71,11 +84,13 @@ if (aiPostgresIsConfigured)
     builder.Services.AddSingleton<IKnowledgeDocumentStore, KnowledgeDocumentStore>();
     builder.Services.AddSingleton<IKnowledgeSearch, PgvectorKnowledgeSearch>();
     builder.Services.AddScoped<KnowledgeIngestionService>();
+    builder.Services.AddSingleton<IReminderService, ReminderService>();
 }
 else
 {
     builder.Services.AddSingleton<IAiAuditStore, NullAiAuditStore>();
     builder.Services.AddSingleton<IKnowledgeSearch, UnavailableKnowledgeSearch>();
+    builder.Services.AddSingleton<IReminderService, UnavailableReminderService>();
 }
 
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();
@@ -86,6 +101,16 @@ builder.Services.AddSingleton<KnowledgePathResolver>();
 builder.Services.AddSingleton<MarkdownKnowledgeChunker>();
 builder.Services.AddSingleton<IGeminiEmbeddingService, GeminiEmbeddingService>();
 builder.Services.AddSingleton<ICrmMcpClient, McpCrmClient>();
+
+var emailConfiguration = builder.Configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>() ?? new EmailOptions();
+if (emailConfiguration.Enabled)
+{
+    builder.Services.AddSingleton<IEmailSender, MailKitEmailSender>();
+}
+else
+{
+    builder.Services.AddSingleton<IEmailSender, UnavailableEmailSender>();
+}
 
 builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, client) =>
 {

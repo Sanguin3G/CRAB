@@ -25,6 +25,7 @@ public sealed class PostgresAiAuditStore(
                 DurationMs = auditEvent.DurationMs,
                 Success = auditEvent.Success,
                 ErrorType = auditEvent.ErrorType,
+                ReferenceId = auditEvent.ReferenceId,
                 InputTokens = auditEvent.InputTokens,
                 OutputTokens = auditEvent.OutputTokens
             });

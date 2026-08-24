@@ -148,6 +148,11 @@ public sealed class CrabAgentServiceTests
         Assert.Contains("search_customer", toolNames);
         Assert.Contains("get_customer_opportunities", toolNames);
         Assert.Contains("search_knowledge", toolNames);
+        Assert.Contains("present_next_action", toolNames);
+        Assert.Contains("present_email_draft", toolNames);
+        Assert.Contains("present_call_script", toolNames);
+        Assert.Contains("propose_reminder", toolNames);
+        Assert.DoesNotContain("send_email", toolNames);
     }
 
     [Fact]

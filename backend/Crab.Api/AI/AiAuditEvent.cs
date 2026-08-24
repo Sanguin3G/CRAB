@@ -12,4 +12,5 @@ public sealed record AiAuditEvent(
     bool Success = true,
     string? ErrorType = null,
     int? InputTokens = null,
-    int? OutputTokens = null);
+    int? OutputTokens = null,
+    string? ReferenceId = null);

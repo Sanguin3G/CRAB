@@ -11,7 +11,7 @@ namespace Crab.Api.AI;
 
 public sealed class CrabAgentService(
     IGeminiChatClientFactory chatClientFactory,
-    Crab.Api.Integrations.Crm.ICrmClient crmClient,
+    ICrmMcpClient crmMcpClient,
     Crab.Api.Knowledge.IKnowledgeSearch knowledgeSearch,
     IOptions<AiOptions> options,
     ILogger<CrabAgentService> logger,
@@ -73,7 +73,7 @@ public sealed class CrabAgentService(
                 sessionEntry.Agent = CreateAgent(chatClient, conversationId);
                 sessionEntry.Session = await sessionEntry.Agent.CreateSessionAsync(cancellationToken);
                 sessionEntry.Tools = new CrmAgentTools(
-                    crmClient,
+                    crmMcpClient,
                     sessionEntry.Session,
                     conversationId,
                     loggerFactory.CreateLogger<CrmAgentTools>()).CreateTools()
@@ -197,7 +197,7 @@ public sealed class CrabAgentService(
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
-                    "tool",
+                    IsCrmMcpTool(toolName) ? "mcp_tool" : "tool",
                     DateTimeOffset.UtcNow,
                     ToolName: toolName,
                     DurationMs: stopwatch.ElapsedMilliseconds,
@@ -205,7 +205,7 @@ public sealed class CrabAgentService(
                 cancellationToken);
 
             logger.LogInformation(
-                "CRM tool completed. ConversationId={ConversationId}, ToolName={ToolName}, DurationMs={DurationMs}",
+                "Agent tool completed. ConversationId={ConversationId}, ToolName={ToolName}, DurationMs={DurationMs}",
                 conversationId,
                 toolName,
                 stopwatch.ElapsedMilliseconds);
@@ -217,7 +217,7 @@ public sealed class CrabAgentService(
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
-                    "tool",
+                    IsCrmMcpTool(toolName) ? "mcp_tool" : "tool",
                     DateTimeOffset.UtcNow,
                     ToolName: toolName,
                     DurationMs: stopwatch.ElapsedMilliseconds,
@@ -227,7 +227,7 @@ public sealed class CrabAgentService(
 
             logger.LogError(
                 exception,
-                "CRM tool failed. ConversationId={ConversationId}, ToolName={ToolName}, DurationMs={DurationMs}",
+                "Agent tool failed. ConversationId={ConversationId}, ToolName={ToolName}, DurationMs={DurationMs}",
                 conversationId,
                 toolName,
                 stopwatch.ElapsedMilliseconds);
@@ -257,6 +257,13 @@ public sealed class CrabAgentService(
             throw new AiRequestException("The selected reasoning preference is not supported.");
         }
     }
+
+    private static bool IsCrmMcpTool(string toolName) => toolName is
+        "search_customer" or
+        "get_customer" or
+        "get_customer_interactions" or
+        "get_customer_opportunities" or
+        "get_customer_campaigns";
 
     private static ReasoningOptions? ToReasoningOptions(ReasoningPreference preference) =>
         preference switch

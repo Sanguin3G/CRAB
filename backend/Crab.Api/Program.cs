@@ -27,6 +27,11 @@ builder.Services.AddOptions<CrmApiOptions>()
     .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.BaseUrl), "CrmApi:BaseUrl is required when CRM integration is enabled.")
     .Validate(options => CrmApiOptions.HasValidBaseUrl(options.BaseUrl), "CrmApi:BaseUrl must be an absolute HTTP or HTTPS URL when supplied.")
     .ValidateOnStart();
+builder.Services.AddOptions<McpCrmOptions>()
+    .Bind(builder.Configuration.GetSection(McpCrmOptions.SectionName))
+    .Validate(options => options.TimeoutSeconds is > 0 and <= 120, "McpCrm:TimeoutSeconds must be between 1 and 120 seconds.")
+    .Validate(options => !options.Enabled || McpCrmOptions.HasValidEndpoint(options.Endpoint), "McpCrm:Endpoint is required and must be an absolute HTTP or HTTPS URL when CRM MCP integration is enabled.")
+    .ValidateOnStart();
 builder.Services.AddOptions<AiOptions>()
     .Bind(builder.Configuration.GetSection(AiOptions.SectionName))
     .Validate(options => string.Equals(options.Provider, "Gemini", StringComparison.OrdinalIgnoreCase), "AI:Provider must be Gemini.")
@@ -79,6 +84,7 @@ builder.Services.AddSingleton<KnowledgeManifestLoader>();
 builder.Services.AddSingleton<KnowledgePathResolver>();
 builder.Services.AddSingleton<MarkdownKnowledgeChunker>();
 builder.Services.AddSingleton<IGeminiEmbeddingService, GeminiEmbeddingService>();
+builder.Services.AddSingleton<ICrmMcpClient, McpCrmClient>();
 
 builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, client) =>
 {
@@ -114,6 +120,30 @@ if (args.Any(argument => string.Equals(argument, "--verify-knowledge-storage", S
     var result = await probe.RunAsync();
 
     Console.WriteLine($"Knowledge storage probe: dimensions={result.EmbeddingDimensions}, temporaryRowRemains={result.TemporaryRowRemains}");
+    await app.DisposeAsync();
+    return;
+}
+
+if (args.Any(argument => string.Equals(argument, "--verify-crm-mcp", StringComparison.OrdinalIgnoreCase)))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var mcpClient = scope.ServiceProvider.GetRequiredService<ICrmMcpClient>();
+    var toolNames = await mcpClient.GetToolNamesAsync();
+    var requiredTools = new[]
+    {
+        "search_customer",
+        "get_customer",
+        "get_customer_interactions",
+        "get_customer_opportunities",
+        "get_customer_campaigns"
+    };
+    var missingTools = requiredTools.Except(toolNames, StringComparer.Ordinal).ToArray();
+    if (missingTools.Length > 0)
+    {
+        throw new InvalidOperationException($"CRM MCP server is missing required tools: {string.Join(", ", missingTools)}.");
+    }
+
+    Console.WriteLine($"CRM MCP verification passed: {string.Join(", ", requiredTools)}");
     await app.DisposeAsync();
     return;
 }

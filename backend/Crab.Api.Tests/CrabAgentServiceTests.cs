@@ -10,6 +10,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace Crab.Api.Tests;
 
@@ -114,7 +115,7 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
-    public async Task Agent_framework_dispatches_customer_tool_to_icrmclient()
+    public async Task Agent_framework_dispatches_customer_tool_through_mcp()
     {
         var chatClient = new ToolCallingChatClient();
         var crmClient = new FakeCrmClient();
@@ -127,6 +128,7 @@ public sealed class CrabAgentServiceTests
 
         Assert.True(chatClient.FunctionCallIssued);
         Assert.Equal("Nguyễn Văn An", crmClient.LastSearchQuery);
+        Assert.Contains("search_customer", crmClient.McpToolCalls);
         Assert.Contains("CUS-001", response.Message);
     }
 
@@ -149,7 +151,7 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
-    public async Task Customer_read_tools_use_icrmclient_and_active_customer_context()
+    public async Task Customer_read_tools_use_mcp_client_and_active_customer_context()
     {
         var crmClient = new FakeCrmClient();
         var sessionAgent = new ChatClientAgent(
@@ -215,6 +217,90 @@ public sealed class CrabAgentServiceTests
 
         Assert.Contains("OPP-002", insuranceResult);
         Assert.Equal("OPP-002", GetContext(session).ActiveOpportunityId);
+    }
+
+    [Fact]
+    public async Task Campaign_selection_sets_active_campaign_only_when_unambiguous()
+    {
+        var crmClient = new FakeCrmClient();
+        var agent = new ChatClientAgent(
+            new FakeChatClient(),
+            "test agent",
+            "test_agent",
+            "test",
+            [],
+            LoggerFactory.Create(_ => { }),
+            new ServiceCollection().BuildServiceProvider());
+        var session = await agent.CreateSessionAsync();
+        var tools = new CrmAgentTools(
+            crmClient,
+            session,
+            Guid.NewGuid(),
+            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+
+        await tools.SearchCustomerAsync("Nguyễn Văn An");
+        await tools.GetCustomerCampaignsAsync();
+
+        Assert.Equal("CMP-INS-001", GetContext(session).ActiveCampaignId);
+        Assert.Contains("get_customer_campaigns", crmClient.McpToolCalls);
+    }
+
+    [Fact]
+    public async Task Ambiguous_campaign_results_do_not_select_an_active_campaign()
+    {
+        var crmClient = new FakeCrmClient
+        {
+            Campaigns =
+            [
+                new CampaignSummary("CMP-INS-001", "Gia đình vững vàng", "Family protection", "Active", new DateOnly(2026, 8, 1), new DateOnly(2026, 10, 1), "INS-001"),
+                new CampaignSummary("CMP-TD-001", "Tái tục tiền gửi", "Term deposit renewal", "Active", new DateOnly(2026, 8, 1), new DateOnly(2026, 10, 1), "TD-001")
+            ]
+        };
+        var agent = new ChatClientAgent(
+            new FakeChatClient(),
+            "test agent",
+            "test_agent",
+            "test",
+            [],
+            LoggerFactory.Create(_ => { }),
+            new ServiceCollection().BuildServiceProvider());
+        var session = await agent.CreateSessionAsync();
+        var tools = new CrmAgentTools(
+            crmClient,
+            session,
+            Guid.NewGuid(),
+            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+
+        await tools.SearchCustomerAsync("Nguyễn Văn An");
+        await tools.GetCustomerCampaignsAsync();
+
+        Assert.Null(GetContext(session).ActiveCampaignId);
+    }
+
+    [Fact]
+    public async Task Mcp_failure_does_not_replace_active_customer_context()
+    {
+        var crmClient = new FakeCrmClient();
+        var agent = new ChatClientAgent(
+            new FakeChatClient(),
+            "test agent",
+            "test_agent",
+            "test",
+            [],
+            LoggerFactory.Create(_ => { }),
+            new ServiceCollection().BuildServiceProvider());
+        var session = await agent.CreateSessionAsync();
+        var tools = new CrmAgentTools(
+            crmClient,
+            session,
+            Guid.NewGuid(),
+            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+
+        await tools.SearchCustomerAsync("Nguyễn Văn An");
+        crmClient.McpFailure = new McpCrmException("MCP unavailable for test.");
+
+        await Assert.ThrowsAsync<McpCrmException>(() => tools.GetCustomerInteractionsAsync());
+        Assert.Equal("CUS-001", GetContext(session).ActiveCustomerId);
     }
 
     [Fact]
@@ -341,14 +427,14 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
-    public async Task Agent_function_invocation_is_recorded_without_exposing_tool_payloads()
+    public async Task Agent_mcp_function_invocation_is_recorded_without_exposing_tool_payloads()
     {
         var auditStore = new RecordingAiAuditStore();
         var service = CreateService(new ToolCallingChatClient(), auditStore: auditStore);
 
         await service.SendAsync(new ChatRequest { Message = "Cho tôi xem Nguyễn Văn An." });
 
-        var toolAudit = Assert.Single(auditStore.Events, auditEvent => auditEvent.EventType == "tool");
+        var toolAudit = Assert.Single(auditStore.Events, auditEvent => auditEvent.EventType == "mcp_tool");
         Assert.Equal("search_customer", toolAudit.ToolName);
         Assert.True(toolAudit.Success);
         Assert.Null(toolAudit.ModelId);
@@ -594,9 +680,14 @@ public sealed class CrabAgentServiceTests
         }
     }
 
-    private sealed class FakeCrmClient : ICrmClient
+    private sealed class FakeCrmClient : ICrmClient, ICrmMcpClient
     {
         public IReadOnlyList<CustomerOpportunity> Opportunities { get; init; } = [];
+
+        public IReadOnlyList<CampaignSummary> Campaigns { get; init; } =
+        [new CampaignSummary("CMP-INS-001", "Gia đình vững vàng", "Family protection", "Active", new DateOnly(2026, 8, 1), new DateOnly(2026, 10, 1), "INS-001")];
+
+        public Exception? McpFailure { get; set; }
 
         public string? LastSearchQuery { get; private set; }
 
@@ -607,6 +698,46 @@ public sealed class CrabAgentServiceTests
         public string? LastInteractionsCustomerId { get; private set; }
 
         public string? LastOpportunitiesCustomerId { get; private set; }
+
+        public List<string> McpToolCalls { get; } = [];
+
+        public Task<IReadOnlySet<string>> GetToolNamesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlySet<string>>(
+                new HashSet<string>(
+                [
+                    "search_customer",
+                    "get_customer",
+                    "get_customer_interactions",
+                    "get_customer_opportunities",
+                    "get_customer_campaigns"
+                ],
+                StringComparer.Ordinal));
+
+        public async Task<string> CallToolAsync(
+            string toolName,
+            IReadOnlyDictionary<string, object?> arguments,
+            CancellationToken cancellationToken = default)
+        {
+            McpToolCalls.Add(toolName);
+
+            if (McpFailure is not null)
+            {
+                throw McpFailure;
+            }
+
+            return toolName switch
+            {
+                "search_customer" => await SearchCustomerResultAsync(GetArgument(arguments, "query"), cancellationToken),
+                "get_customer" => await GetCustomerResultAsync(GetArgument(arguments, "customerId"), cancellationToken),
+                "get_customer_interactions" => await GetInteractionsResultAsync(GetArgument(arguments, "customerId"), cancellationToken),
+                "get_customer_opportunities" => await GetOpportunitiesResultAsync(
+                    GetArgument(arguments, "customerId"),
+                    arguments.TryGetValue("productType", out var productType) ? productType?.ToString() : null,
+                    cancellationToken),
+                "get_customer_campaigns" => await GetCampaignsResultAsync(GetArgument(arguments, "customerId"), cancellationToken),
+                _ => throw new InvalidOperationException($"Unknown fake MCP tool '{toolName}'.")
+            };
+        }
 
         public Task<bool> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(true);
@@ -658,8 +789,7 @@ public sealed class CrabAgentServiceTests
 
         public Task<IReadOnlyList<CampaignSummary>> GetCampaignsAsync(
             CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<CampaignSummary>>(
-            [new CampaignSummary("CMP-INS-001", "Gia đình vững vàng", "Family protection", "Active", new DateOnly(2026, 8, 1), new DateOnly(2026, 10, 1), "INS-001")]);
+            Task.FromResult(Campaigns);
 
         public Task<CampaignSummary?> GetCampaignAsync(
             string campaignId,
@@ -671,9 +801,66 @@ public sealed class CrabAgentServiceTests
             CancellationToken cancellationToken = default)
         {
             LastCampaignCustomerId = customerId;
-            return Task.FromResult<IReadOnlyList<CampaignSummary>?>(
-            [new CampaignSummary("CMP-INS-001", "Gia đình vững vàng", "Family protection", "Active", new DateOnly(2026, 8, 1), new DateOnly(2026, 10, 1), "INS-001")]);
+            return Task.FromResult<IReadOnlyList<CampaignSummary>?>(Campaigns);
         }
+
+        private async Task<string> SearchCustomerResultAsync(string query, CancellationToken cancellationToken)
+        {
+            var matches = await SearchCustomersAsync(query, null, 5, cancellationToken);
+            if (matches.Count != 1)
+            {
+                return JsonSerializer.Serialize(matches);
+            }
+
+            return JsonSerializer.Serialize(await GetCustomerAsync(matches[0].Id, cancellationToken));
+        }
+
+        private async Task<string> GetCustomerResultAsync(string customerId, CancellationToken cancellationToken) =>
+            JsonSerializer.Serialize(await GetCustomerAsync(customerId, cancellationToken));
+
+        private async Task<string> GetInteractionsResultAsync(string customerId, CancellationToken cancellationToken)
+        {
+            var interactions = await GetInteractionsAsync(customerId, cancellationToken);
+            return interactions is null
+                ? "The customer was not found in the CRM."
+                : interactions.Count == 0
+                    ? "The customer has no recorded interactions in the CRM."
+                    : JsonSerializer.Serialize(interactions);
+        }
+
+        private async Task<string> GetOpportunitiesResultAsync(
+            string customerId,
+            string? productType,
+            CancellationToken cancellationToken)
+        {
+            var opportunities = await GetOpportunitiesAsync(customerId, cancellationToken) ?? [];
+            var filtered = string.IsNullOrWhiteSpace(productType)
+                ? opportunities
+                : opportunities.Where(opportunity => string.Equals(
+                    opportunity.ProductType,
+                    productType,
+                    StringComparison.OrdinalIgnoreCase)).ToArray();
+            return filtered.Count == 0
+                ? string.IsNullOrWhiteSpace(productType)
+                    ? "The customer has no open opportunities in the CRM."
+                    : "No opportunity matching that product type was found for the customer."
+                : JsonSerializer.Serialize(filtered);
+        }
+
+        private async Task<string> GetCampaignsResultAsync(string customerId, CancellationToken cancellationToken)
+        {
+            var campaigns = await GetCustomerCampaignsAsync(customerId, cancellationToken);
+            return campaigns is null
+                ? "The customer was not found in the CRM."
+                : campaigns.Count == 0
+                    ? "The customer is not targeted by any campaign in the CRM."
+                    : JsonSerializer.Serialize(campaigns);
+        }
+
+        private static string GetArgument(IReadOnlyDictionary<string, object?> arguments, string name) =>
+            arguments.TryGetValue(name, out var value) && value is not null
+                ? value.ToString() ?? string.Empty
+                : string.Empty;
     }
 
     private sealed class FakeKnowledgeSearch : IKnowledgeSearch

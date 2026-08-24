@@ -1,14 +1,12 @@
 using System.ComponentModel;
 using System.Text.Json;
-using Crab.Api.Integrations.Crm;
-using Crab.Contracts.Campaigns;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
 namespace Crab.Api.AI;
 
 public sealed class CrmAgentTools(
-    ICrmClient crmClient,
+    ICrmMcpClient crmMcpClient,
     AgentSession session,
     Guid conversationId,
     ILogger<CrmAgentTools> logger)
@@ -52,27 +50,12 @@ public sealed class CrmAgentTools(
             return "No customer query was provided.";
         }
 
-        var matches = await crmClient.SearchCustomersAsync(query, null, 5, cancellationToken);
-
-        if (matches.Count == 0)
-        {
-            return "No matching customer was found in the CRM.";
-        }
-
-        if (matches.Count == 1)
-        {
-            var customer = await crmClient.GetCustomerAsync(matches[0].Id, cancellationToken);
-
-            if (customer is null)
-            {
-                return "The matching customer could not be retrieved from the CRM.";
-            }
-
-            SetActiveCustomer(customer.Id);
-            return JsonSerializer.Serialize(customer, JsonOptions);
-        }
-
-        return JsonSerializer.Serialize(matches, JsonOptions);
+        var result = await crmMcpClient.CallToolAsync(
+            "search_customer",
+            new Dictionary<string, object?> { ["query"] = query.Trim() },
+            cancellationToken);
+        SetActiveCustomerFromCustomerResult(result);
+        return result;
     }
 
     [Description("Retrieve the current CRM profile for a known customer ID.")]
@@ -85,15 +68,12 @@ public sealed class CrmAgentTools(
             return "No customer ID was provided.";
         }
 
-        var customer = await crmClient.GetCustomerAsync(customerId.Trim(), cancellationToken);
-
-        if (customer is null)
-        {
-            return "The customer was not found in the CRM.";
-        }
-
-        SetActiveCustomer(customer.Id);
-        return JsonSerializer.Serialize(customer, JsonOptions);
+        var result = await crmMcpClient.CallToolAsync(
+            "get_customer",
+            new Dictionary<string, object?> { ["customerId"] = customerId.Trim() },
+            cancellationToken);
+        SetActiveCustomerFromCustomerResult(result);
+        return result;
     }
 
     [Description("Retrieve recent CRM interactions for a customer.")]
@@ -108,16 +88,10 @@ public sealed class CrmAgentTools(
             return "No active customer is known. Search for a customer first.";
         }
 
-        var interactions = await crmClient.GetInteractionsAsync(resolvedCustomerId, cancellationToken);
-
-        if (interactions is null)
-        {
-            return "The customer was not found in the CRM.";
-        }
-
-        return interactions.Count == 0
-            ? "The customer has no recorded interactions in the CRM."
-            : JsonSerializer.Serialize(interactions, JsonOptions);
+        return await crmMcpClient.CallToolAsync(
+            "get_customer_interactions",
+            new Dictionary<string, object?> { ["customerId"] = resolvedCustomerId },
+            cancellationToken);
     }
 
     [Description("Retrieve current sales opportunities for a customer. Optionally filter by product type when the RM refers to a specific opportunity category.")]
@@ -133,35 +107,18 @@ public sealed class CrmAgentTools(
             return "No active customer is known. Search for a customer first.";
         }
 
-        var opportunities = await crmClient.GetOpportunitiesAsync(resolvedCustomerId, cancellationToken);
-
-        if (opportunities is null)
+        var arguments = new Dictionary<string, object?> { ["customerId"] = resolvedCustomerId };
+        if (!string.IsNullOrWhiteSpace(productType))
         {
-            return "The customer was not found in the CRM.";
+            arguments["productType"] = productType.Trim();
         }
 
-        var filteredOpportunities = string.IsNullOrWhiteSpace(productType)
-            ? opportunities
-            : opportunities
-                .Where(opportunity => string.Equals(
-                    opportunity.ProductType,
-                    productType.Trim(),
-                    StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-
-        if (filteredOpportunities.Count == 0)
-        {
-            return string.IsNullOrWhiteSpace(productType)
-                ? "The customer has no open opportunities in the CRM."
-                : "No opportunity matching that product type was found for the customer.";
-        }
-
-        if (filteredOpportunities.Count == 1)
-        {
-            SetActiveOpportunity(filteredOpportunities[0].Id, resolvedCustomerId);
-        }
-
-        return JsonSerializer.Serialize(filteredOpportunities, JsonOptions);
+        var result = await crmMcpClient.CallToolAsync(
+            "get_customer_opportunities",
+            arguments,
+            cancellationToken);
+        SetActiveOpportunityFromResult(result, resolvedCustomerId);
+        return result;
     }
 
     [Description("Get campaigns targeting a CRM customer.")]
@@ -177,16 +134,12 @@ public sealed class CrmAgentTools(
             return "No active customer is known. Search for a customer first.";
         }
 
-        var campaigns = await crmClient.GetCustomerCampaignsAsync(resolvedCustomerId, cancellationToken);
-
-        if (campaigns is null)
-        {
-            return "The customer was not found in the CRM.";
-        }
-
-        return campaigns.Count == 0
-            ? "The customer is not targeted by any campaign in the CRM."
-            : JsonSerializer.Serialize(campaigns, JsonOptions);
+        var result = await crmMcpClient.CallToolAsync(
+            "get_customer_campaigns",
+            new Dictionary<string, object?> { ["customerId"] = resolvedCustomerId },
+            cancellationToken);
+        SetActiveCampaignFromResult(result, resolvedCustomerId);
+        return result;
     }
 
     private string? ResolveCustomerId(string? customerId) =>
@@ -218,9 +171,69 @@ public sealed class CrmAgentTools(
         session.StateBag.SetValue(ContextStateKey, context);
     }
 
+    private void SetActiveCampaign(string campaignId, string customerId)
+    {
+        var context = GetContext();
+        if (!string.Equals(context.ActiveCustomerId, customerId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        context.ActiveCampaignId = campaignId;
+        session.StateBag.SetValue(ContextStateKey, context);
+    }
+
+    private void SetActiveCustomerFromCustomerResult(string result)
+    {
+        try
+        {
+            var customer = JsonSerializer.Deserialize<Crab.Contracts.Customers.CustomerDetails>(result, JsonOptions);
+            if (customer is not null)
+            {
+                SetActiveCustomer(customer.Id);
+            }
+        }
+        catch (JsonException)
+        {
+            // A no-match or ambiguous result intentionally leaves the context unchanged.
+        }
+    }
+
+    private void SetActiveOpportunityFromResult(string result, string customerId)
+    {
+        try
+        {
+            var opportunities = JsonSerializer.Deserialize<IReadOnlyList<Crab.Contracts.Customers.CustomerOpportunity>>(result, JsonOptions);
+            if (opportunities?.Count == 1)
+            {
+                SetActiveOpportunity(opportunities[0].Id, customerId);
+            }
+        }
+        catch (JsonException)
+        {
+            // A no-data result intentionally leaves the context unchanged.
+        }
+    }
+
+    private void SetActiveCampaignFromResult(string result, string customerId)
+    {
+        try
+        {
+            var campaigns = JsonSerializer.Deserialize<IReadOnlyList<Crab.Contracts.Campaigns.CampaignSummary>>(result, JsonOptions);
+            if (campaigns?.Count == 1)
+            {
+                SetActiveCampaign(campaigns[0].Id, customerId);
+            }
+        }
+        catch (JsonException)
+        {
+            // A no-data result intentionally leaves the context unchanged.
+        }
+    }
+
     private void LogTool(string toolName) =>
         logger.LogInformation(
-            "CRM agent tool invoked. ConversationId={ConversationId}, ToolName={ToolName}",
+            "MCP CRM agent tool invoked. ConversationId={ConversationId}, ToolName={ToolName}",
             conversationId,
             toolName);
 }

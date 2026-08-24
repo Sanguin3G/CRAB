@@ -17,7 +17,9 @@ public sealed class CrabAgentService(
     ILogger<CrabAgentService> logger,
     ILoggerFactory loggerFactory,
     IServiceProvider serviceProvider,
-    IAiAuditStore auditStore) : ICrabAgentService
+    IAiAuditStore auditStore,
+    CrmContextSnapshotService contextSnapshotService,
+    TimeProvider timeProvider) : ICrabAgentService
 {
     private const int MaxMessageLength = 2000;
     private const string AgentInstructions = """
@@ -41,6 +43,15 @@ public sealed class CrabAgentService(
         - When knowledge evidence is used, include its supplied source title and source reference. Never invent source names.
         - When an RM refers to a specific opportunity category, use get_customer_opportunities with a matching product type and only rely on an active opportunity when the result is unambiguous.
         - For suitability questions, present the current CRM facts, applicable knowledge, limits of the available evidence, and a practical next step without repeating the same conclusion.
+        """;
+
+    private const string ProductivityInstructions = """
+        RM productivity rules:
+        - For an explicit next-step request, use present_next_action after grounding the recommendation in current CRM facts and, where relevant, approved knowledge.
+        - For an email drafting request, use present_email_draft. Drafting is not sending: never claim an email was sent, never call or imply a send_email capability, and never invent a recipient.
+        - For a call-script request, use present_call_script. A call script is preparation only and does not make a call.
+        - For a reminder request, use propose_reminder with a concrete future UTC due time. A proposal is not persisted; say the RM must confirm it in the application.
+        - Consequential actions happen only after an explicit RM approval in the application.
         """;
 
     private readonly AiOptions aiOptions = options.Value;
@@ -70,7 +81,7 @@ public sealed class CrabAgentService(
             if (sessionEntry.Agent is null)
             {
                 var chatClient = chatClientFactory.Create();
-                sessionEntry.Agent = CreateAgent(chatClient, conversationId);
+                sessionEntry.Agent = CreateAgent(chatClient, conversationId, timeProvider.GetUtcNow());
                 sessionEntry.Session = await sessionEntry.Agent.CreateSessionAsync(cancellationToken);
                 sessionEntry.Tools = new CrmAgentTools(
                     crmMcpClient,
@@ -82,10 +93,14 @@ public sealed class CrabAgentService(
                         conversationId,
                         sessionEntry.KnowledgeEvidence,
                         loggerFactory.CreateLogger<KnowledgeAgentTools>()).CreateTools())
+                    .Concat(new ProductivityPresentationTools(
+                        sessionEntry.Artifacts,
+                        timeProvider).CreateTools())
                     .ToList();
             }
 
             sessionEntry.KnowledgeEvidence.Clear();
+            sessionEntry.Artifacts.Clear();
 
             logger.LogInformation(
                 "CRAB agent run started. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, Reasoning={Reasoning}",
@@ -122,13 +137,17 @@ public sealed class CrabAgentService(
                 request.Reasoning,
                 stopwatch.ElapsedMilliseconds);
 
+            var context = await contextSnapshotService.BuildAsync(sessionEntry.Session, cancellationToken);
+
             return new ContractChatResponse(
                 conversationId,
                 string.IsNullOrWhiteSpace(response.Text) ? "The assistant returned no text." : response.Text,
                 modelProfile,
                 modelId,
                 request.Reasoning,
-                sessionEntry.KnowledgeEvidence.Snapshot());
+                sessionEntry.KnowledgeEvidence.Snapshot(),
+                sessionEntry.Artifacts.Snapshot(),
+                context);
         }
         catch (AiConfigurationException)
         {
@@ -161,11 +180,39 @@ public sealed class CrabAgentService(
         }
     }
 
-    private AIAgent CreateAgent(IChatClient chatClient, Guid conversationId)
+    public async Task<CrmConversationContext?> GetConversationContextAsync(
+        Guid conversationId,
+        CancellationToken cancellationToken = default)
+    {
+        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var sessionEntry))
+        {
+            return null;
+        }
+
+        await sessionEntry.Gate.WaitAsync(cancellationToken);
+        try
+        {
+            return sessionEntry.Session is null
+                ? null
+                : CrmConversationContextState.Copy(sessionEntry.Session);
+        }
+        finally
+        {
+            sessionEntry.Gate.Release();
+        }
+    }
+
+    private AIAgent CreateAgent(IChatClient chatClient, Guid conversationId, DateTimeOffset createdAtUtc)
     {
         var agent = new ChatClientAgent(
             chatClient,
-            AgentInstructions + Environment.NewLine + GroundingInstructions,
+            AgentInstructions
+            + Environment.NewLine
+            + GroundingInstructions
+            + Environment.NewLine
+            + ProductivityInstructions
+            + Environment.NewLine
+            + $"The current server time is {createdAtUtc:O} UTC. Vietnam local time is UTC+07:00.",
             "crab_assistant",
             "Bank A relationship manager CRM copilot",
             [],
@@ -287,5 +334,7 @@ public sealed class CrabAgentService(
         public IList<AITool> Tools { get; set; } = [];
 
         public KnowledgeEvidenceCollector KnowledgeEvidence { get; } = new();
+
+        public ChatArtifactCollector Artifacts { get; } = new();
     }
 }

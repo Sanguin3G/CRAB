@@ -6,4 +6,6 @@ public sealed record ChatResponse(
     CrabModelProfile ModelProfile,
     string ModelId,
     ReasoningPreference Reasoning,
-    IReadOnlyList<ChatKnowledgeSource>? Sources = null);
+    IReadOnlyList<ChatKnowledgeSource>? Sources = null,
+    IReadOnlyList<ChatArtifact>? Artifacts = null,
+    CrmContextSnapshot? Context = null);

@@ -80,6 +80,7 @@ else
 
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();
 builder.Services.AddSingleton<ICrabAgentService, CrabAgentService>();
+builder.Services.AddSingleton<CrmContextSnapshotService>();
 builder.Services.AddSingleton<KnowledgeManifestLoader>();
 builder.Services.AddSingleton<KnowledgePathResolver>();
 builder.Services.AddSingleton<MarkdownKnowledgeChunker>();

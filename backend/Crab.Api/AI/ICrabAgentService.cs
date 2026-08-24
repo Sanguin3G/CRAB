@@ -7,4 +7,8 @@ public interface ICrabAgentService
     Task<ChatResponse> SendAsync(
         ChatRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<CrmConversationContext?> GetConversationContextAsync(
+        Guid conversationId,
+        CancellationToken cancellationToken = default);
 }

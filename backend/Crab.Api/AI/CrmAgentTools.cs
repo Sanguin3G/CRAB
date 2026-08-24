@@ -11,7 +11,6 @@ public sealed class CrmAgentTools(
     Guid conversationId,
     ILogger<CrmAgentTools> logger)
 {
-    private const string ContextStateKey = "crab.crm.conversation-context";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public IList<AITool> CreateTools() =>
@@ -147,8 +146,7 @@ public sealed class CrmAgentTools(
             ? GetContext().ActiveCustomerId
             : customerId.Trim();
 
-    private CrmConversationContext GetContext() =>
-        session.StateBag.GetValue<CrmConversationContext>(ContextStateKey) ?? new CrmConversationContext();
+    private CrmConversationContext GetContext() => CrmConversationContextState.Get(session);
 
     private void SetActiveCustomer(string customerId)
     {
@@ -156,7 +154,7 @@ public sealed class CrmAgentTools(
         context.ActiveCustomerId = customerId;
         context.ActiveOpportunityId = null;
         context.ActiveCampaignId = null;
-        session.StateBag.SetValue(ContextStateKey, context);
+        CrmConversationContextState.Set(session, context);
     }
 
     private void SetActiveOpportunity(string opportunityId, string customerId)
@@ -168,7 +166,7 @@ public sealed class CrmAgentTools(
         }
 
         context.ActiveOpportunityId = opportunityId;
-        session.StateBag.SetValue(ContextStateKey, context);
+        CrmConversationContextState.Set(session, context);
     }
 
     private void SetActiveCampaign(string campaignId, string customerId)
@@ -180,7 +178,7 @@ public sealed class CrmAgentTools(
         }
 
         context.ActiveCampaignId = campaignId;
-        session.StateBag.SetValue(ContextStateKey, context);
+        CrmConversationContextState.Set(session, context);
     }
 
     private void SetActiveCustomerFromCustomerResult(string result)

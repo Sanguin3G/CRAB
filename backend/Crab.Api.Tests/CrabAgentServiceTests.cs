@@ -410,6 +410,36 @@ public sealed class CrabAgentServiceTests
         Assert.Empty(second.Sources!);
     }
 
+    [Theory]
+    [MemberData(nameof(ProductivityArtifacts))]
+    public async Task Productivity_presentation_tools_return_typed_artifacts_for_the_current_turn(
+        string toolName,
+        IReadOnlyDictionary<string, object?> arguments,
+        Type artifactType)
+    {
+        var service = CreateService(new ProductivityToolCallingChatClient(toolName, arguments));
+
+        var response = await service.SendAsync(new ChatRequest { Message = "Prepare an RM work product." });
+
+        var artifact = Assert.Single(response.Artifacts!);
+        Assert.IsType(artifactType, artifact);
+        Assert.Empty(response.Sources!);
+    }
+
+    [Fact]
+    public async Task Context_snapshot_uses_the_current_server_owned_customer_reference()
+    {
+        var service = CreateService(new ToolCallingChatClient());
+
+        var response = await service.SendAsync(new ChatRequest { Message = "Cho tÃ´i xem Nguyá»…n VÄƒn An." });
+
+        Assert.NotNull(response.Context);
+        Assert.Equal("CUS-001", response.Context.Customer!.Id);
+        Assert.False(string.IsNullOrWhiteSpace(response.Context.Customer.DisplayName));
+        Assert.Null(response.Context.Opportunity);
+        Assert.Null(response.Context.Campaign);
+    }
+
     [Fact]
     public async Task Unsupported_knowledge_question_returns_no_evidence_and_records_no_sources()
     {
@@ -530,19 +560,78 @@ public sealed class CrabAgentServiceTests
         IChatClient chatClient,
         FakeCrmClient? crmClient = null,
         IAiAuditStore? auditStore = null,
-        IKnowledgeSearch? knowledgeSearch = null) =>
-        new(
+        IKnowledgeSearch? knowledgeSearch = null)
+    {
+        var crm = crmClient ?? new FakeCrmClient();
+        var loggerFactory = LoggerFactory.Create(_ => { });
+
+        return new CrabAgentService(
             new FakeGeminiChatClientFactory(chatClient),
-            crmClient ?? new FakeCrmClient(),
+            crm,
             knowledgeSearch ?? new FakeKnowledgeSearch(),
             Options.Create(new AiOptions()),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrabAgentService>(),
-            LoggerFactory.Create(_ => { }),
+            loggerFactory.CreateLogger<CrabAgentService>(),
+            loggerFactory,
             new ServiceCollection().BuildServiceProvider(),
-            auditStore ?? new NullAiAuditStore());
+            auditStore ?? new NullAiAuditStore(),
+            new CrmContextSnapshotService(crm, loggerFactory.CreateLogger<CrmContextSnapshotService>()),
+            TimeProvider.System);
+    }
 
     private static CrmConversationContext GetContext(AgentSession session) =>
         session.StateBag.GetValue<CrmConversationContext>("crab.crm.conversation-context") ?? new CrmConversationContext();
+
+    public static IEnumerable<object[]> ProductivityArtifacts()
+    {
+        yield return
+        [
+            "present_next_action",
+            new Dictionary<string, object?>
+            {
+                ["title"] = "Clarify protection priorities",
+                ["rationale"] = "Current CRM and knowledge evidence require more facts.",
+                ["suggestedChannel"] = "Call",
+                ["missingFacts"] = new[] { "Family protection priorities" },
+                ["evidenceSummary"] = "Demo guidance"
+            },
+            typeof(NextBestActionArtifact)
+        ];
+        yield return
+        [
+            "present_email_draft",
+            new Dictionary<string, object?>
+            {
+                ["subject"] = "Follow-up",
+                ["body"] = "Hello from CRAB."
+            },
+            typeof(EmailDraftArtifact)
+        ];
+        yield return
+        [
+            "present_call_script",
+            new Dictionary<string, object?>
+            {
+                ["objective"] = "Understand needs",
+                ["opening"] = "Thank you for your time.",
+                ["keyQuestions"] = new[] { "What matters most?" },
+                ["talkingPoints"] = new[] { "Current opportunity" },
+                ["guardrails"] = new[] { "Do not promise suitability" },
+                ["closing"] = "Agree the next conversation."
+            },
+            typeof(CallScriptArtifact)
+        ];
+        yield return
+        [
+            "propose_reminder",
+            new Dictionary<string, object?>
+            {
+                ["title"] = "Call Nguyá»…n VÄƒn An",
+                ["dueAtUtc"] = new DateTimeOffset(2030, 1, 2, 2, 0, 0, TimeSpan.Zero),
+                ["note"] = "Discuss protection priorities."
+            },
+            typeof(ReminderProposalArtifact)
+        ];
+    }
 
     private sealed class FakeGeminiChatClientFactory(IChatClient chatClient) : IGeminiChatClientFactory
     {
@@ -662,6 +751,50 @@ public sealed class CrabAgentServiceTests
 
             return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
                 new ChatMessage(ChatRole.Assistant, "Grounded suitability response.")));
+        }
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "response");
+            await Task.CompletedTask;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class ProductivityToolCallingChatClient(
+        string toolName,
+        IReadOnlyDictionary<string, object?> arguments) : IChatClient
+    {
+        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var hasFunctionResult = messages
+                .SelectMany(message => message.Contents)
+                .OfType<FunctionResultContent>()
+                .Any();
+
+            if (!hasFunctionResult)
+            {
+                var call = new FunctionCallContent(
+                    "productivity-call-1",
+                    toolName,
+                    arguments.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
+                return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
+                    new ChatMessage(ChatRole.Assistant, [call])));
+            }
+
+            return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
+                new ChatMessage(ChatRole.Assistant, "Structured work product ready.")));
         }
 
         public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(

@@ -23,7 +23,8 @@ public sealed class CustomerService(MockCrmDbContext dbContext, TimeProvider tim
         {
             customers = customers.Where(customer =>
                 customer.Id.Contains(normalizedQuery) ||
-                customer.FullName.Contains(normalizedQuery));
+                customer.FullName.Contains(normalizedQuery) ||
+                normalizedQuery.Contains(customer.FullName));
         }
 
         if (maturingWithinDays.HasValue)

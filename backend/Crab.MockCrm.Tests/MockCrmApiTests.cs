@@ -60,6 +60,9 @@ public sealed class MockCrmApiTests : IClassFixture<MockCrmWebApplicationFactory
         using var sentenceResponse = await client.GetAsync("/api/customers?query=Nguyễn Văn An.");
         var sentenceResults = await sentenceResponse.Content.ReadFromJsonAsync<List<CustomerListItemResponse>>();
 
+        using var conversationalResponse = await client.GetAsync("/api/customers?query=Cho tôi xem Nguyễn Văn An.");
+        var conversationalResults = await conversationalResponse.Content.ReadFromJsonAsync<List<CustomerListItemResponse>>();
+
         Assert.Equal(HttpStatusCode.OK, idResponse.StatusCode);
         Assert.Single(idResults!);
         Assert.Equal("CUS-001", idResults![0].CustomerId);
@@ -67,6 +70,8 @@ public sealed class MockCrmApiTests : IClassFixture<MockCrmWebApplicationFactory
         Assert.Contains(nameResults!, result => result.DisplayName == "Nguyễn Văn An");
         Assert.Equal(HttpStatusCode.OK, sentenceResponse.StatusCode);
         Assert.Contains(sentenceResults!, result => result.CustomerId == "CUS-001");
+        Assert.Equal(HttpStatusCode.OK, conversationalResponse.StatusCode);
+        Assert.Contains(conversationalResults!, result => result.CustomerId == "CUS-001");
     }
 
     [Fact]

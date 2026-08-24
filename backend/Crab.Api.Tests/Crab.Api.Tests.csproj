@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Crab.Api\Crab.Api.csproj" />
     <ProjectReference Include="..\Crab.Contracts\Crab.Contracts.csproj" />
+    <ProjectReference Include="..\Crab.McpServer\Crab.McpServer.csproj" />
   </ItemGroup>
 
 </Project>

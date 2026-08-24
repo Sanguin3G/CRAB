@@ -49,8 +49,8 @@
                 {
                     <p class="crm-work-artifact-success" role="status">Sent at @emailSentAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm").</p>
                 }
-                <button type="submit" class="crm-control crm-work-artifact-action" disabled="@isSendingEmail">
-                    @(isSendingEmail ? "Sending…" : "Approve & Send")
+                <button type="submit" class="crm-control crm-work-artifact-action" disabled="@(isSendingEmail || emailSentAtUtc is not null)">
+                    @(isSendingEmail ? "Sending…" : emailSentAtUtc is not null ? "Sent" : "Approve & Send")
                 </button>
             </EditForm>
         </section>
@@ -85,8 +85,8 @@
             {
                 <p class="crm-work-artifact-success" role="status">Reminder created.</p>
             }
-            <button type="button" class="crm-control crm-work-artifact-action" @onclick="CreateReminderAsync" disabled="@isCreatingReminder">
-                @(isCreatingReminder ? "Creating…" : "Create reminder")
+            <button type="button" class="crm-control crm-work-artifact-action" @onclick="CreateReminderAsync" disabled="@(isCreatingReminder || reminderCreated)">
+                @(isCreatingReminder ? "Creating…" : reminderCreated ? "Reminder created" : "Create reminder")
             </button>
         </section>
         break;

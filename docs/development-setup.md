@@ -8,8 +8,8 @@
 - Docker Desktop with Docker Compose
 - A trusted local ASP.NET Core HTTPS development certificate
 
-CRAB applications run natively on Windows. Docker Desktop runs only the
-PostgreSQL + pgvector AI store. The Mock CRM continues to own its SQLite
+CRAB applications run natively on Windows. Docker Desktop runs the
+PostgreSQL + pgvector AI store and Mailpit. The Mock CRM continues to own its SQLite
 database, and the Web/API/Mock CRM applications are not Dockerized.
 
 ## Gemini configuration
@@ -44,7 +44,7 @@ the named `crab-postgres-data` volume, and exposes the `crab_ai` database as
 the `crab_app` role. The Mock CRM remains on SQLite.
 
 ```powershell
-docker compose up -d postgres
+docker compose up -d
 docker compose ps
 docker compose logs postgres
 ```
@@ -59,6 +59,21 @@ docker compose down
 
 Do not use `docker compose down -v` unless intentionally deleting local CRAB
 AI database data.
+
+### Local SMTP / Mailpit
+
+The same Compose file starts Mailpit for local/demo email delivery. It binds
+SMTP only on `127.0.0.1:1025` and exposes its browser inbox at
+http://127.0.0.1:8025. Mailpit is deliberately ephemeral demo infrastructure,
+not a production sender.
+
+Development defaults configure the native API with `Email:Enabled=true`, host
+`127.0.0.1`, port `1025`, and no TLS. Production-like deployments should
+configure the same `Email` options for an approved SMTP relay through
+user-secrets/environment variables; never commit SMTP credentials.
+
+The model cannot send email. It can produce an editable draft; **Approve &
+Send** calls the deterministic API, which sends exactly the RM-reviewed values.
 
 Configure the native API with local user-secrets. Use the same password as the
 ignored `.env` file, but do not commit it:
@@ -137,8 +152,7 @@ it over Streamable HTTP.
 Terminal 1:
 
 ```powershell
-docker compose up -d postgres
-docker compose ps
+docker compose up -d
 ```
 
 Terminal 2:
@@ -170,6 +184,7 @@ http://localhost:7401/mcp and its health endpoint is
 http://localhost:7401/health. The API is at https://localhost:7101, the web
 application is at https://localhost:7201, and the status page is at
 https://localhost:7201/system-status.
+Mailpit's local inbox is http://127.0.0.1:8025.
 
 The CRM request path is:
 
@@ -201,6 +216,15 @@ Crab.Api -> Npgsql -> 127.0.0.1:5433 -> Docker PostgreSQL + pgvector
 
 The assistant path reaches CRM facts only through `ICrmClient`. Agent sessions
 are in-memory and are lost when the API process restarts.
+
+The productivity path is intentionally separate from MCP:
+
+```text
+Agent -> typed draft/proposal artifact -> RM review/confirmation -> Crab.Api -> SMTP or PostgreSQL
+```
+
+Reminders are stored in PostgreSQL `rm_reminders` for the demo RM. They are not
+Mock CRM records and are not created until the RM confirms the proposal.
 
 All mock records are synthetic. To reset them:
 

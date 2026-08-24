@@ -18,6 +18,12 @@ flowchart LR
     Mcp --> Adapter
     Agent --> Search[search_knowledge<br/>on-demand tool]
     Search --> RAG[Knowledge search<br/>embedding + cosine retrieval]
+    Agent --> Artifacts[Turn-scoped productivity<br/>presentation tools]
+    Artifacts --> Web
+    Web -->|approved email only| Email[Email API + IEmailSender]
+    Email --> SMTP[SMTP / Mailpit]
+    Web -->|confirmed reminder only| Reminders[Reminder API]
+    Reminders --> PG
     API --> Audit[AI audit boundary<br/>IChatClient + function callback]
     Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI store)]
     RAG --> PG
@@ -61,6 +67,25 @@ Responsibilities and boundaries:
   CRM-only use and `search_knowledge` returns no accepted evidence; ingestion,
   storage probes, and direct knowledge search commands require the configured
   store.
+- The agent may use non-consequential, turn-scoped presentation tools to
+  return typed Next Best Action, email draft, call script, and reminder
+  proposal artifacts. They do not send email, persist reminders, or mutate
+  CRM data. Application code associates every artifact with current
+  server-owned conversation references.
+- The Web renders artifacts as work products rather than parsing assistant
+  Markdown. Its Context Rail is a current `CrmContextSnapshot` returned by the
+  API, not client-side inference from prose. New Conversation clears this
+  presentation snapshot and the process-local API session references.
+- Email delivery is a deterministic `IEmailSender` boundary. An RM reviews
+  and edits an `EmailDraft` and explicitly selects **Approve & Send**; the API
+  sends exactly the approved To, Subject, and Body through SMTP. The model has
+  no `send_email` tool. Development routes SMTP to Docker Mailpit; a different
+  approved SMTP relay can be configured without changing the agent/UI path.
+- Reminders are CRAB productivity data, not CRM records and not MCP tools.
+  A model proposal is shown with a resolved UTC timestamp; an explicit UI
+  confirmation creates an `rm_reminders` row owned by the single demo RM.
+  The service supports active-list and complete operations for a future action
+  surface.
 - `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.
@@ -76,6 +101,9 @@ Responsibilities and boundaries:
 - PostgreSQL is an AI-side operational store; it does not replace the
   MockCrm-owned SQLite database. Audit writes contain metadata and timings,
   not raw prompts, CRM payloads, API keys, or connection credentials.
+- Email audit rows record only event metadata, correlation references,
+  duration, and success/failure. They deliberately exclude email recipient,
+  subject, body, SMTP credentials, and raw provider responses.
 - The Web shell owns presentation-only layout state: expanded/compact
   navigation and Docked/Focus/Hidden assistant mode. A scoped
   `AssistantWorkspaceState` preserves the Web-side conversation presentation,
@@ -126,8 +154,8 @@ database is not the final Bank A CRM database.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
 - Docker PostgreSQL + pgvector is current for the CRAB AI-side audit and
   knowledge store. The schema contains `ai_audit_events`,
-  `knowledge_documents`, and `knowledge_chunks`; Redis and durable chat
-  history remain future work.
+  `knowledge_documents`, `knowledge_chunks`, and `rm_reminders`; Redis and
+  durable chat history remain future work.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
 - The Day 5 agent/runtime decision is recorded in
@@ -136,3 +164,5 @@ database is not the final Bank A CRM database.
   `docs/decisions/0003-postgres-ai-audit.md`.
 - The Day 8 local CRM MCP decision is recorded in
   `docs/decisions/0005-crm-mcp.md`.
+- The Day 9 human-approval boundary for outbound email is recorded in
+  `docs/decisions/0006-human-approved-outbound-communication.md`.

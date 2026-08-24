@@ -4,8 +4,8 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 8 complete -- grounded banking knowledge plus a real MCP-backed CRM
-capability path for the demo scope.
+Day 9 complete -- grounded banking knowledge, a real MCP-backed CRM capability
+path, and a human-approved RM productivity loop for the demo scope.
 
 The current implementation includes:
 
@@ -40,12 +40,18 @@ The current implementation includes:
 - on-demand `search_knowledge` retrieval with source metadata, no-evidence
   behaviour, and CRM-plus-knowledge suitability grounding;
 - grounded-source cards and a synchronized assistant composer lifecycle;
+- structured Next Best Action, editable email draft, call script, and reminder
+  proposal artifacts;
+- explicit RM approval before deterministic SMTP email delivery; local/demo
+  delivery uses Mailpit and every email address remains synthetic;
+- persisted active/complete RM reminders in the CRAB PostgreSQL application
+  store, plus an assistant Context Rail backed by server-owned references;
 - GitHub Actions CI.
 
 Production knowledge approval, Redis, authentication, durable chat history,
 and broader retrieval evaluation remain deferred. Docker PostgreSQL with
-pgvector is the local AI audit and knowledge store; its schema includes both
-the Day 6 audit table and Day 7 knowledge tables.
+pgvector is the local AI audit and knowledge store; its schema includes the
+Day 6 audit table, Day 7 knowledge tables, and Day 9 reminder table.
 
 ## Repository structure
 
@@ -72,6 +78,7 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - [Development setup](docs/development-setup.md)
 - [Day 7 RAG record](docs/rag-prep.md)
 - [MCP integration](docs/mcp.md)
+- [Human-approved communication decision](docs/decisions/0006-human-approved-outbound-communication.md)
 - [Demo script](docs/demo-script.md)
 - [Roadmap](docs/roadmap.md)
 - [CRM API notes](docs/crm-api-notes.md)
@@ -86,8 +93,8 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - A trusted local ASP.NET Core HTTPS development certificate
 
 Docker Desktop is required for the local AI audit and knowledge store. CRAB
-applications stay native Windows processes; only PostgreSQL + pgvector runs in
-Docker.
+applications stay native Windows processes; PostgreSQL + pgvector and Mailpit
+run in Docker.
 
 ## Initial setup
 
@@ -100,12 +107,12 @@ dotnet build CRAB.sln
 dotnet test CRAB.sln
 ```
 
-Start the local AI database before running the native applications:
+Start local infrastructure before running the native applications:
 
 ```powershell
 Copy-Item .env.example .env
 # Set CRAB_POSTGRES_PASSWORD in the ignored .env file.
-docker compose up -d postgres
+docker compose up -d
 docker compose ps
 ```
 
@@ -114,6 +121,9 @@ The database is available to native Windows processes at
 `AI:Postgres:ConnectionString` through user-secrets or environment variables;
 never commit the password. See [development setup](docs/development-setup.md)
 for the exact commands.
+
+Mailpit receives local/demo SMTP mail at `127.0.0.1:1025`; its inbox is
+available at http://127.0.0.1:8025. It is not a production mail system.
 
 ## Development
 
@@ -166,6 +176,7 @@ Expected URLs:
 - Workspace: https://localhost:7201/workspace
 - CRAB Intelligence: https://localhost:7201/assistant
 - System Status: https://localhost:7201/system-status
+- Mailpit inbox: http://127.0.0.1:8025
 
 The request path is:
 

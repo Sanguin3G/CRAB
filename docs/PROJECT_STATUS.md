@@ -2,19 +2,17 @@
 
 ## Last inspected
 
-2026-08-24. This status reflects the verified Day 8 implementation pass. The
-repository uses Docker Desktop for local PostgreSQL + pgvector, a small,
-synthetic end-to-end RAG path, and a real local MCP boundary for assistant CRM
-capabilities.
+2026-08-24. This status reflects the verified Day 9 implementation pass. The
+repository uses Docker Desktop for local PostgreSQL + pgvector and Mailpit, a
+small synthetic end-to-end RAG path, a real local MCP boundary for assistant
+CRM capabilities, and human-approved RM productivity actions.
 
 ## Current milestone
 
-Day 8 implementation complete for the demo scope: native Windows CRAB
-applications reach the Dockerized PostgreSQL 18.6 AI store at
-`127.0.0.1:5433`; pgvector 0.8.6 is enabled; deterministic ingestion and exact
-cosine retrieval work; the Agent Framework combines CRM facts with accepted
-knowledge evidence; and its CRM capability path now calls a real local MCP
-server.
+Day 9 implementation complete for the demo scope: grounded CRM/RAG reasoning
+can return typed Next Best Action, email draft, call script, and reminder
+proposal artifacts; the RM explicitly approves email delivery or reminder
+creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
 
 ## Implemented
 
@@ -82,6 +80,27 @@ server.
   without their required DbContext factory; a dedicated host-startup test pins
   that CI configuration.
 
+### Day 9 RM productivity loop
+
+- turn-scoped typed artifacts: Next Best Action, editable Email Draft, Call
+  Script, and Reminder Proposal; they are presentation tools only and do not
+  mutate CRM, send email, or persist reminders;
+- the agent has no `send_email` capability. The Web renders email fields as an
+  accessible editable form; **Approve & Send** submits the exact RM-edited
+  recipient, subject, and body to a deterministic API endpoint;
+- `IEmailSender` isolates SMTP delivery. `MailKitEmailSender` opens a bounded
+  SMTP connection per low-volume delivery; Development uses Docker Mailpit at
+  `127.0.0.1:1025` with its inbox at `127.0.0.1:8025`;
+- the masked CRM email is not converted into a sendable address. Email drafts
+  start with an empty recipient and require an RM-provided valid address;
+- `rm_reminders` is CRAB PostgreSQL productivity state, with explicit
+  create/list-active/complete operations and metadata-only audit events;
+- each chat response includes a fresh `CrmContextSnapshot`. The assistant
+  Context Rail displays only its server-owned customer/opportunity/campaign
+  references and clears with New Conversation;
+- email/reminder audit excludes recipient, subject, body, credentials, raw
+  SMTP responses, and raw chat/CRM payloads.
+
 ### Workflow
 
 - `AGENTS.md` defines purpose-based local commits, explicit staging, review
@@ -97,6 +116,9 @@ server.
 - the Docker password remains local-only in ignored `.env`/user-secrets;
 - synthetic demo knowledge is not authoritative Bank A policy;
 - CRM data remains synthetic development data only.
+- Mailpit is local/demo SMTP only. No real corporate SMTP integration,
+  authentication, durable agent session, or background reminder scheduler is
+  implemented.
 
 ## Deferred
 
@@ -104,8 +126,8 @@ server.
   manual probe set;
 - production approval/review workflows for knowledge sources;
 - durable/encrypted chat history, Redis, context compaction, long-term memory,
-  attachments, multimodal input, email, approvals, and multi-agent/
-  workflow/harness architectures;
+  attachments, multimodal input, corporate email providers, a reminder
+  scheduler/action center, and multi-agent/workflow/harness architectures;
 - real Bank A CRM integration and production security.
 
 ## Verification status
@@ -175,9 +197,27 @@ server.
   Refresh. It renders separate workspace and assistant CRM paths, so a stopped
   Mock CRM is shown in both Local CRM steps while a stopped MCP server affects
   only the assistant MCP step.
+- Day 9 migration: pass — `20260824085925_Day9Productivity` applied to the
+  Docker PostgreSQL database; `rm_reminders` exists alongside the existing
+  audit and knowledge tables.
+- Mailpit: pass — `axllent/mailpit:v1.30.7` healthy with localhost-only SMTP
+  `127.0.0.1:1025` and inbox `127.0.0.1:8025`.
+- Day 9 deterministic email smoke: pass — a browser-edited synthetic recipient,
+  subject, and body were sent only after **Approve & Send**; Mailpit displayed
+  those exact values.
+- Day 9 reminder smoke: pass — a reminder proposal displayed a concrete local
+  date/time, did not persist until **Create reminder**, then persisted with
+  `CUS-001` and appeared in the active list.
+- Day 9 browser smoke: pass — Playwright verified typed next-action, email,
+  call-script, and reminder artifacts; the Context Rail displayed CUS-001 and
+  New Conversation cleared it.
+- Day 9 code verification: pass — CSS build, restore, and solution build
+  completed with 0 warnings/errors; the deterministic test projects passed 102
+  tests total (77 API, 18 Mock CRM, 7 Web); format verification passed.
 
 ## Next milestone
 
-Day 9 should begin with only the next explicitly approved productivity feature.
-Keep the MCP CRM capability boundary, CRM/RAG source-of-truth split, and
-small-corpus retrieval threshold intact unless new evidence justifies change.
+Day 10 should begin with evaluation/reporting and the explicitly deferred
+action surface only. Keep the MCP CRM capability boundary, CRM/RAG
+source-of-truth split, human-approval boundary, and small-corpus retrieval
+threshold intact unless new evidence justifies change.

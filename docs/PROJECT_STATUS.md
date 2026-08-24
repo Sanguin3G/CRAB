@@ -211,9 +211,12 @@ creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
 - Day 9 browser smoke: pass — Playwright verified typed next-action, email,
   call-script, and reminder artifacts; the Context Rail displayed CUS-001 and
   New Conversation cleared it.
+- Conversational customer lookup regression: pass — the exact Vietnamese demo
+  prompt resolves Nguyễn Văn An/CUS-001 through MCP even when the model passes
+  the surrounding conversational phrase to CRM search.
 - Day 9 code verification: pass — CSS build, restore, and solution build
-  completed with 0 warnings/errors; the deterministic test projects passed 102
-  tests total (77 API, 18 Mock CRM, 7 Web); format verification passed.
+  completed with 0 warnings/errors; the final deterministic test suites pass
+  103 tests (77 API, 19 Mock CRM, 7 Web); format verification passed.
 
 ## Next milestone
 

@@ -77,6 +77,11 @@ All records in Crab.MockCrm are synthetic development data. They contain no real
 
 Crab.Api.Integrations.Crm.ICrmClient is the replacement boundary. MockCrmClient currently calls the local mock over HTTP. A future real provider adapter can implement the same interface after its API contract is verified.
 
+The assistant does not call this boundary directly for CRM capabilities. It
+calls the local `Crab.McpServer` over MCP; the MCP server then reuses
+`ICrmClient`. This preserves the HTTP/provider boundary and keeps the MCP
+server independent of Mock CRM's SQLite implementation. See `docs/mcp.md`.
+
 ## Storage
 
 The local mock owns a SQLite database containing synthetic records only. Crab.Api and Crab.Web do not access that database.

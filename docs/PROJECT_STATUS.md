@@ -2,18 +2,19 @@
 
 ## Last inspected
 
-2026-08-20. This status reflects the verified Day 7 implementation pass. The
-repository uses Docker Desktop for local PostgreSQL + pgvector and now has a
-small, synthetic, end-to-end RAG path.
+2026-08-24. This status reflects the verified Day 8 implementation pass. The
+repository uses Docker Desktop for local PostgreSQL + pgvector, a small,
+synthetic end-to-end RAG path, and a real local MCP boundary for assistant CRM
+capabilities.
 
 ## Current milestone
 
-Day 7 implementation complete for the demo scope: native Windows CRAB
+Day 8 implementation complete for the demo scope: native Windows CRAB
 applications reach the Dockerized PostgreSQL 18.6 AI store at
-`127.0.0.1:5433`; pgvector 0.8.6 is enabled; the existing audit schema and new
-knowledge schema are applied; deterministic ingestion and exact cosine
-retrieval work; and the Agent Framework can combine CRM facts with accepted
-knowledge evidence.
+`127.0.0.1:5433`; pgvector 0.8.6 is enabled; deterministic ingestion and exact
+cosine retrieval work; the Agent Framework combines CRM facts with accepted
+knowledge evidence; and its CRM capability path now calls a real local MCP
+server.
 
 ## Implemented
 
@@ -28,6 +29,12 @@ knowledge evidence.
   campaign-customer targeting links;
 - stable `Crab.Web -> Crab.Api -> ICrmClient/HTTP -> Crab.MockCrm -> SQLite`
   boundary;
+- `Crab.McpServer`, using stateless Streamable HTTP at local `/mcp`, exposes
+  the five allowlisted CRM read tools: customer search/details, interactions,
+  opportunities, and campaigns;
+- the assistant consumes those CRM capabilities through an MCP client, not the
+  old direct CRM function path; `Crab.McpServer` reuses `ICrmClient` and never
+  accesses Mock CRM SQLite directly;
 - Agent Framework/Gemini CRM tools and session-scoped customer/opportunity/
   campaign references;
 - optional Day 6 `ai_audit_events` persistence with metadata-only audit rows;
@@ -97,7 +104,7 @@ knowledge evidence.
   manual probe set;
 - production approval/review workflows for knowledge sources;
 - durable/encrypted chat history, Redis, context compaction, long-term memory,
-  MCP, attachments, multimodal input, email, approvals, and multi-agent/
+  attachments, multimodal input, email, approvals, and multi-agent/
   workflow/harness architectures;
 - real Bank A CRM integration and production security.
 
@@ -147,9 +154,25 @@ knowledge evidence.
 - no alternate vector store or Dockerized CRAB application was added; no
   HNSW/IVFFlat index, hybrid search, reranker, or long-term retrieved-context
   memory was added.
+- MCP tool-discovery/invocation integration test: pass — a test-hosted server
+  exposed exactly the five CRM tools and a client invoked `search_customer`
+  through the protocol boundary;
+- MCP agent/context regression: pass — agent CRM tools call the MCP client;
+  customer, unambiguous insurance opportunity, and unambiguous campaign
+  references are set safely, ambiguous results do not select a reference, and
+  MCP failures preserve existing context;
+- Day 8 build/test/format: pass — `dotnet build CRAB.sln` (0 warnings/errors),
+  `dotnet test CRAB.sln` (89 tests: 66 API, 18 Mock CRM, 5 Web), and
+  `dotnet format CRAB.sln --verify-no-changes`.
+- Native Day 8 MCP/Gemini smoke: pass — live `Crab.Api` connected to
+  `Crab.McpServer` over Streamable HTTP for customer, opportunity, and campaign
+  calls; the insurance-suitability turn combined CRM and RAG evidence with
+  source metadata and limitations; the yacht and nonsense controls remained
+  grounded. MCP server and API telemetry recorded MCP tool invocation without
+  logging secrets or raw CRM payloads.
 
 ## Next milestone
 
-Day 8 should begin with a review of the Day 7 retrieval probe and source
-approval boundary, then address only the highest-value follow-up such as
-broader evaluation. Do not treat similarity as suitability.
+Day 9 should begin with only the next explicitly approved productivity feature.
+Keep the MCP CRM capability boundary, CRM/RAG source-of-truth split, and
+small-corpus retrieval threshold intact unless new evidence justifies change.

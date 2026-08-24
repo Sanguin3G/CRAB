@@ -4,8 +4,8 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 7 complete -- grounded banking knowledge and assistant hardening for the
-demo scope.
+Day 8 complete -- grounded banking knowledge plus a real MCP-backed CRM
+capability path for the demo scope.
 
 The current implementation includes:
 
@@ -31,6 +31,8 @@ The current implementation includes:
 - safe LocalMock provider status and source metadata for customer details;
 - Agent Framework CRM tools for customer, interaction, opportunity, and
   campaign reads;
+- a standalone local `Crab.McpServer` exposing the assistant's CRM read tools
+  over stateless Streamable HTTP; the agent consumes those MCP capabilities;
 - session-scoped CRM entity references for Vietnamese multi-turn follow-ups;
 - optional PostgreSQL `ai_audit_events` persistence for LLM and tool metadata;
 - deterministic ingestion of explicitly synthetic demo knowledge into Docker
@@ -53,6 +55,7 @@ backend/Crab.Contracts/     Dependency-free shared contracts
 backend/Crab.Api.Tests/     API integration and adapter tests
 backend/Crab.MockCrm/       Synthetic ASP.NET Core CRM with SQLite
 backend/Crab.MockCrm.Tests/ Mock CRM endpoint and SQLite tests
+backend/Crab.McpServer/      Local MCP server for CRM capability access
 frontend/Crab.Web/          Blazor Web App with global Interactive Server
 vectorstore/knowledge-base/ Synthetic Day 7 knowledge sources and manifest
 data/                       Reserved synthetic/sample data location
@@ -68,6 +71,7 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - [Scope](docs/scope.md)
 - [Development setup](docs/development-setup.md)
 - [Day 7 RAG record](docs/rag-prep.md)
+- [MCP integration](docs/mcp.md)
 - [Demo script](docs/demo-script.md)
 - [Roadmap](docs/roadmap.md)
 - [CRM API notes](docs/crm-api-notes.md)
@@ -113,7 +117,7 @@ for the exact commands.
 
 ## Development
 
-Use four terminals from the repository root.
+Use five terminals from the repository root.
 
 Terminal 1:
 
@@ -124,16 +128,22 @@ dotnet watch --project backend/Crab.MockCrm --launch-profile https
 Terminal 2:
 
 ```bash
-dotnet watch --project backend/Crab.Api --launch-profile https
+dotnet watch --project backend/Crab.McpServer --launch-profile http
 ```
 
 Terminal 3:
 
 ```bash
-dotnet watch --project frontend/Crab.Web --launch-profile https
+dotnet watch --project backend/Crab.Api --launch-profile https
 ```
 
 Terminal 4:
+
+```bash
+dotnet watch --project frontend/Crab.Web --launch-profile https
+```
+
+Terminal 5:
 
 ```bash
 npm run css:watch --prefix frontend/Crab.Web
@@ -146,6 +156,8 @@ Expected URLs:
 - Mock CRM customers: https://localhost:7301/api/customers
 - Mock CRM interactions: https://localhost:7301/api/customers/CUS-001/interactions
 - Mock CRM opportunities: https://localhost:7301/api/customers/CUS-001/opportunities
+- MCP server health: http://localhost:7401/health
+- MCP endpoint: http://localhost:7401/mcp
 - API: https://localhost:7101
 - API health: https://localhost:7101/health
 - System information: https://localhost:7101/api/system/info
@@ -159,6 +171,12 @@ The request path is:
 
 ```text
 Crab.Web -> HTTP -> Crab.Api -> HTTP -> Crab.MockCrm -> SQLite
+```
+
+Assistant CRM capability calls instead follow:
+
+```text
+Crab.Api agent -> MCP client -> Crab.McpServer -> ICrmClient -> Crab.MockCrm -> SQLite
 ```
 
 Crab.Api and Crab.Web never access the SQLite database directly.
@@ -209,7 +227,7 @@ docs: update CRM API notes
 
 1. Retrieval evaluation and source-approval boundaries for the synthetic RAG demo
 2. Real CRM API connectivity and provider replacement
-3. Context management, durable history, and production security
+3. Durable history and production security
 4. Broader evaluation, hardening, and demo preparation
 
 See docs/architecture.md, docs/development-setup.md, docs/scope.md, docs/crm-api-notes.md, docs/integration-proposal.md, and docs/demo-script.md.

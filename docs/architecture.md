@@ -13,6 +13,9 @@ flowchart LR
     API --> Agent[CRAB Agent Service<br/>ChatClientAgent]
     Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
     Agent --> Session[(In-memory AgentSession)]
+    Agent --> McpClient[CRM MCP client<br/>context-aware tool adapter]
+    McpClient -->|Streamable HTTP| Mcp[Crab.McpServer]
+    Mcp --> Adapter
     Agent --> Search[search_knowledge<br/>on-demand tool]
     Search --> RAG[Knowledge search<br/>embedding + cosine retrieval]
     API --> Audit[AI audit boundary<br/>IChatClient + function callback]
@@ -44,7 +47,9 @@ Responsibilities and boundaries:
 - CRM failures are translated into safe validation, not-found, gateway, and timeout responses.
 - Current CRM records and source metadata describe a local synthetic provider only.
 - The agent uses `ChatClientAgent` for generic orchestration, session history,
-  and function-tool dispatch. CRAB owns CRM semantics and tool definitions.
+  and function-tool dispatch. Its CRM tools call the real, stateless
+  `Crab.McpServer` through an MCP client; `Crab.McpServer` reuses `ICrmClient`
+  and therefore does not access Mock CRM SQLite directly.
 - Gemini is supplied by `Google.GenAI` as an `IChatClient` through
   `Microsoft.Extensions.AI`.
 - The knowledge path uses `Google.GenAI` `gemini-embedding-2` embeddings at 768
@@ -61,10 +66,12 @@ Responsibilities and boundaries:
   no Redis or permanent chat history.
 - `AgentSession.StateBag` stores only CRM entity references in
   `CrmConversationContext`: `ActiveCustomerId`, `ActiveOpportunityId`, and
-  `ActiveCampaignId`. It does not cache CRM facts.
+  `ActiveCampaignId`. It does not cache CRM facts. MCP is capability access,
+  not conversation memory; it is deliberately stateless.
 - `Crab.Api` records LLM round-trips through an `IChatClient` audit decorator
   and records function calls through the installed Agent Framework function
-  invocation callback. Both write a small `ai_audit_events` record through
+  invocation callback. MCP-backed CRM tool calls are identified as
+  `mcp_tool`; all audit events remain metadata-only and write through
   `CrabAiDbContext` when PostgreSQL audit storage is enabled.
 - PostgreSQL is an AI-side operational store; it does not replace the
   MockCrm-owned SQLite database. Audit writes contain metadata and timings,
@@ -94,15 +101,13 @@ It is a development substitute, not a real Bank A CRM integration.
 
 ## Future architecture additions
 
-The diagram keeps future CRM/MCP/Redis additions visible. The RAG and
-PostgreSQL + pgvector paths are implemented in the current Day 7 demo; the
-remaining dashed components are not implemented:
+The current Day 8 demo has a local MCP CRM capability boundary. The remaining
+dashed components below are not implemented:
 
 ```mermaid
 flowchart LR
     API[Crab.Api]
     API -. planned .-> CRM[Bank A CRM Sandbox provider]
-    API -. planned .-> MCP[MCP tools and context]
     API --> RAG[RAG retriever and embeddings]
     API -. planned .-> LLM[LLM gateway]
     RAG --> PGV[(PostgreSQL + pgvector)]
@@ -121,7 +126,7 @@ database is not the final Bank A CRM database.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
 - Docker PostgreSQL + pgvector is current for the CRAB AI-side audit and
   knowledge store. The schema contains `ai_audit_events`,
-  `knowledge_documents`, and `knowledge_chunks`; Redis, MCP, and durable chat
+  `knowledge_documents`, and `knowledge_chunks`; Redis and durable chat
   history remain future work.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
@@ -129,3 +134,5 @@ database is not the final Bank A CRM database.
   `docs/decisions/0002-agent-framework-gemini.md`.
 - The Day 6 AI audit persistence decision is recorded in
   `docs/decisions/0003-postgres-ai-audit.md`.
+- The Day 8 local CRM MCP decision is recorded in
+  `docs/decisions/0005-crm-mcp.md`.

@@ -1,9 +1,10 @@
 # Integration proposal
 
 Status: Reference proposal — external CRM integration remains planned. The
-current synthetic CRM, agent/audit runtime, local pgvector infrastructure, and
-small Day 7 RAG path are implemented. The historical decisions are recorded in
-ADRs 0002 through 0004 and `docs/rag-prep.md`.
+current synthetic CRM, agent/audit runtime, local pgvector infrastructure,
+small Day 7 RAG path, and local CRM MCP capability boundary are implemented.
+The historical decisions are recorded in ADRs 0002 through 0005 and
+`docs/rag-prep.md`.
 
 ## CRM Sandbox integration
 
@@ -59,9 +60,10 @@ future production requirements.
 ## Context management
 
 The current demo uses process-local Microsoft Agent Framework `AgentSession`
-instances and a small CRM context StateBag. Redis, durable history, and MCP
-remain future work; the original MCP-oriented proposal below is not a current
-runtime dependency.
+instances and a small CRM context StateBag. The assistant accesses CRM read
+capabilities through the stateless local `Crab.McpServer`; MCP does not own or
+retain conversation context. Redis and durable history remain future work.
+See `docs/mcp.md` for the implemented boundary.
 
 ## Data privacy
 

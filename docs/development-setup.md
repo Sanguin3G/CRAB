@@ -130,7 +130,9 @@ dotnet format CRAB.sln --verify-no-changes
 
 ## Run locally
 
-Start Docker first, then run the three CRAB applications natively:
+Start Docker first, then run the four CRAB applications natively. The MCP
+server is a separate local process because the assistant's CRM tools consume
+it over Streamable HTTP.
 
 Terminal 1:
 
@@ -148,23 +150,47 @@ dotnet watch --project backend/Crab.MockCrm --launch-profile https
 Terminal 3:
 
 ```bash
-dotnet watch --project backend/Crab.Api --launch-profile https
+dotnet watch --project backend/Crab.McpServer --launch-profile http
 ```
 
 Terminal 4:
 
 ```bash
+dotnet watch --project backend/Crab.Api --launch-profile https
+```
+
+Terminal 5:
+
+```bash
 dotnet watch --project frontend/Crab.Web --launch-profile https
 ```
 
-The mock CRM is at https://localhost:7301, the API is at https://localhost:7101,
-the web application is at https://localhost:7201, and the status page is at
+The mock CRM is at https://localhost:7301. The local MCP endpoint is
+http://localhost:7401/mcp and its health endpoint is
+http://localhost:7401/health. The API is at https://localhost:7101, the web
+application is at https://localhost:7201, and the status page is at
 https://localhost:7201/system-status.
 
 The CRM request path is:
 
 ```text
 Crab.Web -> HTTP -> Crab.Api -> HTTP -> Crab.MockCrm -> SQLite
+```
+
+For assistant CRM capability calls, the path is instead:
+
+```text
+Crab.Api agent -> MCP client -> http://localhost:7401/mcp -> Crab.McpServer -> ICrmClient -> Crab.MockCrm -> SQLite
+```
+
+`Crab.McpServer` is stateless. `AgentSession` owns conversation history and
+`CrmConversationContext` owns only active customer, opportunity, and campaign
+references. Do not put CRM payloads in either service's session state.
+
+Verify the configured MCP server without sending a Gemini request:
+
+```powershell
+dotnet run --project backend/Crab.Api --launch-profile https -- --verify-crm-mcp
 ```
 
 The AI audit path is:
@@ -196,6 +222,13 @@ https://localhost:7101/health returns HTTP 200.
 Confirm that Crab.MockCrm is running at https://localhost:7301. If the mock CRM
 is stopped, Crab.Api remains available but customer requests return a controlled
 gateway error. Restart the mock CRM and retry the workspace search.
+
+### MCP CRM unavailable
+
+Confirm that `Crab.McpServer` is running at http://localhost:7401/health and
+that its `McpCrm:Endpoint` configuration is `http://localhost:7401/mcp` for
+Development. Assistant CRM requests fail safely when the MCP server or the
+downstream mock CRM is unavailable; they must not invent customer facts.
 
 ### Missing Tailwind output
 

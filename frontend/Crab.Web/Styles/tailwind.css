@@ -3234,6 +3234,124 @@ a {
     margin-top: 4px;
 }
 
+.crm-assistant-context-rail {
+    border-top: 1px solid var(--border-soft);
+    margin-top: 10px;
+    padding-top: 9px;
+}
+
+.crm-assistant-context-rail-title,
+.crm-work-artifact-kicker {
+    color: var(--text-subtle);
+    letter-spacing: .08em;
+    margin: 0;
+    text-transform: uppercase;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.crm-assistant-context-rail-list {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 6px 12px;
+    margin: 7px 0 0;
+    display: grid;
+}
+
+.crm-assistant-context-rail-list div {
+    min-width: 0;
+}
+
+.crm-assistant-context-rail-list dt {
+    color: var(--text-subtle);
+    font-size: 9px;
+    font-weight: 750;
+}
+
+.crm-assistant-context-rail-list dd,
+.crm-assistant-context-rail-empty {
+    color: var(--text-primary);
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.crm-assistant-context-rail-empty {
+    color: var(--text-muted);
+}
+
+.crm-work-artifact {
+    border: 1px solid var(--assistant-accent);
+    background: var(--assistant-accent-soft);
+    border-radius: 8px;
+    margin-top: 12px;
+    padding: 12px;
+}
+
+.crm-work-artifact h3 {
+    color: var(--text-primary);
+    margin: 4px 0 7px;
+    font-size: 13px;
+}
+
+.crm-work-artifact p,
+.crm-work-artifact ul {
+    margin: 7px 0;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.crm-work-artifact ul {
+    padding-inline-start: 18px;
+}
+
+.crm-work-artifact-note,
+.crm-work-artifact-detail {
+    color: var(--text-muted);
+}
+
+.crm-work-artifact-form {
+    gap: 6px;
+    margin-top: 10px;
+    display: grid;
+}
+
+.crm-work-artifact-form label {
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.crm-work-artifact-form input,
+.crm-work-artifact-form textarea {
+    border: 1px solid var(--border-soft);
+    color: var(--text-primary);
+    background: var(--surface-primary);
+    border-radius: 6px;
+    padding: 7px 8px;
+    font-size: 12px;
+}
+
+.crm-work-artifact-form textarea {
+    resize: vertical;
+}
+
+.crm-work-artifact-form .validation-message,
+.crm-work-artifact-error {
+    color: var(--status-danger);
+    margin: 2px 0;
+    font-size: 11px;
+}
+
+.crm-work-artifact-success {
+    color: var(--status-success);
+    font-weight: 700;
+}
+
+.crm-work-artifact-action {
+    margin-top: 9px;
+}
+
 .crm-assistant-markdown table {
     display: block;
     max-inline-size: 100%;

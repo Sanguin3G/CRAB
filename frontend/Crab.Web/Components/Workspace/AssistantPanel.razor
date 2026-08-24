@@ -57,6 +57,31 @@
             </span>
             <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@composer.IsBusy">New conversation</button>
         </div>
+        <section class="crm-assistant-context-rail" aria-label="Current CRM conversation context">
+            <p class="crm-assistant-context-rail-title">Current context</p>
+            @if (ConversationState.Context is { } context &&
+                 (context.Customer is not null || context.Opportunity is not null || context.Campaign is not null))
+            {
+                <dl class="crm-assistant-context-rail-list">
+                    @if (context.Customer is not null)
+                    {
+                        <div><dt>Customer</dt><dd>@ContextLabel(context.Customer)</dd></div>
+                    }
+                    @if (context.Opportunity is not null)
+                    {
+                        <div><dt>Opportunity</dt><dd>@ContextLabel(context.Opportunity)</dd></div>
+                    }
+                    @if (context.Campaign is not null)
+                    {
+                        <div><dt>Campaign</dt><dd>@ContextLabel(context.Campaign)</dd></div>
+                    }
+                </dl>
+            }
+            else
+            {
+                <p class="crm-assistant-context-rail-empty">No CRM references selected in this conversation.</p>
+            }
+        </section>
         @if (ActiveCustomer is not null)
         {
             <div class="crm-assistant-active-entity">
@@ -113,6 +138,13 @@
                                 }
                             </ul>
                         </section>
+                    }
+                    @if (!message.IsUser && message.Artifacts.Count > 0 && ConversationState.ConversationId is Guid conversationId)
+                    {
+                        @foreach (var artifact in message.Artifacts)
+                        {
+                            <AssistantWorkArtifact @key="artifact.Id" Artifact="artifact" ConversationId="conversationId" />
+                        }
                     }
                     @if (!message.IsUser && message.ModelId is not null)
                     {

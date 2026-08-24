@@ -6,6 +6,8 @@ using Crab.Contracts;
 using Crab.Contracts.Crm;
 using Crab.Contracts.Customers;
 using Crab.Contracts.Campaigns;
+using Crab.Contracts.Email;
+using Crab.Contracts.Reminders;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crab.Web.ApiClients;
@@ -144,6 +146,34 @@ public sealed class CrabApiClient(HttpClient httpClient)
 
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<ChatResponse>(response, cancellationToken);
+    }
+
+    public async Task<ApprovedEmailDraftResult> SendApprovedEmailAsync(
+        ApprovedEmailDraftRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsJsonAsync(
+            "/api/email/send",
+            request,
+            JsonOptions,
+            cancellationToken);
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<ApprovedEmailDraftResult>(response, cancellationToken);
+    }
+
+    public async Task<ReminderSummary> CreateReminderAsync(
+        CreateReminderRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsJsonAsync(
+            "/api/reminders",
+            request,
+            JsonOptions,
+            cancellationToken);
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<ReminderSummary>(response, cancellationToken);
     }
 
     private async Task<T> GetRequiredAsync<T>(

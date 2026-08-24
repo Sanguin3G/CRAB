@@ -1,0 +1,18 @@
+@if (Items.Count > 0)
+{
+    <p class="crm-work-artifact-detail"><strong>@Title</strong></p>
+    <ul>
+        @foreach (var item in Items)
+        {
+            <li>@item</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Items { get; set; } = [];
+}

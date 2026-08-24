@@ -18,6 +18,13 @@ public sealed class AssistantWorkspaceState
 
     public CustomerDetails? ActiveCustomer { get; private set; }
 
+    /// <summary>
+    /// Server-projected references from the current CRAB conversation. This is
+    /// intentionally separate from the workspace customer selection: the API
+    /// conversation context is the source of truth for the assistant rail.
+    /// </summary>
+    public CrmContextSnapshot? Context { get; private set; }
+
     public List<AssistantMessage> Messages { get; } = [];
 
     public bool IsInitialized { get; private set; }
@@ -31,6 +38,7 @@ public sealed class AssistantWorkspaceState
 
         ConversationProfile = preferences.DefaultModel;
         ConversationReasoning = preferences.Reasoning;
+        Context = null;
         IsInitialized = true;
     }
 
@@ -38,6 +46,7 @@ public sealed class AssistantWorkspaceState
     {
         ConversationId = null;
         Messages.Clear();
+        Context = null;
         ConversationProfile = preferences.DefaultModel;
         ConversationReasoning = preferences.Reasoning;
         IsInitialized = true;
@@ -50,7 +59,11 @@ public sealed class AssistantWorkspaceState
     public void AddUserMessage(string text) =>
         Messages.Add(AssistantMessage.User(text, ConversationProfile, ConversationReasoning));
 
-    public void AddAgentMessage(ChatResponse response) => Messages.Add(AssistantMessage.Agent(response));
+    public void AddAgentMessage(ChatResponse response)
+    {
+        Context = response.Context;
+        Messages.Add(AssistantMessage.Agent(response));
+    }
 }
 
 public sealed record AssistantMessage(
@@ -60,13 +73,14 @@ public sealed record AssistantMessage(
     CrabModelProfile ModelProfile,
     ReasoningPreference Reasoning,
     string? ModelId,
-    IReadOnlyList<ChatKnowledgeSource> Sources)
+    IReadOnlyList<ChatKnowledgeSource> Sources,
+    IReadOnlyList<ChatArtifact> Artifacts)
 {
     public static AssistantMessage User(
         string text,
         CrabModelProfile modelProfile,
         ReasoningPreference reasoning) =>
-        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null, []);
+        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null, [], []);
 
     public static AssistantMessage Agent(ChatResponse response) =>
         new(
@@ -76,5 +90,6 @@ public sealed record AssistantMessage(
             response.ModelProfile,
             response.Reasoning,
             response.ModelId,
-            response.Sources ?? []);
+            response.Sources ?? [],
+            response.Artifacts ?? []);
 }

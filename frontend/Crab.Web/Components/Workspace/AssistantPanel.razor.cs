@@ -148,6 +148,11 @@ public partial class AssistantPanel : IAsyncDisposable
             : $"{category} · {source.ProductCode}";
     }
 
+    private static string ContextLabel(CrmContextReference reference) =>
+        string.IsNullOrWhiteSpace(reference.DisplayName)
+            ? reference.Id
+            : $"{reference.DisplayName} · {reference.Id}";
+
     public ValueTask DisposeAsync()
     {
         lifetimeCts.Cancel();

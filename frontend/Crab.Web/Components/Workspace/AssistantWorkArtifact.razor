@@ -1,0 +1,93 @@
+@switch (Artifact)
+{
+    case NextBestActionArtifact nextAction:
+        <section class="crm-work-artifact" aria-label="Recommended next action">
+            <p class="crm-work-artifact-kicker">Recommended next action</p>
+            <h3>@nextAction.Title</h3>
+            <p>@nextAction.Rationale</p>
+            @if (!string.IsNullOrWhiteSpace(nextAction.SuggestedChannel))
+            {
+                <p class="crm-work-artifact-detail"><strong>Suggested channel:</strong> @nextAction.SuggestedChannel</p>
+            }
+            @if (nextAction.MissingFacts.Count > 0)
+            {
+                <p class="crm-work-artifact-detail"><strong>Still to clarify</strong></p>
+                <ul>
+                    @foreach (var fact in nextAction.MissingFacts)
+                    {
+                        <li>@fact</li>
+                    }
+                </ul>
+            }
+        </section>
+        break;
+
+    case EmailDraftArtifact emailDraft:
+        <section class="crm-work-artifact" aria-label="Editable email draft">
+            <p class="crm-work-artifact-kicker">Email draft</p>
+            <p class="crm-work-artifact-note">Review and edit this draft. CRAB sends only the exact content you approve.</p>
+            <EditForm Model="emailForm" OnValidSubmit="SendEmailAsync" FormName="approved-email-draft">
+                <DataAnnotationsValidator />
+                <div class="crm-work-artifact-form">
+                    <label for="@($"email-to-{emailDraft.Id}")">To</label>
+                    <InputText id="@($"email-to-{emailDraft.Id}")" @bind-Value="emailForm.To" disabled="@isSendingEmail" />
+                    <ValidationMessage For="@(() => emailForm.To)" />
+
+                    <label for="@($"email-subject-{emailDraft.Id}")">Subject</label>
+                    <InputText id="@($"email-subject-{emailDraft.Id}")" @bind-Value="emailForm.Subject" disabled="@isSendingEmail" />
+                    <ValidationMessage For="@(() => emailForm.Subject)" />
+
+                    <label for="@($"email-body-{emailDraft.Id}")">Body</label>
+                    <InputTextArea id="@($"email-body-{emailDraft.Id}")" @bind-Value="emailForm.Body" rows="8" disabled="@isSendingEmail" />
+                    <ValidationMessage For="@(() => emailForm.Body)" />
+                </div>
+                @if (!string.IsNullOrWhiteSpace(emailError))
+                {
+                    <p class="crm-work-artifact-error" role="alert">@emailError</p>
+                }
+                @if (emailSentAtUtc is not null)
+                {
+                    <p class="crm-work-artifact-success" role="status">Sent at @emailSentAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm").</p>
+                }
+                <button type="submit" class="crm-control crm-work-artifact-action" disabled="@isSendingEmail">
+                    @(isSendingEmail ? "Sending…" : "Approve & Send")
+                </button>
+            </EditForm>
+        </section>
+        break;
+
+    case CallScriptArtifact callScript:
+        <section class="crm-work-artifact" aria-label="Call script">
+            <p class="crm-work-artifact-kicker">Call script</p>
+            <h3>@callScript.Objective</h3>
+            <p><strong>Opening:</strong> @callScript.Opening</p>
+            <ArtifactList Title="Key questions" Items="callScript.KeyQuestions" />
+            <ArtifactList Title="Talking points" Items="callScript.TalkingPoints" />
+            <ArtifactList Title="Guardrails" Items="callScript.Guardrails" />
+            <p><strong>Closing:</strong> @callScript.Closing</p>
+        </section>
+        break;
+
+    case ReminderProposalArtifact reminder:
+        <section class="crm-work-artifact" aria-label="Reminder proposal">
+            <p class="crm-work-artifact-kicker">Reminder proposal</p>
+            <h3>@reminder.Title</h3>
+            <p class="crm-work-artifact-detail">@reminder.DueAtUtc.ToLocalTime().ToString("dddd, dd MMMM yyyy · HH:mm")</p>
+            @if (!string.IsNullOrWhiteSpace(reminder.Note))
+            {
+                <p>@reminder.Note</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(reminderError))
+            {
+                <p class="crm-work-artifact-error" role="alert">@reminderError</p>
+            }
+            @if (reminderCreated)
+            {
+                <p class="crm-work-artifact-success" role="status">Reminder created.</p>
+            }
+            <button type="button" class="crm-control crm-work-artifact-action" @onclick="CreateReminderAsync" disabled="@isCreatingReminder">
+                @(isCreatingReminder ? "Creating…" : "Create reminder")
+            </button>
+        </section>
+        break;
+}

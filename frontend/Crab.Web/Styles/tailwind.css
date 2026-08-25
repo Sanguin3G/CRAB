@@ -4049,6 +4049,387 @@ a {
     flex: 0 0 auto;
 }
 
+.crm-drafting-measurement-page {
+    max-width: 1120px;
+}
+
+.crm-drafting-measurement-intro-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.crm-drafting-measurement-setup,
+.crm-drafting-measurement-progress,
+.crm-drafting-measurement-current,
+.crm-drafting-measurement-publish {
+    margin-top: 20px;
+}
+
+.crm-drafting-measurement-intro-grid .crm-drafting-measurement-setup {
+    margin-top: 0;
+}
+
+.crm-drafting-measurement-lead {
+    color: var(--text-muted);
+    max-width: 64ch;
+    margin: 7px 0 0;
+    font-size: 13px;
+    line-height: 1.58;
+}
+
+.crm-drafting-measurement-principles {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crm-drafting-measurement-principles li {
+    border-left: 2px solid var(--crm-accent);
+    color: var(--text-muted);
+    padding-left: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.crm-drafting-measurement-principles strong {
+    color: var(--text-primary);
+}
+
+.crm-draft-measurement-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.crm-draft-measurement-field {
+    min-width: 0;
+}
+
+.crm-draft-measurement-field label {
+    color: var(--text-primary);
+    display: block;
+    margin-bottom: 7px;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.crm-draft-measurement-field input,
+.crm-draft-measurement-field select {
+    border: 1px solid var(--border-soft);
+    color: var(--text-primary);
+    background: var(--surface-primary);
+    border-radius: 7px;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    font-size: 13px;
+}
+
+.crm-draft-measurement-field input:focus-visible,
+.crm-draft-measurement-field select:focus-visible {
+    outline: 2px solid var(--assistant-accent);
+    outline-offset: 2px;
+}
+
+.crm-draft-measurement-field p {
+    color: var(--text-muted);
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.crm-draft-measurement-field .validation-message {
+    color: var(--status-danger);
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+}
+
+.crm-draft-measurement-setup-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-top: 20px;
+}
+
+.crm-draft-measurement-setup-actions span {
+    color: var(--text-muted);
+    max-width: 46ch;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.crm-drafting-measurement-plan {
+    margin-top: 0;
+}
+
+.crm-drafting-measurement-plan-list {
+    display: grid;
+    gap: 9px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crm-drafting-measurement-plan-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+}
+
+.crm-drafting-measurement-plan-number {
+    border: 1px solid var(--assistant-accent);
+    color: var(--assistant-accent-strong);
+    background: var(--assistant-accent-soft);
+    border-radius: 999px;
+    flex: none;
+    min-width: 24px;
+    padding: 3px 5px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.crm-drafting-measurement-plan-list strong,
+.crm-drafting-measurement-plan-list small {
+    display: block;
+}
+
+.crm-drafting-measurement-plan-list strong {
+    color: var(--text-primary);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.crm-drafting-measurement-plan-list small {
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-size: 10px;
+}
+
+.crm-drafting-measurement-plan-note {
+    border-top: 1px solid var(--border-soft);
+    color: var(--text-muted);
+    margin: 16px 0 0;
+    padding-top: 12px;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.crm-drafting-measurement-plan-note strong {
+    color: var(--text-primary);
+}
+
+.crm-drafting-measurement-fields {
+    display: grid;
+    gap: 7px;
+    margin-top: 16px;
+}
+
+.crm-drafting-measurement-fields label,
+.crm-drafting-measurement-fields legend {
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.crm-drafting-measurement-fields input,
+.crm-drafting-measurement-fields select,
+.crm-drafting-measurement-fields textarea {
+    border: 1px solid var(--border-soft);
+    color: var(--text-primary);
+    background: var(--surface-primary);
+    border-radius: 7px;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+}
+
+.crm-drafting-measurement-fields textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.crm-drafting-measurement-fields input:focus-visible,
+.crm-drafting-measurement-fields select:focus-visible,
+.crm-drafting-measurement-fields textarea:focus-visible {
+    outline: 2px solid var(--assistant-accent);
+    outline-offset: 2px;
+}
+
+.crm-drafting-measurement-scenarios {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crm-drafting-measurement-scenarios li {
+    border: 1px solid var(--border-soft);
+    background: var(--surface-secondary);
+    border-radius: 7px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 10px;
+    font-size: 12px;
+}
+
+.crm-drafting-measurement-scenarios li.is-complete {
+    border-color: var(--status-success);
+}
+
+.crm-drafting-measurement-scenarios span {
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.crm-draft-measurement-editor {
+    border: 1px solid var(--assistant-accent);
+    background: var(--assistant-accent-soft);
+    border-radius: 10px;
+    margin-top: 14px;
+    padding: 16px;
+}
+
+.crm-draft-measurement-editor-heading {
+    align-items: flex-start;
+    gap: 16px;
+    display: flex;
+}
+
+.crm-draft-measurement-editor-heading h2 {
+    margin: 4px 0 5px;
+}
+
+.crm-draft-measurement-editor-heading p:not(.crm-eyebrow) {
+    color: var(--text-muted);
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.crm-draft-measurement-timer {
+    border: 1px solid var(--assistant-accent);
+    color: var(--assistant-accent-strong);
+    background: var(--surface-primary);
+    border-radius: 8px;
+    min-width: 116px;
+    margin-inline-start: auto;
+    padding: 8px 10px;
+    text-align: right;
+}
+
+.crm-draft-measurement-timer span {
+    display: block;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+}
+
+.crm-draft-measurement-timer small {
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+.crm-draft-measurement-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.crm-drafting-measurement-assistant-launch {
+    margin-top: 14px;
+}
+
+.crm-drafting-measurement-assistant-launch p {
+    color: var(--text-muted);
+    max-width: 74ch;
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.crm-draft-measurement-confirm {
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0;
+    display: flex;
+    font-size: 12px;
+}
+
+.crm-assistant-measurement-panel {
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--assistant-accent-soft);
+    padding: 10px 14px;
+}
+
+.crm-assistant-measurement-panel-heading {
+    align-items: flex-start;
+    gap: 10px;
+    display: flex;
+}
+
+.crm-assistant-measurement-panel-heading h3 {
+    color: var(--text-primary);
+    margin: 3px 0;
+    font-size: 12px;
+}
+
+.crm-assistant-measurement-panel-heading p:not(.crm-work-artifact-kicker),
+.crm-assistant-measurement-content > p {
+    color: var(--text-muted);
+    margin: 4px 0 0;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.crm-assistant-measurement-panel-actions {
+    display: flex;
+    gap: 4px;
+    margin-inline-start: auto;
+}
+
+.crm-assistant-measurement-content .crm-draft-measurement-editor {
+    margin-top: 10px;
+    padding: 11px;
+}
+
+.crm-assistant-measurement-content .crm-draft-measurement-editor-heading {
+    display: block;
+}
+
+.crm-assistant-measurement-content .crm-draft-measurement-timer {
+    margin: 8px 0 0;
+    text-align: left;
+}
+
+.crm-assistant-measurement-chip {
+    color: var(--assistant-accent-strong) !important;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.crm-assistant-measurement-exit {
+    border: 1px solid var(--status-danger);
+    background: var(--surface-primary);
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 9px;
+    padding: 8px;
+    display: flex;
+    font-size: 11px;
+}
+
 @media (min-width: 1024px) {
     .crm-workspace-mode-focus .crm-workspace-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -4178,6 +4559,15 @@ a {
     .crm-settings-fields,
     .crm-settings-advanced {
         padding-inline: 18px;
+    }
+
+    .crm-drafting-measurement-intro-grid,
+    .crm-draft-measurement-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .crm-drafting-measurement-intro-grid {
+        gap: 14px;
     }
 }
 

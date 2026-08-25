@@ -130,6 +130,25 @@ public partial class Evaluation
         ? $"{seconds}s"
         : $"{seconds / 60}m {seconds % 60:D2}s";
 
+    private static string FormatDuration(long? milliseconds, int fallbackSeconds) => milliseconds is null
+        ? FormatSeconds(fallbackSeconds)
+        : milliseconds.Value < 60_000
+            ? $"{milliseconds.Value / 1000d:0.0}s"
+            : $"{milliseconds.Value / 60_000}m {(milliseconds.Value % 60_000) / 1000d:00.0}s";
+
+    private static string SyntheticComparison(DraftingProductivitySummary drafting)
+    {
+        if (drafting.SyntheticReductionPercentage is null || drafting.SyntheticTypingMilliseconds is null)
+        {
+            return "Not captured";
+        }
+
+        var comparison = drafting.SyntheticReductionPercentage.Value;
+        return comparison >= 0m
+            ? $"{comparison:0.0}% reduction at {drafting.StandardWordsPerMinute} WPM"
+            : $"{-comparison:0.0}% slower at {drafting.StandardWordsPerMinute} WPM";
+    }
+
     private static string ContextSummary(CrmContextSnapshot? context)
     {
         if (context is null)

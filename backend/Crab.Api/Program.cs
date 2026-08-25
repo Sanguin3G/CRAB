@@ -92,6 +92,9 @@ if (aiPostgresIsConfigured)
     builder.Services.AddScoped<KnowledgeIngestionService>();
     builder.Services.AddSingleton<IReminderService, ReminderService>();
     builder.Services.AddSingleton<IApprovedEmailActionStore, PostgresApprovedEmailActionStore>();
+    builder.Services.AddSingleton<DraftMeasurementBenchmarkProvider>();
+    builder.Services.AddSingleton<IEvaluationReportPublisher, FileEvaluationReportPublisher>();
+    builder.Services.AddSingleton<IDraftMeasurementService, DraftMeasurementService>();
 }
 else
 {
@@ -99,6 +102,7 @@ else
     builder.Services.AddSingleton<IKnowledgeSearch, UnavailableKnowledgeSearch>();
     builder.Services.AddSingleton<IReminderService, UnavailableReminderService>();
     builder.Services.AddSingleton<IApprovedEmailActionStore, UnavailableApprovedEmailActionStore>();
+    builder.Services.AddSingleton<IDraftMeasurementService, UnavailableDraftMeasurementService>();
 }
 
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();

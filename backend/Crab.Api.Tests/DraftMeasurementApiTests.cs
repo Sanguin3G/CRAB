@@ -1,0 +1,127 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Crab.Api.Evaluation;
+using Crab.Contracts.Evaluation;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Crab.Api.Tests;
+
+public sealed class DraftMeasurementApiTests
+{
+    [Fact]
+    public async Task Benchmark_returns_safe_public_scenarios_without_canonical_reference_text()
+    {
+        var service = new StubDraftMeasurementService();
+        using var factory = CreateFactory(service);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/evaluation/drafting/benchmark");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var benchmark = await response.Content.ReadFromJsonAsync<DraftMeasurementBenchmark>(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        });
+        Assert.NotNull(benchmark);
+        Assert.Equal("CRAB-DRAFT-v1", benchmark.Version);
+        Assert.Equal(60, benchmark.StandardWordsPerMinute);
+        Assert.Single(benchmark.Scenarios);
+    }
+
+    [Fact]
+    public async Task Record_condition_forwards_expected_version_and_server_timing_payload()
+    {
+        var service = new StubDraftMeasurementService();
+        using var factory = CreateFactory(service);
+        using var client = factory.CreateClient();
+        var runId = Guid.NewGuid();
+        var request = new DraftMeasurementConditionTimingRequest(
+            DraftMeasurementCondition.Manual,
+            5000,
+            1200,
+            0,
+            false,
+            false,
+            [new DraftMeasurementFieldTiming("body", 1200)]);
+
+        using var response = await client.PutAsJsonAsync($"/api/evaluation/drafting/runs/{runId}/scenarios/DRAFT-001/condition?expectedVersion=3", request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(3, service.ExpectedVersion);
+        Assert.Equal(5000, service.LastTiming?.WallClockMilliseconds);
+        Assert.Equal("DRAFT-001", service.ScenarioId);
+    }
+
+    private static WebApplicationFactory<Program> CreateFactory(StubDraftMeasurementService service) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IDraftMeasurementService>();
+                services.AddSingleton<IDraftMeasurementService>(service);
+            }));
+
+    private sealed class StubDraftMeasurementService : IDraftMeasurementService
+    {
+        private readonly DraftMeasurementBenchmark benchmark = new(
+            "CRAB-DRAFT-v1",
+            60,
+            [new DraftMeasurementBenchmarkScenario(
+                "DRAFT-001",
+                "Synthetic email",
+                "EmailDraft",
+                "Synthetic context",
+                [DraftMeasurementCondition.Manual, DraftMeasurementCondition.CrabAssisted],
+                "Prepare",
+                "Draft")],
+            "Wall-clock is primary.");
+
+        public int ExpectedVersion { get; private set; }
+
+        public string? ScenarioId { get; private set; }
+
+        public DraftMeasurementConditionTimingRequest? LastTiming { get; private set; }
+
+        public Task<DraftMeasurementBenchmark> GetBenchmarkAsync(CancellationToken cancellationToken = default) => Task.FromResult(benchmark);
+
+        public Task<DraftMeasurementRun> CreateAsync(CreateDraftMeasurementRunRequest request, CancellationToken cancellationToken = default) => Task.FromResult(CreateRun());
+
+        public Task<DraftMeasurementRun?> GetAsync(Guid runId, CancellationToken cancellationToken = default) => Task.FromResult<DraftMeasurementRun?>(CreateRun(runId));
+
+        public Task<DraftMeasurementRun> RecordConditionAsync(Guid runId, string scenarioId, DraftMeasurementConditionTimingRequest request, int expectedVersion, CancellationToken cancellationToken = default)
+        {
+            ExpectedVersion = expectedVersion;
+            ScenarioId = scenarioId;
+            LastTiming = request;
+            return Task.FromResult(CreateRun(runId));
+        }
+
+        public Task<DraftMeasurementRun> PublishAsync(Guid runId, int expectedVersion, CancellationToken cancellationToken = default) => Task.FromResult(CreateRun(runId));
+
+        public Task<DraftingProductivitySummary> ImportAndPublishAsync(DraftingMeasurementSet measurementSet, CancellationToken cancellationToken = default) =>
+            Task.FromResult(DraftingProductivityCalculator.Calculate(measurementSet));
+
+        private static DraftMeasurementRun CreateRun(Guid? id = null) => new(
+            id ?? Guid.NewGuid(),
+            "CRAB-DRAFT-v1",
+            "Internal evaluator",
+            DraftMeasurementParticipantType.InternalEvaluator,
+            DraftMeasurementCaptureMethod.BuiltInTimer,
+            60,
+            DraftMeasurementRunStatus.InProgress,
+            DateTimeOffset.UtcNow,
+            null,
+            null,
+            3,
+            [new DraftMeasurementScenarioResult("DRAFT-001", "Synthetic email", "EmailDraft", [DraftMeasurementCondition.Manual, DraftMeasurementCondition.CrabAssisted], null, null, false, null, null, 1000, null)],
+            null,
+            null,
+            null,
+            null,
+            false,
+            false);
+    }
+}

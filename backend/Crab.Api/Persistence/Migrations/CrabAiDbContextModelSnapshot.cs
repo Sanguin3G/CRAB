@@ -124,6 +124,92 @@ namespace Crab.Api.Persistence.Migrations
                     b.ToTable("approved_email_actions", (string)null);
                 });
 
+            modelBuilder.Entity("Crab.Api.Persistence.DraftMeasurementRunEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BenchmarkVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CaptureMethod")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ParticipantAlias")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ParticipantLabel")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ParticipantType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("StandardWordsPerMinute")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BenchmarkVersion", "CreatedAtUtc");
+
+                    b.ToTable("draft_measurement_runs", (string)null);
+                });
+
+            modelBuilder.Entity("Crab.Api.Persistence.DraftScenarioMeasurementEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CrabTimingJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ManualTimingJson")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ScenarioId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunId", "ScenarioId")
+                        .IsUnique();
+
+                    b.ToTable("draft_scenario_measurements", (string)null);
+                });
+
             modelBuilder.Entity("Crab.Api.Persistence.KnowledgeChunkEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -287,6 +373,17 @@ namespace Crab.Api.Persistence.Migrations
                     b.ToTable("rm_reminders", (string)null);
                 });
 
+            modelBuilder.Entity("Crab.Api.Persistence.DraftScenarioMeasurementEntity", b =>
+                {
+                    b.HasOne("Crab.Api.Persistence.DraftMeasurementRunEntity", "Run")
+                        .WithMany("Scenarios")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Run");
+                });
+
             modelBuilder.Entity("Crab.Api.Persistence.KnowledgeChunkEntity", b =>
                 {
                     b.HasOne("Crab.Api.Persistence.KnowledgeDocumentEntity", "Document")
@@ -296,6 +393,11 @@ namespace Crab.Api.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("Crab.Api.Persistence.DraftMeasurementRunEntity", b =>
+                {
+                    b.Navigation("Scenarios");
                 });
 
             modelBuilder.Entity("Crab.Api.Persistence.KnowledgeDocumentEntity", b =>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Pgvector.EntityFrameworkCore;
+using Crab.Contracts.Evaluation;
 using Crab.Contracts.Reminders;
 
 namespace Crab.Api.Persistence;
@@ -15,6 +16,10 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
     public DbSet<RmReminderEntity> RmReminders => Set<RmReminderEntity>();
 
     public DbSet<ApprovedEmailActionEntity> ApprovedEmailActions => Set<ApprovedEmailActionEntity>();
+
+    public DbSet<DraftMeasurementRunEntity> DraftMeasurementRuns => Set<DraftMeasurementRunEntity>();
+
+    public DbSet<DraftScenarioMeasurementEntity> DraftScenarioMeasurements => Set<DraftScenarioMeasurementEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,6 +95,32 @@ public sealed class CrabAiDbContext(DbContextOptions<CrabAiDbContext> options) :
         emailAction.Property(item => item.CreatedAtUtc).IsRequired();
         emailAction.Property(item => item.UpdatedAtUtc).IsRequired();
         emailAction.HasIndex(item => new { item.ConversationId, item.ArtifactId }).IsUnique();
+
+        var measurementRun = modelBuilder.Entity<DraftMeasurementRunEntity>();
+        measurementRun.ToTable("draft_measurement_runs");
+        measurementRun.HasKey(item => item.Id);
+        measurementRun.Property(item => item.BenchmarkVersion).HasMaxLength(64).IsRequired();
+        measurementRun.Property(item => item.ParticipantLabel).HasMaxLength(128).IsRequired();
+        measurementRun.Property(item => item.ParticipantAlias).HasMaxLength(128);
+        measurementRun.Property(item => item.ParticipantType).HasConversion<string>().HasMaxLength(32).IsRequired();
+        measurementRun.Property(item => item.CaptureMethod).HasConversion<string>().HasMaxLength(32).IsRequired();
+        measurementRun.Property(item => item.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+        measurementRun.Property(item => item.StandardWordsPerMinute).IsRequired();
+        measurementRun.Property(item => item.CreatedAtUtc).IsRequired();
+        measurementRun.Property(item => item.Version).IsConcurrencyToken();
+        measurementRun.HasIndex(item => new { item.BenchmarkVersion, item.CreatedAtUtc });
+
+        var scenarioMeasurement = modelBuilder.Entity<DraftScenarioMeasurementEntity>();
+        scenarioMeasurement.ToTable("draft_scenario_measurements");
+        scenarioMeasurement.HasKey(item => item.Id);
+        scenarioMeasurement.Property(item => item.ScenarioId).HasMaxLength(64).IsRequired();
+        scenarioMeasurement.Property(item => item.ManualTimingJson);
+        scenarioMeasurement.Property(item => item.CrabTimingJson);
+        scenarioMeasurement.HasIndex(item => new { item.RunId, item.ScenarioId }).IsUnique();
+        scenarioMeasurement.HasOne(item => item.Run)
+            .WithMany(item => item.Scenarios)
+            .HasForeignKey(item => item.RunId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -181,4 +212,50 @@ public sealed class ApprovedEmailActionEntity
     public DateTimeOffset UpdatedAtUtc { get; set; }
 
     public DateTimeOffset? SentAtUtc { get; set; }
+}
+
+/// <summary>Mutable, metadata-only evidence for a repeatable drafting-time measurement run.</summary>
+public sealed class DraftMeasurementRunEntity
+{
+    public Guid Id { get; set; }
+
+    public string BenchmarkVersion { get; set; } = string.Empty;
+
+    public string ParticipantLabel { get; set; } = string.Empty;
+
+    public string? ParticipantAlias { get; set; }
+
+    public DraftMeasurementParticipantType ParticipantType { get; set; }
+
+    public DraftMeasurementCaptureMethod CaptureMethod { get; set; }
+
+    public int StandardWordsPerMinute { get; set; }
+
+    public DraftMeasurementRunStatus Status { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
+
+    public DateTimeOffset? CompletedAtUtc { get; set; }
+
+    public DateTimeOffset? PublishedAtUtc { get; set; }
+
+    public int Version { get; set; }
+
+    public List<DraftScenarioMeasurementEntity> Scenarios { get; set; } = [];
+}
+
+/// <summary>Per-scenario aggregate timing JSON. No keystrokes, clipboard content, or draft content is recorded.</summary>
+public sealed class DraftScenarioMeasurementEntity
+{
+    public Guid Id { get; set; }
+
+    public Guid RunId { get; set; }
+
+    public DraftMeasurementRunEntity Run { get; set; } = null!;
+
+    public string ScenarioId { get; set; } = string.Empty;
+
+    public string? ManualTimingJson { get; set; }
+
+    public string? CrabTimingJson { get; set; }
 }

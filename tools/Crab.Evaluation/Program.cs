@@ -1,8 +1,8 @@
 using Crab.Evaluation;
 using Crab.Contracts.Evaluation;
+using System.Net.Http.Json;
 
 var arguments = EvaluationCommandLine.Parse(args);
-EvaluationReport report;
 
 if (arguments.AttachMeasurements)
 {
@@ -11,20 +11,21 @@ if (arguments.AttachMeasurements)
         throw new ArgumentException("--attach-measurements requires --measurements <path>.");
     }
 
-    var latest = await EvaluationReportWriter.ReadLatestAsync(arguments.OutputDirectory)
-        ?? throw new InvalidOperationException("No completed evaluation report is available to augment.");
-    var draftingProductivity = await EvaluationRunner.LoadProductivityAsync(arguments.MeasurementsPath, CancellationToken.None)
+    var measurementSet = await EvaluationRunner.LoadMeasurementSetAsync(arguments.MeasurementsPath, CancellationToken.None)
         ?? throw new InvalidDataException("The drafting measurement file contains no completed measurements.");
 
-    report = latest with { DraftingProductivity = draftingProductivity };
-    Console.WriteLine($"Attached {draftingProductivity.MeasurementSetVersion} to {latest.EvaluationSetVersion} without running live evaluation cases.");
+    using var client = new HttpClient { BaseAddress = new Uri(arguments.ApiBaseUrl, "/") };
+    using var response = await client.PostAsJsonAsync("api/evaluation/drafting/import-and-publish", measurementSet);
+    response.EnsureSuccessStatusCode();
+    var draftingProductivity = await response.Content.ReadFromJsonAsync<DraftingProductivitySummary>()
+        ?? throw new InvalidDataException("Crab.Api returned an empty drafting productivity summary.");
+    Console.WriteLine($"Attached {draftingProductivity.MeasurementSetVersion} through Crab.Api without running live evaluation cases.");
+    return 0;
 }
-else
-{
-    var evaluationSet = await EvaluationSetLoader.LoadAsync(arguments.SetPath);
-    var runner = new EvaluationRunner(arguments.ApiBaseUrl, minimumTurnInterval: arguments.MinimumTurnInterval);
-    report = await runner.RunAsync(evaluationSet, arguments.Profile, arguments.MeasurementsPath);
-}
+
+var evaluationSet = await EvaluationSetLoader.LoadAsync(arguments.SetPath);
+var runner = new EvaluationRunner(arguments.ApiBaseUrl, minimumTurnInterval: arguments.MinimumTurnInterval);
+var report = await runner.RunAsync(evaluationSet, arguments.Profile, arguments.MeasurementsPath);
 
 await EvaluationReportWriter.PublishAsync(report, arguments.OutputDirectory);
 

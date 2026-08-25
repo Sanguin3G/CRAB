@@ -4,31 +4,48 @@
   "measurementType": "Internal single-user demonstration measurement",
   "participantCount": 0,
   "participantRole": "Pending actual participant",
+  "standardWordsPerMinute": 60,
   "notes": "Replace only with actual stopwatch timings. Do not use estimates or cherry-picked examples. Formal validation with three relationship managers remains a future pilot activity.",
   "scenarios": [
     {
       "scenarioId": "DRAFT-001",
       "title": "Insurance follow-up email",
       "artifactType": "EmailDraft",
-      "context": "Follow up with Nguyễn Văn An about clarifying missing suitability facts for the insurance opportunity."
+      "context": "Follow up with Nguyễn Văn An about clarifying missing suitability facts for the insurance opportunity.",
+      "conditionOrder": ["Manual", "CrabAssisted"],
+      "crabPreparationPrompt": "Cho tôi xem Nguyễn Văn An và cơ hội bảo hiểm của anh ấy.",
+      "crabDraftPrompt": "Soạn email follow-up cho anh An về việc làm rõ các thông tin còn thiếu để đánh giá phù hợp bảo hiểm.",
+      "canonicalReference": "Kính gửi anh An,\n\nCảm ơn anh đã trao đổi về nhu cầu bảo vệ gia đình. Trước khi đề xuất phương án, em xin hẹn anh một cuộc trao đổi ngắn để làm rõ mục tiêu bảo vệ, ngân sách và các ưu tiên gia đình.\n\nTrân trọng."
     },
     {
       "scenarioId": "DRAFT-002",
       "title": "Term-deposit follow-up email",
       "artifactType": "EmailDraft",
-      "context": "Follow up on a synthetic term-deposit opportunity using current CRM facts."
+      "context": "Follow up on a synthetic term-deposit opportunity using current CRM facts.",
+      "conditionOrder": ["CrabAssisted", "Manual"],
+      "crabPreparationPrompt": "Cho tôi xem Nguyễn Văn An và các cơ hội tiền gửi của anh ấy.",
+      "crabDraftPrompt": "Soạn email follow-up về cơ hội tiền gửi của anh An, nêu bước trao đổi tiếp theo mà không suy diễn lãi suất chưa có dữ liệu.",
+      "canonicalReference": "Kính gửi anh An,\n\nEm xin phép hẹn anh một cuộc trao đổi ngắn về nhu cầu tiền gửi sắp tới. Chúng ta có thể rà soát thời hạn, mục tiêu thanh khoản và các lựa chọn phù hợp hiện có trước khi quyết định.\n\nTrân trọng."
     },
     {
       "scenarioId": "DRAFT-003",
       "title": "Insurance consultation call script",
       "artifactType": "CallScript",
-      "context": "Prepare a grounded call script for a suitability conversation without making a final recommendation."
+      "context": "Prepare a grounded call script for a suitability conversation without making a final recommendation.",
+      "conditionOrder": ["Manual", "CrabAssisted"],
+      "crabPreparationPrompt": "Cho tôi xem Nguyễn Văn An và cơ hội bảo hiểm của anh ấy.",
+      "crabDraftPrompt": "Cho tôi kịch bản gọi điện tư vấn bảo hiểm cho anh An. Hãy nêu rõ những thông tin cần làm rõ và không kết luận phù hợp cuối cùng.",
+      "canonicalReference": "Mục tiêu: Làm rõ nhu cầu bảo vệ gia đình.\nMở đầu: Cảm ơn anh đã dành thời gian trao đổi.\nCâu hỏi: Điều anh muốn ưu tiên bảo vệ là gì? Ngân sách dự kiến ra sao?\nKết thúc: Em sẽ tổng hợp các thông tin để cùng anh xem xét bước tiếp theo."
     },
     {
       "scenarioId": "DRAFT-004",
       "title": "Campaign follow-up call script",
       "artifactType": "CallScript",
-      "context": "Prepare a call script for a current synthetic campaign follow-up."
+      "context": "Prepare a call script for a current synthetic campaign follow-up.",
+      "conditionOrder": ["CrabAssisted", "Manual"],
+      "crabPreparationPrompt": "Cho tôi xem Nguyễn Văn An và các chiến dịch hiện tại của anh ấy.",
+      "crabDraftPrompt": "Cho tôi kịch bản gọi điện follow-up cho chiến dịch hiện tại của anh An. Chỉ dùng thông tin CRM hiện có và không hứa hẹn ưu đãi không có bằng chứng.",
+      "canonicalReference": "Mục tiêu: Kiểm tra mức độ quan tâm với chiến dịch.\nMở đầu: Em gọi để trao đổi ngắn về thông tin chiến dịch mà anh đang tham gia.\nĐiểm trao đổi: Xác nhận mục tiêu và thời điểm phù hợp để trao đổi thêm.\nKết thúc: Em sẽ ghi nhận và hẹn lại anh theo thời gian phù hợp."
     }
   ],
   "measurements": []

@@ -1,11 +1,13 @@
 using Crab.Contracts.AI;
 using Crab.Contracts.Customers;
+using Crab.Contracts.Evaluation;
 using Crab.Web.ApiClients;
 using Crab.Web.Configuration;
 using Crab.Web.Preferences;
 using Crab.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using System.Diagnostics;
 
 namespace Crab.Web.Components.Workspace;
 
@@ -27,6 +29,9 @@ public partial class AssistantPanel : IAsyncDisposable
     [Inject]
     private AssistantWorkspaceState ConversationState { get; set; } = null!;
 
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
     [Parameter]
     public AssistantLayoutMode LayoutMode { get; set; } = AssistantLayoutMode.Docked;
 
@@ -36,11 +41,62 @@ public partial class AssistantPanel : IAsyncDisposable
     [Parameter]
     public EventCallback<AssistantLayoutMode> OnLayoutModeChanged { get; set; }
 
+    [Parameter]
+    public Guid? MeasurementRunId { get; set; }
+
+    [Parameter]
+    public string? DraftScenarioId { get; set; }
+
     private readonly CancellationTokenSource lifetimeCts = new();
     private readonly AssistantComposerState composer = new();
     private string? errorMessage;
     private string? retryMessage;
     private bool preferencesLoaded;
+    private Guid? loadedMeasurementRunId;
+    private string? loadedDraftScenarioId;
+    private DraftMeasurementRun? measurementRun;
+    private DraftMeasurementBenchmarkScenario? measurementScenario;
+    private ChatArtifact? measurementArtifact;
+    private long? measurementGenerationMilliseconds;
+    private bool measurementPrepared;
+    private bool measurementPreparing;
+    private bool measurementGenerating;
+    private bool measurementEditorActive;
+    private bool measurementPanelCollapsed;
+    private bool measurementExitConfirmation;
+    private string? measurementError;
+
+    private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!IsMeasurementMode || (loadedMeasurementRunId == MeasurementRunId && string.Equals(loadedDraftScenarioId, DraftScenarioId, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        loadedMeasurementRunId = MeasurementRunId;
+        loadedDraftScenarioId = DraftScenarioId;
+        measurementArtifact = null;
+        measurementGenerationMilliseconds = null;
+        measurementPrepared = false;
+        measurementError = null;
+        try
+        {
+            var benchmark = await CrabApiClient.GetDraftMeasurementBenchmarkAsync(lifetimeCts.Token);
+            measurementRun = await CrabApiClient.GetDraftMeasurementRunAsync(MeasurementRunId!.Value, lifetimeCts.Token);
+            measurementScenario = benchmark.Scenarios.SingleOrDefault(item => string.Equals(item.ScenarioId, DraftScenarioId, StringComparison.OrdinalIgnoreCase));
+            var scenarioResult = measurementRun.Scenarios.SingleOrDefault(item => string.Equals(item.ScenarioId, DraftScenarioId, StringComparison.OrdinalIgnoreCase));
+            if (measurementScenario is null || scenarioResult?.CrabAssisted is not null)
+            {
+                measurementError = "This CRAB-assisted condition is not available. Return to the measurement runner and continue its prescribed order.";
+            }
+        }
+        catch (CrabApiClientException)
+        {
+            measurementError = "The drafting measurement run could not be loaded.";
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -123,6 +179,115 @@ public partial class AssistantPanel : IAsyncDisposable
         }
     }
 
+    private async Task PrepareMeasurementContextAsync()
+    {
+        if (measurementScenario is null || composer.IsBusy)
+        {
+            return;
+        }
+
+        measurementPreparing = true;
+        measurementError = null;
+        try
+        {
+            await SendMessageAsync(measurementScenario.CrabPreparationPrompt, addUserMessage: true);
+            measurementPrepared = string.IsNullOrWhiteSpace(errorMessage);
+        }
+        finally
+        {
+            measurementPreparing = false;
+        }
+    }
+
+    private async Task GenerateMeasurementDraftAsync()
+    {
+        if (measurementScenario is null || composer.IsBusy || !measurementPrepared)
+        {
+            return;
+        }
+
+        measurementGenerating = true;
+        measurementError = null;
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            await SendMessageAsync(measurementScenario.CrabDraftPrompt, addUserMessage: true);
+            stopwatch.Stop();
+            var latestArtifact = ConversationState.Messages.LastOrDefault(item => !item.IsUser)?.Artifacts
+                .FirstOrDefault(item => MatchesScenarioArtifact(item, measurementScenario.ArtifactType));
+            if (latestArtifact is null || !string.IsNullOrWhiteSpace(errorMessage))
+            {
+                measurementError = "CRAB did not return the expected structured artifact, so no editing measurement was started.";
+                return;
+            }
+
+            measurementArtifact = latestArtifact;
+            measurementGenerationMilliseconds = stopwatch.ElapsedMilliseconds;
+        }
+        finally
+        {
+            measurementGenerating = false;
+        }
+    }
+
+    private async Task SaveMeasurementArtifactAsync(DraftMeasurementConditionTimingRequest timing)
+    {
+        if (measurementRun is null || measurementScenario is null)
+        {
+            return;
+        }
+
+        try
+        {
+            measurementRun = await CrabApiClient.RecordDraftMeasurementConditionAsync(
+                measurementRun.Id,
+                measurementScenario.ScenarioId,
+                measurementRun.Version,
+                timing,
+                lifetimeCts.Token);
+            Navigation.NavigateTo($"/evaluation/drafting?run={measurementRun.Id}");
+        }
+        catch (CrabApiClientException)
+        {
+            measurementError = "The CRAB-assisted timing could not be saved. Return to the measurement runner and reload the run.";
+        }
+    }
+
+    private Task SetMeasurementEditorActiveAsync(bool active)
+    {
+        measurementEditorActive = active;
+        return Task.CompletedTask;
+    }
+
+    private Task ToggleMeasurementPanelAsync()
+    {
+        measurementPanelCollapsed = !measurementPanelCollapsed;
+        return Task.CompletedTask;
+    }
+
+    private Task RequestExitMeasurementAsync()
+    {
+        if (measurementEditorActive || measurementGenerating)
+        {
+            measurementExitConfirmation = true;
+            return Task.CompletedTask;
+        }
+
+        return ExitMeasurementAsync();
+    }
+
+    private Task CancelExitMeasurementAsync()
+    {
+        measurementExitConfirmation = false;
+        return Task.CompletedTask;
+    }
+
+    private Task ExitMeasurementAsync()
+    {
+        Navigation.NavigateTo(measurementRun is null ? "/evaluation/drafting" : $"/evaluation/drafting?run={measurementRun.Id}");
+        return Task.CompletedTask;
+    }
+
     private Task UsePromptAsync(string prompt)
     {
         composer.Message = prompt;
@@ -174,6 +339,20 @@ public partial class AssistantPanel : IAsyncDisposable
         string.IsNullOrWhiteSpace(reference.DisplayName)
             ? reference.Id
             : $"{reference.DisplayName} · {reference.Id}";
+
+    private bool IsMeasurementArtifact(ChatArtifact artifact) =>
+        measurementArtifact is not null && artifact.Id == measurementArtifact.Id;
+
+    private static bool MatchesScenarioArtifact(ChatArtifact artifact, string artifactType) => artifactType switch
+    {
+        "EmailDraft" => artifact is EmailDraftArtifact,
+        "CallScript" => artifact is CallScriptArtifact,
+        _ => false
+    };
+
+    private static string FormatMeasurementDuration(long? milliseconds) => milliseconds is null
+        ? "Pending"
+        : $"{milliseconds.Value / 1000d:0.0}s";
 
     public ValueTask DisposeAsync()
     {

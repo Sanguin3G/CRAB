@@ -6,6 +6,12 @@ namespace Crab.Web.Components.Pages;
 
 public partial class Assistant
 {
+    [Parameter, SupplyParameterFromQuery(Name = "measurementRunId")]
+    public Guid? MeasurementRunId { get; set; }
+
+    [Parameter, SupplyParameterFromQuery(Name = "draftScenario")]
+    public string? DraftScenarioId { get; set; }
+
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 

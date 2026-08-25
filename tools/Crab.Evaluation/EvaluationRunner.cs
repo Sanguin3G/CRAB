@@ -242,6 +242,24 @@ public sealed class EvaluationRunner
         string? measurementsPath,
         CancellationToken cancellationToken)
     {
+        var measurementSet = await LoadMeasurementSetAsync(measurementsPath, cancellationToken);
+        if (measurementSet is null)
+        {
+            return null;
+        }
+
+        if (measurementSet.Measurements.Count == 0)
+        {
+            return null;
+        }
+
+        return DraftingProductivityCalculator.Calculate(measurementSet);
+    }
+
+    internal static async Task<DraftingMeasurementSet?> LoadMeasurementSetAsync(
+        string? measurementsPath,
+        CancellationToken cancellationToken)
+    {
         if (string.IsNullOrWhiteSpace(measurementsPath) || !File.Exists(measurementsPath))
         {
             return null;
@@ -249,7 +267,7 @@ public sealed class EvaluationRunner
 
         await using var stream = File.OpenRead(measurementsPath);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-        var measurementSet = document.RootElement.ValueKind == JsonValueKind.Array
+        return document.RootElement.ValueKind == JsonValueKind.Array
             ? new DraftingMeasurementSet(
                 "CRAB-DRAFT-v1",
                 "Unspecified internal participant",
@@ -260,13 +278,6 @@ public sealed class EvaluationRunner
                 ParticipantRole: "Unspecified internal participant")
             : document.RootElement.Deserialize<DraftingMeasurementSet>(JsonOptions)
                 ?? throw new InvalidDataException($"Drafting measurement file '{measurementsPath}' is empty or invalid.");
-
-        if (measurementSet.Measurements.Count == 0)
-        {
-            return null;
-        }
-
-        return DraftingProductivityCalculator.Calculate(measurementSet);
     }
 
     private static void AddUnique<T>(List<T> destination, IEnumerable<T> source)
@@ -277,121 +288,6 @@ public sealed class EvaluationRunner
             {
                 destination.Add(item);
             }
-        }
-    }
-}
-
-public static class DraftingProductivityCalculator
-{
-    public static DraftingProductivitySummary Calculate(DraftingMeasurementSet measurementSet)
-    {
-        ArgumentNullException.ThrowIfNull(measurementSet);
-
-        if (string.IsNullOrWhiteSpace(measurementSet.MeasurementSetVersion))
-        {
-            throw new ArgumentException("Measurement set version is required.", nameof(measurementSet));
-        }
-
-        if (measurementSet.Measurements.Count == 0)
-        {
-            throw new ArgumentException("At least one drafting measurement is required.", nameof(measurementSet));
-        }
-
-        if (string.IsNullOrWhiteSpace(measurementSet.ParticipantLabel) ||
-            string.IsNullOrWhiteSpace(measurementSet.MeasurementType) ||
-            string.IsNullOrWhiteSpace(measurementSet.ParticipantRole) ||
-            measurementSet.ParticipantCount < 1)
-        {
-            throw new ArgumentException(
-                "A completed drafting measurement set requires a participant label, role, measurement type, and positive participant count.",
-                nameof(measurementSet));
-        }
-
-        var invalidScenarioIds = measurementSet.Measurements
-            .Where(measurement => !measurement.IsValid)
-            .Select(measurement => measurement.ScenarioId ?? measurement.Scenario)
-            .ToArray();
-        if (invalidScenarioIds.Length > 0)
-        {
-            throw new ArgumentException(
-                $"Invalid drafting measurement(s): {string.Join(", ", invalidScenarioIds)}. Manual seconds must be positive and generation/edit seconds cannot be negative.",
-                nameof(measurementSet));
-        }
-
-        ValidateScenarioCoverage(measurementSet);
-
-        var manualSeconds = measurementSet.Measurements.Sum(measurement => measurement.ManualSeconds);
-        var crabTotalSeconds = measurementSet.Measurements.Sum(measurement => measurement.CrabTotalSeconds);
-        var reduction = decimal.Round((manualSeconds - crabTotalSeconds) * 100m / manualSeconds, 1);
-
-        return new DraftingProductivitySummary(
-            measurementSet.Measurements,
-            reduction,
-            string.IsNullOrWhiteSpace(measurementSet.MeasurementType)
-                ? "Internal demonstration measurement"
-                : measurementSet.MeasurementType,
-            string.IsNullOrWhiteSpace(measurementSet.Notes)
-                ? "Formal validation with three relationship managers remains a pilot/demo-day activity."
-                : measurementSet.Notes,
-            measurementSet.MeasurementSetVersion,
-            manualSeconds,
-            crabTotalSeconds,
-            measurementSet.ParticipantCount,
-            measurementSet.ParticipantRole);
-    }
-
-    private static void ValidateScenarioCoverage(DraftingMeasurementSet measurementSet)
-    {
-        if (measurementSet.Scenarios.Count == 0)
-        {
-            return;
-        }
-
-        var scenarioIds = measurementSet.Scenarios
-            .Select(scenario => scenario.ScenarioId)
-            .ToArray();
-        var duplicateScenarioIds = scenarioIds
-            .GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
-            .Where(group => group.Count() > 1)
-            .Select(group => group.Key)
-            .ToArray();
-        if (duplicateScenarioIds.Length > 0 || scenarioIds.Any(string.IsNullOrWhiteSpace))
-        {
-            throw new ArgumentException(
-                "Drafting scenario IDs must be present and unique.",
-                nameof(measurementSet));
-        }
-
-        var measurementIds = measurementSet.Measurements
-            .Select(measurement => measurement.ScenarioId)
-            .ToArray();
-        if (measurementIds.Any(string.IsNullOrWhiteSpace))
-        {
-            throw new ArgumentException(
-                "Measurements for a predefined drafting set must include a scenario ID.",
-                nameof(measurementSet));
-        }
-
-        var duplicateMeasurementIds = measurementIds
-            .Cast<string>()
-            .GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
-            .Where(group => group.Count() > 1)
-            .Select(group => group.Key)
-            .ToArray();
-        if (duplicateMeasurementIds.Length > 0)
-        {
-            throw new ArgumentException(
-                $"Duplicate drafting measurement scenario IDs: {string.Join(", ", duplicateMeasurementIds)}.",
-                nameof(measurementSet));
-        }
-
-        var expectedIds = scenarioIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var measuredIds = measurementIds.Cast<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!expectedIds.SetEquals(measuredIds))
-        {
-            throw new ArgumentException(
-                "A completed drafting measurement set must include exactly one measurement for every predefined scenario.",
-                nameof(measurementSet));
         }
     }
 }

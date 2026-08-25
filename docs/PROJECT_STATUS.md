@@ -10,11 +10,12 @@ actions.
 
 ## Current milestone
 
-Day 10 evaluation and demo-readiness implementation complete for the demo
-scope: `CRAB-EVAL-v1` provides an explicit real-Gemini evaluator, safe result
+Day 10 proof infrastructure is implemented for the demo scope:
+`CRAB-EVAL-v1` provides an explicit real-Gemini evaluator, safe result
 snapshots, an Evaluation page, provenance, readiness checks, and a guarded
-reset. Internal drafting-time measurement remains pending because no actual
-timings have been supplied; CRAB does not manufacture a productivity claim.
+reset. `CRAB-DRAFT-v1` now has an interactive, repeatable measurement runner.
+Day 10 closure remains intentionally pending until an actual participant
+completes and explicitly publishes a valid four-scenario observation.
 
 ## Implemented
 
@@ -136,6 +137,13 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   the agent/provider boundary portable in principle, but a tested fallback
   requires an actual provider package, credentials, and tool-calling
   verification.
+- `CRAB-DRAFT-v1` has a dedicated Evaluation-launched runner with persisted
+  repeatable runs, prescribed alternating condition order, browser-monotonic
+  wall-clock timing, five-second active-edit diagnostics, paste/interruption
+  flags, a manual-entry fallback, and explicit server-validated publication.
+  It stores aggregate field durations only—never keystrokes or clipboard
+  content—and does not rerun Gemini when publishing onto the existing 26-case
+  report.
 
 ### Workflow
 
@@ -156,8 +164,8 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   authentication, durable agent session, or background reminder scheduler is
   implemented.
 - drafting-time reduction is intentionally unmeasured until an actual internal
-  participant records manual and CRAB-plus-edit timings; formal three-RM
-  validation is still pilot work.
+  participant completes and publishes a valid `CRAB-DRAFT-v1` run; formal
+  three-RM validation is still pilot work.
 - the latest small local observation met median latency targets, while P95 was
   5.63 seconds simple and 16.99 seconds complex, above both corresponding
   challenge thresholds; this is an observed provider/local-stack result, not
@@ -276,13 +284,16 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   interactive case-detail affordance, and an explicit zero-failure filter
   state. It continues to describe `26/26` as a pass rate for `CRAB-EVAL-v1`,
   not universal model accuracy.
-- Day 10 drafting closure: `CRAB-DRAFT-v1` is now a reviewable four-scenario
-  measurement set with participant attribution, full-scenario coverage
-  validation, weighted aggregate reduction logic, report-detail support, and
-  a non-Gemini command to attach valid timings to the latest completed report.
-  The current report remains `Not measured` because no real internal manual,
-  generation, and edit timings were supplied; no participant data was
-  fabricated. Formal three-RM validation remains future pilot work.
+- Day 10 drafting measurement: `CRAB-DRAFT-v1` is a reviewable four-scenario
+  benchmark with participant attribution, full-scenario coverage validation,
+  weighted aggregate reduction logic, report-detail support, and an
+  Evaluation-launched smart timer. The timer captures wall-clock and safe
+  aggregate interaction evidence in the browser, while the API validates and
+  publishes only complete measurements onto the latest completed report
+  without a Gemini rerun. The current report remains `Not measured` because no
+  real internal manual, generation, and edit timings were supplied; no
+  participant data was fabricated. Formal three-RM validation remains future
+  pilot work.
 - Day 10 demo-check: pass — Docker PostgreSQL and Mailpit, pgvector and four
   documents/18 chunks, SMTP/UI reachability, Mock CRM, MCP health and five
   tools, API, CUS-001, and the latest DemoCritical result all passed.
@@ -294,10 +305,12 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   distinct Evaluation checkmark and System Status monitor icons, explicit
   Evaluation page identity, methodology disclosure, derived median/P95
   wording, case-detail affordance, and the empty Failures filter state.
-- Day 10 code verification: pass — Tailwind build, solution build (0 warnings/
-  errors), format verification, and 118 deterministic tests (91 API, 18 Mock
-  CRM, 9 Web) passed. Docker Compose configuration remained valid with
-  PostgreSQL/pgvector and Mailpit healthy.
+- Day 10 smart-runner verification: pass — Tailwind build, solution build
+  (0 warnings/errors), format verification, and 129 deterministic tests (102
+  API, 18 Mock CRM, 9 Web) passed. The freshly built API served the safe
+  public CRAB-DRAFT-v1 benchmark and Edge/Playwright confirmed the guided
+  runner plus a measurement-free normal Assistant. Docker Compose configuration
+  remains valid with PostgreSQL/pgvector and Mailpit healthy.
 
 ## Next milestone
 

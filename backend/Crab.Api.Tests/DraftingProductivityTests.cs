@@ -106,6 +106,57 @@ public sealed class DraftingProductivityTests
         Assert.Contains("participant label", exception.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Smart_timer_calculations_use_weighted_wall_clock_time_and_preserve_negative_synthetic_results()
+    {
+        var synthetic = DraftMeasurementCalculator.CalculateSyntheticTypingMilliseconds(600, 60);
+        var reduction = DraftMeasurementCalculator.CalculateReductionPercentage(synthetic, 150_000);
+
+        Assert.Equal(120_000, synthetic);
+        Assert.Equal(-25.0m, reduction);
+    }
+
+    [Theory]
+    [InlineData(60, 12_000)]
+    [InlineData(40, 18_000)]
+    [InlineData(80, 9_000)]
+    public void Synthetic_typing_baseline_uses_five_characters_per_word(int wordsPerMinute, long expectedMilliseconds)
+    {
+        Assert.Equal(expectedMilliseconds, DraftMeasurementCalculator.CalculateSyntheticTypingMilliseconds(60, wordsPerMinute));
+    }
+
+    [Fact]
+    public void Smart_timer_calculations_reject_invalid_baselines_and_durations()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => DraftMeasurementCalculator.CalculateSyntheticTypingMilliseconds(10, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => DraftMeasurementCalculator.CalculateReductionPercentage(0, 10));
+        Assert.Throws<ArgumentOutOfRangeException>(() => DraftMeasurementCalculator.CalculateReductionPercentage(10, -1));
+    }
+
+    [Fact]
+    public void Published_summary_uses_millisecond_precision_when_available()
+    {
+        var set = CreateSet(
+        [
+            new DraftingMeasurement(
+                "Measured email",
+                "EmailDraft",
+                1,
+                0,
+                1,
+                "Internal evaluator",
+                ManualMilliseconds: 1050,
+                CrabGenerateMilliseconds: 250,
+                CrabEditMilliseconds: 275)
+        ]);
+
+        var summary = DraftingProductivityCalculator.Calculate(set);
+
+        Assert.Equal(1050, summary.ManualMilliseconds);
+        Assert.Equal(525, summary.CrabTotalMilliseconds);
+        Assert.Equal(50.0m, summary.ReductionPercentage);
+    }
+
     private static DraftingMeasurementSet CreateSet(IReadOnlyList<DraftingMeasurement> measurements) =>
         new(
             "CRAB-DRAFT-v1",

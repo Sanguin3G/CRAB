@@ -108,56 +108,63 @@ than normalized away.
 
 `CRAB-DRAFT-v1` is a small, source-controlled measurement set at
 `evaluation/productivity/CRAB-DRAFT-v1.json`. It defines four representative
-email and call-script scenarios and intentionally contains an empty
-`measurements` array until an actual internal participant records timings.
+email and call-script scenarios. The benchmark definition is immutable;
+actual timing runs live in the application PostgreSQL store so people can
+repeat the exercise without editing source files.
 
-For each scenario, record real stopwatch values for equivalent manual work,
-CRAB generation, and RM editing. Do not use estimates or cherry-pick only the
-fastest examples. A completed entry has this shape inside the measurement
-set:
+Start an internal run from **Evaluation → Run drafting measurement**. The
+runner alternates the prescribed manual/CRAB condition order to reduce simple
+learning bias. It shows equivalent scenario facts before the timer starts, so
+customer-context setup is not charged to only one condition.
 
-```json
-{
-  "scenarioId": "DRAFT-001",
-  "scenario": "Insurance follow-up email",
-  "artifactType": "EmailDraft",
-  "manualSeconds": 250,
-  "crabGenerateSeconds": 9,
-  "crabEditSeconds": 70,
-  "participantType": "Internal single-user demonstration",
-  "measurementType": "Stopwatch observation",
-  "measuredAtUtc": "2026-08-25T12:00:00Z",
-  "note": "Actual timing note"
-}
+The primary result is **Human Drafting Time Reduction**:
+
+```text
+(sum(manual wall-clock) - sum(CRAB generation + human edit wall-clock))
+/ sum(manual wall-clock)
 ```
 
-Run the explicit evaluator with
-`--measurements evaluation/productivity/CRAB-DRAFT-v1.json`. A completed set
-also identifies its participant count and role, and contains exactly one valid
-measurement for each predefined scenario. The evaluator rejects missing
-attribution, duplicate or incomplete scenario IDs, and zero/negative timings.
-It calculates the aggregate reduction from total manual seconds versus total
-CRAB generation-plus-edit seconds; it does not average scenario percentages.
-The Evaluation page labels the resulting value as an internal demonstration
-measurement and exposes the aggregate and per-scenario timings. Formal
-validation with three relationship managers remains a future pilot/demo-day
-activity until it is actually performed.
+It is weighted by actual elapsed time; CRAB does not average scenario
+percentages. Wall-clock time includes thinking, reading, review, and field
+switching. The built-in browser timer uses `performance.now()` and sends only
+the completed aggregate to the server; it never sends individual keystrokes or
+clipboard contents.
 
-After a valid measurement set has been recorded, publish it onto the latest
-completed evaluation report without rerunning Gemini:
+The runner also records two clearly secondary measures:
+
+- **Active editing reduction** uses five-second input bursts and per-field
+  aggregate durations. It excludes reading/thinking time and is diagnostic,
+  not the headline claim.
+- **Synthetic typing comparison** uses each scenario's fixed reference length
+  at the CRAB-DRAFT-v1 standard of 60 WPM (five characters per word). It is a
+  repeatable engineering baseline, not human productivity evidence.
+
+For a standard built-in run, manual paste or a sustained off-page interruption
+blocks publication and asks the participant to restart the affected scenario.
+The fallback manual-entry path permits honest externally timed wall-clock
+observations, but explicitly reports active-edit, paste, and interruption
+telemetry as not captured. A completed run records an alias/role and capture
+method; it must contain both required conditions for all four scenarios before
+it can be published.
+
+Publishing is explicit. It validates and recomputes all durations and
+percentages server-side, writes an immutable augmented snapshot, and then
+atomically updates only the latest completed report. It does not rerun Gemini
+and does not alter the original 26 evaluation cases.
+
+The legacy CLI remains a developer fallback. It now submits a valid
+source-controlled measurement file to the same API publication path, so it
+requires the local API and application database to be running:
 
 ```powershell
 dotnet run --project tools/Crab.Evaluation -- --attach-measurements --measurements evaluation/productivity/CRAB-DRAFT-v1.json
 ```
 
-This command reads the already-complete `latest.json`, validates the timing
-set, preserves the evaluation cases and their original completion timestamp,
-then writes a distinct immutable augmented snapshot before replacing only the
-published `latest.json` pointer.
-
 No drafting-time measurement has been supplied for the current Day 10 run.
 The report therefore displays `Not measured`; it does not claim a 50-percent
-reduction.
+reduction. A real user-run measurement remains labelled **Internal single-user
+demonstration measurement** until formal validation with three Relationship
+Managers occurs in a future pilot.
 
 ## Demo reset
 

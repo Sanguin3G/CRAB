@@ -91,6 +91,58 @@
         }
     </div>
 
+    @if (IsMeasurementMode)
+    {
+        <section class="crm-assistant-measurement-panel" aria-labelledby="assistant-measurement-heading">
+            <div class="crm-assistant-measurement-panel-heading">
+                <div>
+                    <p class="crm-work-artifact-kicker">Drafting measurement</p>
+                    <h3 id="assistant-measurement-heading">@measurementScenario?.ScenarioId &middot; CRAB assisted</h3>
+                    <p>@(measurementArtifact is null ? "Prepare context, then generate the real structured draft." : "Editing timer is running. Mark the draft ready when it is usable.")</p>
+                </div>
+                <div class="crm-assistant-measurement-panel-actions">
+                    <button type="button" class="crm-icon-button" aria-expanded="@(!measurementPanelCollapsed)" aria-controls="assistant-measurement-content" @onclick="ToggleMeasurementPanelAsync" title="@(measurementPanelCollapsed ? "Expand measurement panel" : "Collapse measurement panel")"><CrabIcon Name="@(measurementPanelCollapsed ? "chevron-down" : "chevron-up")" /></button>
+                    <button type="button" class="crm-icon-button" aria-label="Exit measurement mode" title="Exit measurement mode" @onclick="RequestExitMeasurementAsync"><CrabIcon Name="close" /></button>
+                </div>
+            </div>
+            @if (measurementExitConfirmation)
+            {
+                <div class="crm-assistant-measurement-exit" role="alert">
+                    <span>Discard the active measurement? Its current browser timing will not be saved.</span>
+                    <button type="button" class="crm-control crm-control-secondary" @onclick="CancelExitMeasurementAsync">Keep measuring</button>
+                    <button type="button" class="crm-control crm-control-danger" @onclick="ExitMeasurementAsync">Discard and return</button>
+                </div>
+            }
+            <div id="assistant-measurement-content" class="crm-assistant-measurement-content" hidden="@measurementPanelCollapsed">
+                    @if (!string.IsNullOrWhiteSpace(measurementError))
+                    {
+                        <p class="crm-work-artifact-error" role="alert">@measurementError</p>
+                    }
+                    else if (measurementScenario is null || measurementRun is null)
+                    {
+                        <p>Loading the measurement run...</p>
+                    }
+                    else if (measurementArtifact is null)
+                    {
+                        <p>Context preparation is outside the timer. It uses the normal Assistant path and does not affect the measured CRAB generation time.</p>
+                        <div class="crm-draft-measurement-actions">
+                            <button type="button" class="crm-control crm-control-secondary" @onclick="PrepareMeasurementContextAsync" disabled="@(composer.IsBusy || measurementPreparing)">@(measurementPreparing ? "Preparing..." : "Prepare context")</button>
+                            <button type="button" class="crm-control" @onclick="GenerateMeasurementDraftAsync" disabled="@(composer.IsBusy || !measurementPrepared || measurementGenerating)">@(measurementGenerating ? "Generating..." : "Generate with CRAB")</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="crm-assistant-measurement-chip"><strong>AI generation:</strong> @FormatMeasurementDuration(measurementGenerationMilliseconds)</p>
+                        <MeasurementDraftEditor Scenario="measurementScenario" Condition="DraftMeasurementCondition.CrabAssisted" InitialArtifact="measurementArtifact" AiGenerationMilliseconds="measurementGenerationMilliseconds" StartImmediately="true" OnTimerActivityChanged="SetMeasurementEditorActiveAsync" OnCompleted="SaveMeasurementArtifactAsync" />
+                    }
+            </div>
+            @if (measurementPanelCollapsed)
+            {
+                <p class="crm-assistant-measurement-chip">&hellip; @measurementScenario?.ScenarioId &middot; @(measurementArtifact is null ? "Preparing" : "Editing")</p>
+            }
+        </section>
+    }
+
     <div class="crm-assistant-messages" aria-live="polite" aria-label="Assistant conversation">
         @if (ConversationState.Messages.Count == 0)
         {
@@ -143,7 +195,10 @@
                     {
                         @foreach (var artifact in message.Artifacts)
                         {
-                            <AssistantWorkArtifact @key="artifact.Id" Artifact="artifact" ConversationId="conversationId" />
+                            @if (!IsMeasurementArtifact(artifact))
+                            {
+                                <AssistantWorkArtifact @key="artifact.Id" Artifact="artifact" ConversationId="conversationId" />
+                            }
                         }
                     }
                     @if (!message.IsUser && message.ModelId is not null)

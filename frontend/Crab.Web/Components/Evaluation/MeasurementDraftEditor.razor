@@ -1,0 +1,61 @@
+@using Crab.Web.Interop
+@implements IAsyncDisposable
+
+<section @ref="editorElement" class="crm-draft-measurement-editor" aria-labelledby="@headingId">
+    <header class="crm-draft-measurement-editor-heading">
+        <div>
+            <p class="crm-eyebrow">@ConditionLabel</p>
+            <h2 id="@headingId" class="crm-surface-title">@Scenario.Title</h2>
+            <p>@Scenario.Context</p>
+        </div>
+        @if (isRunning)
+        {
+            <div class="crm-draft-measurement-timer" aria-live="off">
+                <span data-draft-clock>00:00.0</span>
+                <small>Wall-clock task time</small>
+            </div>
+        }
+    </header>
+
+    @if (isRunning && pasteDetected)
+    {
+        <p class="crm-work-artifact-error" role="alert">Paste detected. Restart this manual scenario before publishing a standard measurement.</p>
+    }
+
+    <div class="crm-draft-measurement-fields" aria-disabled="@(!isRunning)">
+        @if (Scenario.ArtifactType == "EmailDraft")
+        {
+            <label for="@($"draft-to-{Scenario.ScenarioId}")">To</label>
+            <input id="@($"draft-to-{Scenario.ScenarioId}")" data-draft-field="to" @bind="emailTo" disabled="@(!isRunning)" autocomplete="email" />
+            <label for="@($"draft-subject-{Scenario.ScenarioId}")">Subject</label>
+            <input id="@($"draft-subject-{Scenario.ScenarioId}")" data-draft-field="subject" @bind="emailSubject" disabled="@(!isRunning)" />
+            <label for="@($"draft-body-{Scenario.ScenarioId}")">Body</label>
+            <textarea id="@($"draft-body-{Scenario.ScenarioId}")" data-draft-field="body" @bind="emailBody" rows="10" disabled="@(!isRunning)"></textarea>
+        }
+        else
+        {
+            <label for="@($"draft-objective-{Scenario.ScenarioId}")">Objective</label>
+            <input id="@($"draft-objective-{Scenario.ScenarioId}")" data-draft-field="objective" @bind="objective" disabled="@(!isRunning)" />
+            <label for="@($"draft-opening-{Scenario.ScenarioId}")">Opening</label>
+            <textarea id="@($"draft-opening-{Scenario.ScenarioId}")" data-draft-field="opening" @bind="opening" rows="3" disabled="@(!isRunning)"></textarea>
+            <label for="@($"draft-questions-{Scenario.ScenarioId}")">Key questions</label>
+            <textarea id="@($"draft-questions-{Scenario.ScenarioId}")" data-draft-field="questions" @bind="questions" rows="4" disabled="@(!isRunning)"></textarea>
+            <label for="@($"draft-points-{Scenario.ScenarioId}")">Talking points</label>
+            <textarea id="@($"draft-points-{Scenario.ScenarioId}")" data-draft-field="talking-points" @bind="talkingPoints" rows="4" disabled="@(!isRunning)"></textarea>
+            <label for="@($"draft-closing-{Scenario.ScenarioId}")">Closing</label>
+            <textarea id="@($"draft-closing-{Scenario.ScenarioId}")" data-draft-field="closing" @bind="closing" rows="3" disabled="@(!isRunning)"></textarea>
+        }
+    </div>
+
+    <div class="crm-draft-measurement-actions">
+        @if (!isRunning)
+        {
+            <button type="button" class="crm-control" @onclick="StartAsync">Start @ConditionLabel</button>
+        }
+        else
+        {
+            <button type="button" class="crm-control crm-control-secondary" @onclick="DiscardAsync">Discard &amp; restart</button>
+            <button type="button" class="crm-control" @onclick="FinishAsync" disabled="@isFinishing">@(isFinishing ? "Saving..." : FinishLabel)</button>
+        }
+    </div>
+</section>

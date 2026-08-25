@@ -1,0 +1,164 @@
+@page "/evaluation/drafting"
+
+<PageTitle>CRAB &middot; Drafting measurement</PageTitle>
+
+<section class="crm-page-shell crm-drafting-measurement-page" aria-labelledby="drafting-measurement-page-heading">
+    <header class="crm-page-heading">
+        <div>
+            <p class="crm-eyebrow">Evaluation &middot; Drafting productivity</p>
+            <h1 id="drafting-measurement-page-heading" class="crm-page-title">Run CRAB-DRAFT-v1</h1>
+            <p class="crm-page-subtitle">Measure a usable manual draft against CRAB generation plus human editing. Wall-clock time is the headline metric; active editing is diagnostic only.</p>
+        </div>
+        <a class="crm-control crm-control-secondary" href="/evaluation">Back to Evaluation</a>
+    </header>
+
+    @if (isLoading)
+    {
+        <div class="crm-inline-state crm-inline-state-info" role="status">Loading the drafting benchmark...</div>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="crm-error-state" role="alert">@errorMessage</div>
+    }
+    else if (benchmark is not null)
+    {
+        @if (run is null)
+        {
+            <div class="crm-drafting-measurement-intro-grid">
+                <section class="crm-diagnostic-surface crm-drafting-measurement-setup" aria-labelledby="drafting-setup-heading">
+                    <p class="crm-eyebrow">@benchmark.Version &middot; @benchmark.Scenarios.Count scenarios &middot; @benchmark.StandardWordsPerMinute WPM standard</p>
+                    <h2 id="drafting-setup-heading" class="crm-surface-title">Start an honest measurement</h2>
+                    <p class="crm-drafting-measurement-lead">Compare the time required to finish a usable manual work product with CRAB generation plus your review and editing.</p>
+
+                    <ul class="crm-drafting-measurement-principles" aria-label="Measurement rules">
+                        <li><strong>Preparation is outside the timer.</strong> Both conditions start with the same customer context.</li>
+                        <li><strong>Wall-clock time is primary.</strong> Active editing is retained only as a diagnostic.</li>
+                        <li><strong>Complete each scenario once.</strong> Do not retry a finished condition to chase a better result.</li>
+                    </ul>
+
+                    <EditForm Model="setup" OnValidSubmit="CreateRunAsync" FormName="drafting-measurement-setup">
+                        <DataAnnotationsValidator />
+                        <div class="crm-draft-measurement-form-grid">
+                            <div class="crm-draft-measurement-field">
+                                <label for="draft-participant-label">Participant label</label>
+                                <InputText id="draft-participant-label" @bind-Value="setup.ParticipantLabel" maxlength="128" autocomplete="name" />
+                                <p>Use an alias or role, not a customer name.</p>
+                                <ValidationMessage For="@(() => setup.ParticipantLabel)" />
+                            </div>
+                            <div class="crm-draft-measurement-field">
+                                <label for="draft-capture-method">Capture method</label>
+                                <InputSelect id="draft-capture-method" @bind-Value="setup.CaptureMethod">
+                                    <option value="@DraftMeasurementCaptureMethod.BuiltInTimer">Built-in timer — recommended</option>
+                                    <option value="@DraftMeasurementCaptureMethod.ManualEntry">External stopwatch / manual entry</option>
+                                </InputSelect>
+                                <p>The built-in timer captures visible generation and editing time without recording keystrokes.</p>
+                            </div>
+                        </div>
+                        <div class="crm-draft-measurement-setup-actions">
+                            <button type="submit" class="crm-control" disabled="@isCreatingRun">@(isCreatingRun ? "Starting run..." : "Start measurement")</button>
+                            <span>Nothing is published until all four scenarios are completed and you confirm the observations.</span>
+                        </div>
+                    </EditForm>
+                </section>
+
+                <aside class="crm-diagnostic-surface crm-drafting-measurement-plan" aria-labelledby="drafting-plan-heading">
+                    <p class="crm-eyebrow">Frozen benchmark plan</p>
+                    <h2 id="drafting-plan-heading" class="crm-surface-title">Four representative tasks</h2>
+                    <ol class="crm-drafting-measurement-plan-list">
+                        @foreach (var scenario in benchmark.Scenarios)
+                        {
+                            <li>
+                                <span class="crm-drafting-measurement-plan-number">@scenario.ScenarioId.Replace("DRAFT-", string.Empty)</span>
+                                <div>
+                                    <strong>@scenario.Title</strong>
+                                    <small>@scenario.ArtifactType &middot; @string.Join(" → ", scenario.ConditionOrder)</small>
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                    <p class="crm-drafting-measurement-plan-note"><strong>Published report:</strong> one weighted human wall-clock reduction, with active-edit and 60-WPM synthetic figures kept separate as supporting evidence.</p>
+                </aside>
+            </div>
+        }
+        else
+        {
+            <section class="crm-diagnostic-surface crm-drafting-measurement-progress" aria-labelledby="drafting-progress-heading">
+                <div class="crm-diagnostic-heading">
+                    <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="check" /></div>
+                    <div>
+                        <p class="crm-eyebrow">@run.BenchmarkVersion &middot; @run.CaptureMethod</p>
+                        <h2 id="drafting-progress-heading" class="crm-surface-title">@CompletedScenarioCount / @benchmark.Scenarios.Count scenarios complete</h2>
+                        <p class="crm-page-subtitle">@run.ParticipantLabel &middot; @run.ParticipantType &middot; version @run.Version</p>
+                    </div>
+                </div>
+
+                <ol class="crm-drafting-measurement-scenarios">
+                    @foreach (var item in benchmark.Scenarios)
+                    {
+                        var result = RunScenario(item.ScenarioId);
+                        <li @key="item.ScenarioId" class="@(result?.IsComplete == true ? "is-complete" : "")">
+                            <strong>@item.ScenarioId &middot; @item.Title</strong>
+                            <span>@string.Join(" → ", item.ConditionOrder)</span>
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            @if (CurrentScenario is { } current)
+            {
+                <section class="crm-drafting-measurement-current" aria-labelledby="drafting-current-heading">
+                    <p class="crm-eyebrow">Next condition</p>
+                    <h2 id="drafting-current-heading" class="crm-surface-title">@current.Scenario.ScenarioId &middot; @current.Condition</h2>
+                    @if (run.CaptureMethod == DraftMeasurementCaptureMethod.ManualEntry)
+                    {
+                        <EditForm Model="manualEntry" OnValidSubmit="SaveManualEntryAsync" FormName="drafting-manual-entry">
+                            <DataAnnotationsValidator />
+                            <div class="crm-draft-measurement-fields">
+                                <label for="manual-wall-time">@((current.Condition == DraftMeasurementCondition.Manual) ? "Manual elapsed seconds" : "CRAB edit elapsed seconds")</label>
+                                <InputNumber id="manual-wall-time" @bind-Value="manualEntry.WallClockSeconds" min="1" />
+                                @if (current.Condition == DraftMeasurementCondition.CrabAssisted)
+                                {
+                                    <label for="manual-generation-time">CRAB generation seconds</label>
+                                    <InputNumber id="manual-generation-time" @bind-Value="manualEntry.AiGenerationSeconds" min="0" />
+                                }
+                            </div>
+                            <button type="submit" class="crm-control" disabled="@isSaving">@(isSaving ? "Saving..." : "Save observed time")</button>
+                        </EditForm>
+                    }
+                    else if (current.Condition == DraftMeasurementCondition.Manual)
+                    {
+                        <MeasurementDraftEditor Scenario="current.Scenario" Condition="DraftMeasurementCondition.Manual" OnCompleted="SaveTimerResultAsync" />
+                    }
+                    else
+                    {
+                        <section class="crm-diagnostic-surface crm-drafting-measurement-assistant-launch" aria-label="CRAB-assisted measurement">
+                            <p>Prepare the equivalent CRM context first; that preparation is outside the timer. Then open the real Assistant measurement mode and use its explicit <strong>Generate with CRAB</strong> control.</p>
+                            <a class="crm-control" href="@AssistantMeasurementHref(current.Scenario)">Open Assistant measurement mode</a>
+                        </section>
+                    }
+                </section>
+            }
+            else if (run.Status == DraftMeasurementRunStatus.Complete)
+            {
+                <section class="crm-diagnostic-surface crm-drafting-measurement-publish" aria-labelledby="drafting-publish-heading">
+                    <p class="crm-eyebrow">4 / 4 complete</p>
+                    <h2 id="drafting-publish-heading" class="crm-surface-title">Review and publish</h2>
+                    <p>Human drafting reduction: <strong>@FormatPercentage(run.HumanReductionPercentage)</strong>. Active editing and the 60-WPM synthetic baseline stay diagnostic in the report.</p>
+                    @if (run.HasManualPaste || run.HasInterruptions)
+                    {
+                        <p class="crm-work-artifact-error" role="alert">@run.SafeMessage Restart flagged scenarios before publishing this standard run.</p>
+                    }
+                    else
+                    {
+                        <label class="crm-draft-measurement-confirm"><InputCheckbox @bind-Value="publishConfirmed" /> I confirm these are real, uninterrupted observations and ready to publish.</label>
+                        <button type="button" class="crm-control" @onclick="PublishAsync" disabled="@(!publishConfirmed || isPublishing)">@(isPublishing ? "Publishing..." : "Publish measurement")</button>
+                    }
+                </section>
+            }
+            else if (run.Status == DraftMeasurementRunStatus.Published)
+            {
+                <section class="crm-inline-state crm-inline-state-info" role="status">This run was published to the latest completed evaluation report. It did not rerun Gemini.</section>
+            }
+        }
+    }
+</section>

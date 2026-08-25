@@ -80,20 +80,38 @@ public sealed record DraftingMeasurement(
     string? Note = null,
     string? ScenarioId = null,
     string? MeasurementType = null,
-    DateTimeOffset? MeasuredAtUtc = null)
+    DateTimeOffset? MeasuredAtUtc = null,
+    long? ManualMilliseconds = null,
+    long? CrabGenerateMilliseconds = null,
+    long? CrabEditMilliseconds = null,
+    long? ManualActiveMilliseconds = null,
+    long? CrabActiveMilliseconds = null,
+    long? SyntheticTypingMilliseconds = null,
+    decimal? ActiveEditingReductionPercentage = null,
+    decimal? SyntheticReductionPercentage = null,
+    bool Interrupted = false,
+    bool ManualPasteDetected = false)
 {
     public bool IsValid => !string.IsNullOrWhiteSpace(Scenario)
         && !string.IsNullOrWhiteSpace(ArtifactType)
         && !string.IsNullOrWhiteSpace(ParticipantType)
-        && ManualSeconds > 0
-        && CrabGenerateSeconds >= 0
-        && CrabEditSeconds >= 0;
+        && EffectiveManualMilliseconds > 0
+        && EffectiveCrabGenerateMilliseconds >= 0
+        && EffectiveCrabEditMilliseconds >= 0;
 
     public int CrabTotalSeconds => CrabGenerateSeconds + CrabEditSeconds;
 
+    public long EffectiveManualMilliseconds => ManualMilliseconds ?? ManualSeconds * 1000L;
+
+    public long EffectiveCrabGenerateMilliseconds => CrabGenerateMilliseconds ?? CrabGenerateSeconds * 1000L;
+
+    public long EffectiveCrabEditMilliseconds => CrabEditMilliseconds ?? CrabEditSeconds * 1000L;
+
+    public long EffectiveCrabTotalMilliseconds => EffectiveCrabGenerateMilliseconds + EffectiveCrabEditMilliseconds;
+
     public decimal ReductionPercentage => !IsValid
         ? 0
-        : decimal.Round((ManualSeconds - CrabTotalSeconds) * 100m / ManualSeconds, 1);
+        : DraftMeasurementCalculator.CalculateReductionPercentage(EffectiveManualMilliseconds, EffectiveCrabTotalMilliseconds);
 }
 
 /// <summary>Aggregate of actual internal drafting measurements, kept distinct from RM pilot validation.</summary>
@@ -106,7 +124,14 @@ public sealed record DraftingProductivitySummary(
     int ManualSeconds = 0,
     int CrabTotalSeconds = 0,
     int ParticipantCount = 0,
-    string? ParticipantRole = null)
+    string? ParticipantRole = null,
+    long? ManualMilliseconds = null,
+    long? CrabTotalMilliseconds = null,
+    decimal? ActiveEditingReductionPercentage = null,
+    long? SyntheticTypingMilliseconds = null,
+    decimal? SyntheticReductionPercentage = null,
+    int StandardWordsPerMinute = DraftMeasurementCalculator.OfficialStandardWordsPerMinute,
+    string? CaptureMethod = null)
 {
     public bool MeetsChallengeTarget => ReductionPercentage >= 50m;
 }
@@ -128,3 +153,110 @@ public sealed record DraftingMeasurementScenario(
     string Title,
     string ArtifactType,
     string Context);
+
+/// <summary>Validates and aggregates disclosed drafting measurements for the published evaluation snapshot.</summary>
+public static class DraftingProductivityCalculator
+{
+    public static DraftingProductivitySummary Calculate(DraftingMeasurementSet measurementSet)
+    {
+        ArgumentNullException.ThrowIfNull(measurementSet);
+
+        if (string.IsNullOrWhiteSpace(measurementSet.MeasurementSetVersion))
+        {
+            throw new ArgumentException("Measurement set version is required.", nameof(measurementSet));
+        }
+
+        if (measurementSet.Measurements.Count == 0)
+        {
+            throw new ArgumentException("At least one drafting measurement is required.", nameof(measurementSet));
+        }
+
+        if (string.IsNullOrWhiteSpace(measurementSet.ParticipantLabel) ||
+            string.IsNullOrWhiteSpace(measurementSet.MeasurementType) ||
+            string.IsNullOrWhiteSpace(measurementSet.ParticipantRole) ||
+            measurementSet.ParticipantCount < 1)
+        {
+            throw new ArgumentException(
+                "A completed drafting measurement set requires a participant label, role, measurement type, and positive participant count.",
+                nameof(measurementSet));
+        }
+
+        var invalidScenarioIds = measurementSet.Measurements
+            .Where(measurement => !measurement.IsValid)
+            .Select(measurement => measurement.ScenarioId ?? measurement.Scenario)
+            .ToArray();
+        if (invalidScenarioIds.Length > 0)
+        {
+            throw new ArgumentException(
+                $"Invalid drafting measurement(s): {string.Join(", ", invalidScenarioIds)}. Manual time must be positive and generation/edit time cannot be negative.",
+                nameof(measurementSet));
+        }
+
+        ValidateScenarioCoverage(measurementSet);
+
+        var manualMilliseconds = measurementSet.Measurements.Sum(measurement => measurement.EffectiveManualMilliseconds);
+        var crabTotalMilliseconds = measurementSet.Measurements.Sum(measurement => measurement.EffectiveCrabTotalMilliseconds);
+        var reduction = DraftMeasurementCalculator.CalculateReductionPercentage(manualMilliseconds, crabTotalMilliseconds);
+        var manualActive = measurementSet.Measurements.Where(item => item.ManualActiveMilliseconds is not null).Sum(item => item.ManualActiveMilliseconds ?? 0);
+        var crabActive = measurementSet.Measurements.Where(item => item.CrabActiveMilliseconds is not null).Sum(item => item.CrabActiveMilliseconds ?? 0);
+        var hasActiveEditingMetric = measurementSet.Measurements.All(item => item.ManualActiveMilliseconds is not null && item.CrabActiveMilliseconds is not null) && manualActive > 0;
+        var syntheticMilliseconds = measurementSet.Measurements.Where(item => item.SyntheticTypingMilliseconds is not null).Sum(item => item.SyntheticTypingMilliseconds ?? 0);
+        var hasSyntheticMetric = measurementSet.Measurements.All(item => item.SyntheticTypingMilliseconds is not null) && syntheticMilliseconds > 0;
+
+        return new DraftingProductivitySummary(
+            measurementSet.Measurements,
+            reduction,
+            measurementSet.MeasurementType,
+            string.IsNullOrWhiteSpace(measurementSet.Notes)
+                ? "Formal validation with three relationship managers remains a pilot/demo-day activity."
+                : measurementSet.Notes,
+            measurementSet.MeasurementSetVersion,
+            (int)Math.Round(manualMilliseconds / 1000d, MidpointRounding.AwayFromZero),
+            (int)Math.Round(crabTotalMilliseconds / 1000d, MidpointRounding.AwayFromZero),
+            measurementSet.ParticipantCount,
+            measurementSet.ParticipantRole,
+            manualMilliseconds,
+            crabTotalMilliseconds,
+            hasActiveEditingMetric ? DraftMeasurementCalculator.CalculateReductionPercentage(manualActive, crabActive) : null,
+            hasSyntheticMetric ? syntheticMilliseconds : null,
+            hasSyntheticMetric ? DraftMeasurementCalculator.CalculateReductionPercentage(syntheticMilliseconds, crabTotalMilliseconds) : null,
+            DraftMeasurementCalculator.OfficialStandardWordsPerMinute,
+            null);
+    }
+
+    private static void ValidateScenarioCoverage(DraftingMeasurementSet measurementSet)
+    {
+        if (measurementSet.Scenarios.Count == 0)
+        {
+            return;
+        }
+
+        var scenarioIds = measurementSet.Scenarios.Select(scenario => scenario.ScenarioId).ToArray();
+        var duplicateScenarioIds = scenarioIds.GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
+        if (duplicateScenarioIds.Length > 0 || scenarioIds.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new ArgumentException("Drafting scenario IDs must be present and unique.", nameof(measurementSet));
+        }
+
+        var measurementIds = measurementSet.Measurements.Select(measurement => measurement.ScenarioId).ToArray();
+        if (measurementIds.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new ArgumentException("Measurements for a predefined drafting set must include a scenario ID.", nameof(measurementSet));
+        }
+
+        var duplicateMeasurementIds = measurementIds.Cast<string>().GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
+        if (duplicateMeasurementIds.Length > 0)
+        {
+            throw new ArgumentException($"Duplicate drafting measurement scenario IDs: {string.Join(", ", duplicateMeasurementIds)}.", nameof(measurementSet));
+        }
+
+        var expectedIds = scenarioIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var measuredIds = measurementIds.Cast<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!expectedIds.SetEquals(measuredIds))
+        {
+            throw new ArgumentException("A completed drafting measurement set must include exactly one measurement for every predefined scenario.", nameof(measurementSet));
+        }
+    }
+}

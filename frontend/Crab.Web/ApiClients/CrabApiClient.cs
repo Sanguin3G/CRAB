@@ -157,6 +157,44 @@ public sealed class CrabApiClient(HttpClient httpClient)
             cancellationToken);
     }
 
+    public async Task<DraftMeasurementBenchmark> GetDraftMeasurementBenchmarkAsync(CancellationToken cancellationToken = default) =>
+        await GetRequiredAsync<DraftMeasurementBenchmark>("/api/evaluation/drafting/benchmark", cancellationToken);
+
+    public async Task<DraftMeasurementRun> CreateDraftMeasurementRunAsync(
+        CreateDraftMeasurementRunRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsJsonAsync("/api/evaluation/drafting/runs", request, JsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
+    }
+
+    public async Task<DraftMeasurementRun> GetDraftMeasurementRunAsync(Guid runId, CancellationToken cancellationToken = default) =>
+        await GetRequiredAsync<DraftMeasurementRun>($"/api/evaluation/drafting/runs/{runId}", cancellationToken);
+
+    public async Task<DraftMeasurementRun> RecordDraftMeasurementConditionAsync(
+        Guid runId,
+        string scenarioId,
+        int expectedVersion,
+        DraftMeasurementConditionTimingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var path = $"/api/evaluation/drafting/runs/{runId}/scenarios/{Uri.EscapeDataString(scenarioId)}/condition?expectedVersion={expectedVersion}";
+        using var response = await httpClient.PutAsJsonAsync(path, request, JsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
+    }
+
+    public async Task<DraftMeasurementRun> PublishDraftMeasurementRunAsync(
+        Guid runId,
+        int expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsync($"/api/evaluation/drafting/runs/{runId}/publish?expectedVersion={expectedVersion}", null, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
+    }
+
     public async Task<ApprovedEmailDraftResult> SendApprovedEmailAsync(
         ApprovedEmailDraftRequest request,
         CancellationToken cancellationToken = default)

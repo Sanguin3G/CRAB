@@ -18,6 +18,7 @@
             <CrabIcon Name="refresh" />
             @(isLoading ? "Reloading..." : "Reload latest report")
         </button>
+        <a class="crm-control" href="/evaluation/drafting" title="Run an explicit CRAB-DRAFT-v1 productivity measurement">Run drafting measurement</a>
     </header>
 
     <details class="crm-evaluation-methodology">
@@ -65,18 +66,18 @@
                 <StatusBadge Label="@MetricStatus(report.Summary.ContextContinuity)" Tone="@MetricTone(report.Summary.ContextContinuity)" />
             </article>
             <article class="crm-evaluation-metric">
-                <p class="crm-eyebrow">Drafting reduction</p>
+                <p class="crm-eyebrow">Drafting time reduction</p>
                 @if (report.DraftingProductivity is null)
                 {
                     <strong>Not measured</strong>
-                    <span>CRAB-DRAFT-v1 timing entry pending</span>
+                    <span>Human wall-clock measurement pending</span>
                     <StatusBadge Label="Pending" Tone="neutral" />
                 }
                 else
                 {
                     <strong>@report.DraftingProductivity.ReductionPercentage.ToString("0.0")%</strong>
-                    <span>Target &ge; 50% &middot; @report.DraftingProductivity.MeasurementSetVersion</span>
-                    <span>@report.DraftingProductivity.ValidationStatus</span>
+                    <span>Human wall-clock &middot; Target &ge; 50% &middot; @report.DraftingProductivity.MeasurementSetVersion</span>
+                    <span>@report.DraftingProductivity.ValidationStatus &middot; @report.DraftingProductivity.ParticipantCount participant@(report.DraftingProductivity.ParticipantCount == 1 ? string.Empty : "s")</span>
                     <StatusBadge Label="@(report.DraftingProductivity.MeetsChallengeTarget ? "Pass" : "Below target")" Tone="@(report.DraftingProductivity.MeetsChallengeTarget ? "success" : "warning")" />
                 }
             </article>
@@ -103,9 +104,11 @@
                 </div>
 
                 <dl class="crm-service-details">
-                    <div><dt>Manual total</dt><dd>@FormatSeconds(drafting.ManualSeconds)</dd></div>
-                    <div><dt>CRAB total</dt><dd>@FormatSeconds(drafting.CrabTotalSeconds)</dd></div>
-                    <div><dt>Reduction</dt><dd>@drafting.ReductionPercentage.ToString("0.0")%</dd></div>
+                    <div><dt>Manual wall-clock</dt><dd>@FormatDuration(drafting.ManualMilliseconds, drafting.ManualSeconds)</dd></div>
+                    <div><dt>CRAB generation + edit</dt><dd>@FormatDuration(drafting.CrabTotalMilliseconds, drafting.CrabTotalSeconds)</dd></div>
+                    <div><dt>Human reduction</dt><dd>@drafting.ReductionPercentage.ToString("0.0")%</dd></div>
+                    <div><dt>Active editing</dt><dd>@(drafting.ActiveEditingReductionPercentage is null ? "Not captured" : $"{drafting.ActiveEditingReductionPercentage:0.0}% diagnostic")</dd></div>
+                    <div><dt>Synthetic baseline</dt><dd>@SyntheticComparison(drafting)</dd></div>
                 </dl>
 
                 <details class="crm-evaluation-methodology">
@@ -116,7 +119,7 @@
                             <thead>
                                 <tr>
                                     <th scope="col">Scenario</th>
-                                    <th scope="col">Manual</th>
+                                    <th scope="col">Manual wall-clock</th>
                                     <th scope="col">Generation</th>
                                     <th scope="col">Editing</th>
                                     <th scope="col">CRAB total</th>
@@ -128,10 +131,10 @@
                                 {
                                     <tr @key="measurement.ScenarioId ?? measurement.Scenario">
                                         <th scope="row">@measurement.Scenario</th>
-                                        <td>@FormatSeconds(measurement.ManualSeconds)</td>
-                                        <td>@FormatSeconds(measurement.CrabGenerateSeconds)</td>
-                                        <td>@FormatSeconds(measurement.CrabEditSeconds)</td>
-                                        <td>@FormatSeconds(measurement.CrabTotalSeconds)</td>
+                                        <td>@FormatDuration(measurement.ManualMilliseconds, measurement.ManualSeconds)</td>
+                                        <td>@FormatDuration(measurement.CrabGenerateMilliseconds, measurement.CrabGenerateSeconds)</td>
+                                        <td>@FormatDuration(measurement.CrabEditMilliseconds, measurement.CrabEditSeconds)</td>
+                                        <td>@FormatDuration(measurement.EffectiveCrabTotalMilliseconds, measurement.CrabTotalSeconds)</td>
                                         <td>@measurement.ReductionPercentage.ToString("0.0")%</td>
                                     </tr>
                                 }

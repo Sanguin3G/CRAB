@@ -1,0 +1,33 @@
+{
+  "measurementSetVersion": "CRAB-DRAFT-v1",
+  "participantLabel": "Pending actual internal timing",
+  "measurementType": "Internal single-user demonstration measurement",
+  "notes": "Replace only with actual stopwatch timings. Do not use estimates or cherry-picked examples. Formal validation with three relationship managers remains a future pilot activity.",
+  "scenarios": [
+    {
+      "scenarioId": "DRAFT-001",
+      "title": "Insurance follow-up email",
+      "artifactType": "EmailDraft",
+      "context": "Follow up with Nguyễn Văn An about clarifying missing suitability facts for the insurance opportunity."
+    },
+    {
+      "scenarioId": "DRAFT-002",
+      "title": "Term-deposit follow-up email",
+      "artifactType": "EmailDraft",
+      "context": "Follow up on a synthetic term-deposit opportunity using current CRM facts."
+    },
+    {
+      "scenarioId": "DRAFT-003",
+      "title": "Insurance consultation call script",
+      "artifactType": "CallScript",
+      "context": "Prepare a grounded call script for a suitability conversation without making a final recommendation."
+    },
+    {
+      "scenarioId": "DRAFT-004",
+      "title": "Campaign follow-up call script",
+      "artifactType": "CallScript",
+      "context": "Prepare a call script for a current synthetic campaign follow-up."
+    }
+  ],
+  "measurements": []
+}

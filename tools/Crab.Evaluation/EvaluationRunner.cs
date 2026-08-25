@@ -248,20 +248,23 @@ public sealed class EvaluationRunner
         }
 
         await using var stream = File.OpenRead(measurementsPath);
-        var measurements = await JsonSerializer.DeserializeAsync<IReadOnlyList<DraftingMeasurement>>(
-            stream,
-            JsonOptions,
-            cancellationToken) ?? [];
-        if (measurements.Count == 0)
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        var measurementSet = document.RootElement.ValueKind == JsonValueKind.Array
+            ? new DraftingMeasurementSet(
+                "CRAB-DRAFT-v1",
+                "Unspecified internal participant",
+                "Internal demonstration measurement",
+                [],
+                document.RootElement.Deserialize<IReadOnlyList<DraftingMeasurement>>(JsonOptions) ?? [])
+            : document.RootElement.Deserialize<DraftingMeasurementSet>(JsonOptions)
+                ?? throw new InvalidDataException($"Drafting measurement file '{measurementsPath}' is empty or invalid.");
+
+        if (measurementSet.Measurements.Count == 0)
         {
             return null;
         }
 
-        return new DraftingProductivitySummary(
-            measurements,
-            decimal.Round(measurements.Average(measurement => measurement.ReductionPercentage), 1),
-            "Internal demonstration measurement",
-            "Formal validation with three relationship managers remains a pilot/demo-day activity.");
+        return DraftingProductivityCalculator.Calculate(measurementSet);
     }
 
     private static void AddUnique<T>(List<T> destination, IEnumerable<T> source)
@@ -273,6 +276,52 @@ public sealed class EvaluationRunner
                 destination.Add(item);
             }
         }
+    }
+}
+
+public static class DraftingProductivityCalculator
+{
+    public static DraftingProductivitySummary Calculate(DraftingMeasurementSet measurementSet)
+    {
+        ArgumentNullException.ThrowIfNull(measurementSet);
+
+        if (string.IsNullOrWhiteSpace(measurementSet.MeasurementSetVersion))
+        {
+            throw new ArgumentException("Measurement set version is required.", nameof(measurementSet));
+        }
+
+        if (measurementSet.Measurements.Count == 0)
+        {
+            throw new ArgumentException("At least one drafting measurement is required.", nameof(measurementSet));
+        }
+
+        var invalidScenarioIds = measurementSet.Measurements
+            .Where(measurement => !measurement.IsValid)
+            .Select(measurement => measurement.ScenarioId ?? measurement.Scenario)
+            .ToArray();
+        if (invalidScenarioIds.Length > 0)
+        {
+            throw new ArgumentException(
+                $"Invalid drafting measurement(s): {string.Join(", ", invalidScenarioIds)}. Manual seconds must be positive and generation/edit seconds cannot be negative.",
+                nameof(measurementSet));
+        }
+
+        var manualSeconds = measurementSet.Measurements.Sum(measurement => measurement.ManualSeconds);
+        var crabTotalSeconds = measurementSet.Measurements.Sum(measurement => measurement.CrabTotalSeconds);
+        var reduction = decimal.Round((manualSeconds - crabTotalSeconds) * 100m / manualSeconds, 1);
+
+        return new DraftingProductivitySummary(
+            measurementSet.Measurements,
+            reduction,
+            string.IsNullOrWhiteSpace(measurementSet.MeasurementType)
+                ? "Internal demonstration measurement"
+                : measurementSet.MeasurementType,
+            string.IsNullOrWhiteSpace(measurementSet.Notes)
+                ? "Formal validation with three relationship managers remains a pilot/demo-day activity."
+                : measurementSet.Notes,
+            measurementSet.MeasurementSetVersion,
+            manualSeconds,
+            crabTotalSeconds);
     }
 }
 

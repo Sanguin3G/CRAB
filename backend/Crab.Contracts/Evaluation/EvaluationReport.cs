@@ -77,11 +77,21 @@ public sealed record DraftingMeasurement(
     int CrabGenerateSeconds,
     int CrabEditSeconds,
     string ParticipantType,
-    string? Note = null)
+    string? Note = null,
+    string? ScenarioId = null,
+    string? MeasurementType = null,
+    DateTimeOffset? MeasuredAtUtc = null)
 {
+    public bool IsValid => !string.IsNullOrWhiteSpace(Scenario)
+        && !string.IsNullOrWhiteSpace(ArtifactType)
+        && !string.IsNullOrWhiteSpace(ParticipantType)
+        && ManualSeconds > 0
+        && CrabGenerateSeconds >= 0
+        && CrabEditSeconds >= 0;
+
     public int CrabTotalSeconds => CrabGenerateSeconds + CrabEditSeconds;
 
-    public decimal ReductionPercentage => ManualSeconds <= 0
+    public decimal ReductionPercentage => !IsValid
         ? 0
         : decimal.Round((ManualSeconds - CrabTotalSeconds) * 100m / ManualSeconds, 1);
 }
@@ -91,4 +101,23 @@ public sealed record DraftingProductivitySummary(
     IReadOnlyList<DraftingMeasurement> Measurements,
     decimal ReductionPercentage,
     string ValidationStatus,
-    string Note);
+    string Note,
+    string MeasurementSetVersion = "CRAB-DRAFT-v1",
+    int ManualSeconds = 0,
+    int CrabTotalSeconds = 0);
+
+/// <summary>Reviewable input file for a disclosed drafting-time measurement set.</summary>
+public sealed record DraftingMeasurementSet(
+    string MeasurementSetVersion,
+    string ParticipantLabel,
+    string MeasurementType,
+    IReadOnlyList<DraftingMeasurementScenario> Scenarios,
+    IReadOnlyList<DraftingMeasurement> Measurements,
+    string? Notes = null);
+
+/// <summary>A reproducible scenario definition for a drafting-time measurement.</summary>
+public sealed record DraftingMeasurementScenario(
+    string ScenarioId,
+    string Title,
+    string ArtifactType,
+    string Context);

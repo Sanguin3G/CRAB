@@ -105,7 +105,7 @@ if (Test-Path -LiteralPath $latestReportPath) {
     }
 }
 
-Write-Result 'Latest evaluation report' $reportReady $(if ($reportReady) { 'CRAB-EVAL-v1 DemoCritical cases pass' } else { 'missing, incomplete, or DemoCritical cases failed' })
+Write-Result 'Latest evaluation report' $reportReady $(if ($reportReady) { "CRAB-EVAL-v1, $($report.cases.Count) cases, DemoCritical PASS" } else { 'missing, incomplete, or DemoCritical cases failed' })
 
 if ($LiveAi) {
     Write-Host ''

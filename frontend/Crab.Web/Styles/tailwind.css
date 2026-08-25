@@ -2401,6 +2401,42 @@ a {
     margin-top: 20px;
 }
 
+.crm-evaluation-methodology {
+    margin-top: 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    background: var(--surface-secondary);
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.crm-evaluation-methodology summary {
+    cursor: pointer;
+    color: var(--text-primary);
+    font-weight: 750;
+    padding: 10px 12px;
+}
+
+.crm-evaluation-methodology summary:focus-visible {
+    outline: 2px solid var(--assistant-accent);
+    outline-offset: 3px;
+}
+
+.crm-evaluation-methodology > div {
+    display: grid;
+    gap: 6px;
+    border-top: 1px solid var(--border-soft);
+    padding: 10px 12px 11px;
+}
+
+.crm-evaluation-methodology p {
+    line-height: 1.5;
+}
+
+.crm-evaluation-methodology strong {
+    color: var(--text-primary);
+}
+
 .crm-evaluation-metric,
 .crm-evaluation-empty {
     border: 1px solid var(--border-soft);
@@ -2427,6 +2463,17 @@ a {
     color: var(--text-muted);
     font-size: 11px;
     line-height: 1.45;
+}
+
+.crm-evaluation-latency-detail {
+    display: block;
+    padding-top: 2px;
+}
+
+.crm-evaluation-latency-detail strong {
+    color: var(--text-primary);
+    font-size: 11px;
+    letter-spacing: .03em;
 }
 
 .crm-evaluation-metric .crm-status-badge {
@@ -2504,7 +2551,7 @@ a {
 
 .crm-evaluation-case summary {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 11px;
     cursor: pointer;
@@ -2562,6 +2609,43 @@ a {
 .crm-evaluation-case-failure {
     max-width: 180px;
     text-align: right;
+}
+
+.crm-evaluation-case-disclosure {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.crm-evaluation-case-disclosure svg {
+    height: 14px;
+    width: 14px;
+    transition: transform 160ms ease;
+}
+
+.crm-evaluation-case[open] .crm-evaluation-case-disclosure svg {
+    transform: rotate(180deg);
+}
+
+.crm-evaluation-filter-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px dashed var(--border-soft);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 14px;
+}
+
+.crm-evaluation-filter-empty svg {
+    height: 16px;
+    width: 16px;
+    color: var(--status-success);
 }
 
 .crm-evaluation-case-detail {
@@ -2624,13 +2708,18 @@ a {
     }
 
     .crm-evaluation-case summary {
-        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-columns: auto minmax(0, 1fr) auto;
     }
 
     .crm-evaluation-case-failure {
         grid-column: 2;
         max-width: none;
         text-align: left;
+    }
+
+    .crm-evaluation-case-disclosure {
+        grid-column: 3;
+        grid-row: 1;
     }
 
     .crm-evaluation-case-detail {

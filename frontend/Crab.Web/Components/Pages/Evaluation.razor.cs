@@ -1,3 +1,4 @@
+using System.Globalization;
 using Crab.Contracts.AI;
 using Crab.Contracts.Evaluation;
 using Crab.Web.ApiClients;
@@ -24,6 +25,10 @@ public partial class Evaluation
     private IReadOnlyList<EvaluationCaseResult> FilteredCases => report?.Cases
         .Where(MatchesFilter)
         .ToArray() ?? [];
+
+    private string FilterEmptyMessage => selectedFilter == "Failures"
+        ? "No failed cases in this evaluation run."
+        : "No cases match this filter.";
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -87,6 +92,31 @@ public partial class Evaluation
     private static string LatencyValue(long? milliseconds) => milliseconds is null
         ? "Not measured"
         : $"{milliseconds.Value / 1000d:0.0}s";
+
+    private static string LatencyObservation(EvaluationLatencySummary latency, bool useP95)
+    {
+        var values = useP95
+            ? new[] { latency.Simple.P95Milliseconds, latency.Complex.P95Milliseconds }
+            : new[] { latency.Simple.MedianMilliseconds, latency.Complex.MedianMilliseconds };
+        var targets = new[] { TargetMilliseconds(latency.Simple.Target), TargetMilliseconds(latency.Complex.Target) };
+
+        if (values.Any(value => value is null) || targets.Any(target => target is null))
+        {
+            return "not fully measured";
+        }
+
+        return values.Zip(targets).All(pair => pair.First <= pair.Second)
+            ? "within challenge targets"
+            : "above at least one challenge target";
+    }
+
+    private static long? TargetMilliseconds(string target)
+    {
+        var numeric = new string(target.Where(character => char.IsDigit(character) || character == '.').ToArray());
+        return double.TryParse(numeric, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds)
+            ? (long)(seconds * 1000)
+            : null;
+    }
 
     private static string ContextSummary(CrmContextSnapshot? context)
     {

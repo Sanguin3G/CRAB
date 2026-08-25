@@ -269,6 +269,17 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   Observed median simple/complex latency was 3.94s/6.48s; P95 was 5.63s/16.99s.
   The complex P95 is above the 15-second target and remains visible on the
   Evaluation page.
+- Day 10 addendum: the Evaluation page now has explicit Evaluation identity,
+  a checkmark navigation icon distinct from System Status, clear median/P95
+  latency wording, a report reload label, methodology disclosure,
+  interactive case-detail affordance, and an explicit zero-failure filter
+  state. It continues to describe `26/26` as a pass rate for `CRAB-EVAL-v1`,
+  not universal model accuracy.
+- Day 10 drafting closure: `CRAB-DRAFT-v1` is now a reviewable four-scenario
+  measurement set with validation and weighted aggregate reduction logic.
+  The current report remains `Not measured` because no real internal manual,
+  generation, and edit timings were supplied; no participant data was
+  fabricated. Formal three-RM validation remains future pilot work.
 - Day 10 demo-check: pass — Docker PostgreSQL and Mailpit, pgvector and four
   documents/18 chunks, SMTP/UI reachability, Mock CRM, MCP health and five
   tools, API, CUS-001, and the latest DemoCritical result all passed.
@@ -276,8 +287,12 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   verified the primary-sidebar link and real 26/26 report, then expanded the
   insurance-opportunity case to inspect expected checks and safe MCP/RAG/
   context evidence.
+- Day 10 addendum browser verification: pass — Edge/Playwright confirmed the
+  distinct Evaluation checkmark and System Status monitor icons, explicit
+  Evaluation page identity, methodology disclosure, derived median/P95
+  wording, case-detail affordance, and the empty Failures filter state.
 - Day 10 code verification: pass — Tailwind build, solution build (0 warnings/
-  errors), format verification, and 114 deterministic tests (87 API, 18 Mock
+  errors), format verification, and 118 deterministic tests (91 API, 18 Mock
   CRM, 9 Web) passed. Docker Compose configuration remained valid with
   PostgreSQL/pgvector and Mailpit healthy.
 

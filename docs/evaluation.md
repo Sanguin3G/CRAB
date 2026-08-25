@@ -69,17 +69,22 @@ grounding, artifact generation, and infrastructure failure.
 Accuracy is calculated as passed scored cases divided by all scored cases.
 Context continuity is separately calculated from the context-tagged cases.
 Vietnamese robustness is shown as an informational breakdown. Latency is the
-sum of actual HTTP response times for a scenario's turns; it is local observed
-evaluation latency, not a production SLA. The visible challenge targets are
-at least 85 percent accuracy, 100 percent context continuity, five seconds
-simple median latency, and 15 seconds complex median latency.
+sum of actual HTTP response times for a scenario's turns; the page shows both
+median and descriptive P95 values for simple and complex cases. These are
+local observed evaluation latencies, not production SLAs. The visible
+challenge targets are at least 85 percent accuracy, 100 percent context
+continuity, five seconds simple median latency, and 15 seconds complex median
+latency. A P95 above a target is reported honestly and is not hidden by a
+median-based PASS label.
 
 ## Results and Evaluation page
 
 The explicit runner writes an immutable timestamped JSON result to
 `artifacts/evaluation/` and publishes `latest.json` only after a complete run.
 A partial run cannot overwrite the last complete report. Result JSON is
-ignored by Git; the directory README is tracked.
+ignored by Git; the directory README is tracked. The Evaluation page labels
+the report as a `CRAB-EVAL-v1` pass rate, not universal model accuracy, and
+uses a checkmark identity distinct from the System Status monitor.
 
 `Crab.Api` serves the latest safe report at `/api/evaluation/report`.
 `Crab.Web` renders it at `/evaluation`, linked from the primary sidebar. The
@@ -101,29 +106,43 @@ away.
 
 ## Drafting productivity measurement
 
-Drafting reduction is not invented by the evaluator. Supply an explicitly
-recorded JSON array with this shape when an internal demo measurement is made:
+`CRAB-DRAFT-v1` is a small, source-controlled measurement set at
+`evaluation/productivity/CRAB-DRAFT-v1.json`. It defines four representative
+email and call-script scenarios and intentionally contains an empty
+`measurements` array until an actual internal participant records timings.
+
+For each scenario, record real stopwatch values for equivalent manual work,
+CRAB generation, and RM editing. Do not use estimates or cherry-pick only the
+fastest examples. A completed entry has this shape inside the measurement
+set:
 
 ```json
-[
-  {
-    "scenario": "Follow-up email",
-    "artifactType": "EmailDraft",
-    "manualSeconds": 0,
-    "crabGenerateSeconds": 0,
-    "crabEditSeconds": 0,
-    "participantNote": "Replace with the actual internal observation."
-  }
-]
+{
+  "scenarioId": "DRAFT-001",
+  "scenario": "Insurance follow-up email",
+  "artifactType": "EmailDraft",
+  "manualSeconds": 250,
+  "crabGenerateSeconds": 9,
+  "crabEditSeconds": 70,
+  "participantType": "Internal single-user demonstration",
+  "measurementType": "Stopwatch observation",
+  "measuredAtUtc": "2026-08-25T12:00:00Z",
+  "note": "Actual timing note"
+}
 ```
 
-Run with `--measurements path/to/actual-measurement.json`. The page labels
-these as internal demonstration measurements. Formal validation with three
-relationship managers remains a pilot/demo-day activity until it is actually
-performed.
+Run the explicit evaluator with
+`--measurements evaluation/productivity/CRAB-DRAFT-v1.json`. The evaluator
+rejects zero/negative timings and calculates the aggregate reduction from
+total manual seconds versus total CRAB generation-plus-edit seconds; it does
+not average scenario percentages. The Evaluation page labels the resulting
+value as an internal demonstration measurement. Formal validation with three
+relationship managers remains a future pilot/demo-day activity until it is
+actually performed.
 
-No drafting-time measurement has been supplied for the Day 10 run. The report
-therefore displays `Not measured`; it does not claim a 50-percent reduction.
+No drafting-time measurement has been supplied for the current Day 10 run.
+The report therefore displays `Not measured`; it does not claim a 50-percent
+reduction.
 
 ## Demo reset
 
@@ -150,3 +169,19 @@ Gemini in principle, but the repository has no second provider package,
 credentials, or verified tool-calling configuration. A real fallback is
 medium-to-large pilot work, not a dormant adapter. This demo intentionally
 does not claim provider redundancy.
+
+## Day 10 closure checks
+
+- completed result publication is two-phase: the runner writes an immutable
+  timestamped snapshot and only then replaces `latest.json`; an incomplete run
+  cannot replace the last complete report;
+- evaluation evidence contains synthetic turns, safe tool/source metadata,
+  and reference-only context; it excludes raw CRM payloads, email bodies,
+  credentials, embeddings, prompts outside the reviewed case set, and hidden
+  reasoning;
+- LLM and MCP activity remains audited through metadata-only events, while
+  SMTP credentials and provider keys are configuration values rather than
+  logged report data;
+- `scripts/demo-check.ps1` reads the completed report without running Gemini,
+  and `scripts/reset-demo.ps1` preserves evaluation history/latest snapshots,
+  knowledge vectors, audit history, and read-only Mock CRM seed data.

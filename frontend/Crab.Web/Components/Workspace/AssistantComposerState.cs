@@ -38,6 +38,19 @@ internal sealed class AssistantComposerState
         return true;
     }
 
+    public bool TryBeginRetry(string? retryMessage, out string message)
+    {
+        message = retryMessage?.Trim() ?? string.Empty;
+
+        if (IsBusy || string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        Lifecycle = AssistantSendLifecycle.Processing;
+        return true;
+    }
+
     public void CompleteSend() => Lifecycle = AssistantSendLifecycle.Idle;
 }
 

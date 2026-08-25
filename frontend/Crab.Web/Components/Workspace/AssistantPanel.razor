@@ -157,7 +157,13 @@
 
     @if (!string.IsNullOrWhiteSpace(errorMessage))
     {
-        <div class="crm-assistant-error" role="alert">@errorMessage</div>
+        <div class="crm-assistant-error" role="alert">
+            <span>@errorMessage</span>
+            <button type="button"
+                    class="crm-control crm-control-secondary"
+                    disabled="@composer.IsBusy"
+                    @onclick="RetryAsync">Retry</button>
+        </div>
     }
 
     <EditForm Model="composer" OnSubmit="SubmitAsync" FormName="assistant-chat">

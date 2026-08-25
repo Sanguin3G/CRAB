@@ -68,4 +68,15 @@ public sealed class AssistantComposerStateTests
         Assert.False(composer.TryBeginSend(out var secondMessage));
         Assert.Equal(string.Empty, secondMessage);
     }
+
+    [Fact]
+    public void Retry_uses_the_last_failed_message_without_requiring_a_draft()
+    {
+        var composer = new AssistantComposerState();
+
+        Assert.True(composer.TryBeginRetry("Cho toi xem Nguyen Van An.", out var retryMessage));
+        Assert.Equal("Cho toi xem Nguyen Van An.", retryMessage);
+        Assert.True(composer.IsBusy);
+        Assert.True(composer.IsSendDisabled);
+    }
 }

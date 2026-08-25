@@ -39,6 +39,7 @@ public partial class AssistantPanel : IAsyncDisposable
     private readonly CancellationTokenSource lifetimeCts = new();
     private readonly AssistantComposerState composer = new();
     private string? errorMessage;
+    private string? retryMessage;
     private bool preferencesLoaded;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,8 +69,26 @@ public partial class AssistantPanel : IAsyncDisposable
             preferencesLoaded = true;
         }
 
+        await SendMessageAsync(message, addUserMessage: true);
+    }
+
+    private async Task RetryAsync()
+    {
+        if (!composer.TryBeginRetry(retryMessage, out var message))
+        {
+            return;
+        }
+
+        await SendMessageAsync(message, addUserMessage: false);
+    }
+
+    private async Task SendMessageAsync(string message, bool addUserMessage)
+    {
         errorMessage = null;
-        ConversationState.AddUserMessage(message);
+        if (addUserMessage)
+        {
+            ConversationState.AddUserMessage(message);
+        }
 
         await InvokeAsync(StateHasChanged);
 
@@ -87,13 +106,15 @@ public partial class AssistantPanel : IAsyncDisposable
 
             ConversationState.SetConversationId(response.ConversationId);
             ConversationState.AddAgentMessage(response);
+            retryMessage = null;
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
         {
         }
         catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
         {
-            errorMessage = "The assistant could not complete that request. Check that Crab.Api is running and that Gemini is configured, then retry.";
+            retryMessage = message;
+            errorMessage = "The assistant could not complete that request. Your current CRM context has been preserved. Check that Crab.Api and Gemini are available, then retry.";
         }
         finally
         {
@@ -121,6 +142,7 @@ public partial class AssistantPanel : IAsyncDisposable
         ConversationState.StartNewConversation(Preferences.Current);
         composer.Message = string.Empty;
         errorMessage = null;
+        retryMessage = null;
         return InvokeAsync(StateHasChanged);
     }
 

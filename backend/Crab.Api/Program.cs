@@ -3,6 +3,7 @@ using Crab.Api.AI;
 using Crab.Api.Integrations.Crm;
 using Crab.Api.Integrations.Email;
 using Crab.Api.Knowledge;
+using Crab.Api.Evaluation;
 using Crab.Api.Middleware;
 using Crab.Api.Reminders;
 using Crab.Api.Productivity;
@@ -53,6 +54,10 @@ builder.Services.AddOptions<ProductivityOptions>()
     .Bind(builder.Configuration.GetSection(ProductivityOptions.SectionName))
     .Validate(options => !string.IsNullOrWhiteSpace(options.OwnerId), "Productivity:OwnerId is required.")
     .ValidateOnStart();
+builder.Services.AddOptions<EvaluationOptions>()
+    .Bind(builder.Configuration.GetSection(EvaluationOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.LatestReportPath), "Evaluation:LatestReportPath is required.")
+    .ValidateOnStart();
 builder.Services.AddOptions<AiOptions.KnowledgeOptions>()
     .Bind(builder.Configuration.GetSection(AiOptions.KnowledgeOptions.SectionName))
     .Validate(options => string.Equals(options.EmbeddingModel, "gemini-embedding-2", StringComparison.Ordinal), "Knowledge:EmbeddingModel must be gemini-embedding-2.")
@@ -97,6 +102,7 @@ else
 }
 
 builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>();
+builder.Services.AddSingleton<IEvaluationReportReader, FileEvaluationReportReader>();
 builder.Services.AddSingleton<ICrabAgentService, CrabAgentService>();
 builder.Services.AddSingleton<CrmContextSnapshotService>();
 builder.Services.AddSingleton<KnowledgeManifestLoader>();

@@ -109,6 +109,13 @@ Responsibilities and boundaries:
 - Email audit rows record only event metadata, correlation references,
   duration, and success/failure. They deliberately exclude email recipient,
   subject, body, SMTP credentials, and raw provider responses.
+- Evaluation is an explicit developer operation, not a normal test-suite
+  dependency. The versioned CRAB-EVAL case set invokes the real API chat path,
+  writes immutable safe JSON snapshots, and atomically publishes only the
+  latest complete result for the read-only `/evaluation` report. Per-turn
+  provenance contains logical MCP/knowledge tool names, source metadata, and
+  context references; it contains neither raw CRM payloads nor hidden model
+  reasoning.
 - The Web shell owns presentation-only layout state: expanded/compact
   navigation and Docked/Focus/Hidden assistant mode. A scoped
   `AssistantWorkspaceState` preserves the Web-side conversation presentation,

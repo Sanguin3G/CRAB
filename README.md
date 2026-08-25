@@ -4,8 +4,9 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 9 complete -- grounded banking knowledge, a real MCP-backed CRM capability
-path, and a human-approved RM productivity loop for the demo scope.
+Day 10 evaluation and demo-readiness work is implemented. The current live
+`CRAB-EVAL-v1` observation passed 26 of 26 cases; internal drafting-time
+measurement remains intentionally pending rather than estimated.
 
 The current implementation includes:
 
@@ -63,6 +64,7 @@ backend/Crab.MockCrm/       Synthetic ASP.NET Core CRM with SQLite
 backend/Crab.MockCrm.Tests/ Mock CRM endpoint and SQLite tests
 backend/Crab.McpServer/      Local MCP server for CRM capability access
 frontend/Crab.Web/          Blazor Web App with global Interactive Server
+tools/Crab.Evaluation/       Explicit live-Gemini evaluation runner
 vectorstore/knowledge-base/ Synthetic Day 7 knowledge sources and manifest
 data/                       Reserved synthetic/sample data location
 docs/                       Architecture, setup, scope, and future proposals
@@ -78,6 +80,7 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - [Development setup](docs/development-setup.md)
 - [Day 7 RAG record](docs/rag-prep.md)
 - [MCP integration](docs/mcp.md)
+- [Evaluation and demo operations](docs/evaluation.md)
 - [Human-approved communication decision](docs/decisions/0006-human-approved-outbound-communication.md)
 - [Demo script](docs/demo-script.md)
 - [Roadmap](docs/roadmap.md)

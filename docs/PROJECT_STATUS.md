@@ -2,17 +2,19 @@
 
 ## Last inspected
 
-2026-08-24. This status reflects the verified Day 9 implementation pass. The
-repository uses Docker Desktop for local PostgreSQL + pgvector and Mailpit, a
-small synthetic end-to-end RAG path, a real local MCP boundary for assistant
-CRM capabilities, and human-approved RM productivity actions.
+2026-08-25. This status reflects the verified Day 10 evaluation and
+demo-readiness pass. The repository uses Docker Desktop for local PostgreSQL +
+pgvector and Mailpit, a small synthetic end-to-end RAG path, a real local MCP
+boundary for assistant CRM capabilities, and human-approved RM productivity
+actions.
 
 ## Current milestone
 
-Day 9 implementation complete for the demo scope: grounded CRM/RAG reasoning
-can return typed Next Best Action, email draft, call script, and reminder
-proposal artifacts; the RM explicitly approves email delivery or reminder
-creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
+Day 10 evaluation and demo-readiness implementation complete for the demo
+scope: `CRAB-EVAL-v1` provides an explicit real-Gemini evaluator, safe result
+snapshots, an Evaluation page, provenance, readiness checks, and a guarded
+reset. Internal drafting-time measurement remains pending because no actual
+timings have been supplied; CRAB does not manufacture a productivity claim.
 
 ## Implemented
 
@@ -105,6 +107,36 @@ creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
 - email/reminder audit excludes recipient, subject, body, credentials, raw
   SMTP responses, and raw chat/CRM payloads.
 
+### Day 10 evaluation and demo readiness
+
+- `tools/Crab.Evaluation` is an explicit live-Gemini runner; normal automated
+  tests do not call external AI. `CRAB-EVAL-v1` contains 26 source-reviewed
+  cases and eight `DemoCritical` cases covering CRM, RAG, CRM plus RAG,
+  context/ambiguity, Vietnamese/no-diacritics/abbreviations, artifacts,
+  unsupported knowledge, nonsense, and session isolation;
+- each completed evaluation produces an immutable safe JSON snapshot and only
+  then atomically publishes `artifacts/evaluation/latest.json`; `/evaluation`
+  renders the current report with filters, expandable expected/observed case
+  detail, and safe MCP/RAG/context provenance;
+- chat responses now expose metadata-only tool evidence for the current turn;
+  no CRM payload, prompt, hidden reasoning, embedding, secret, email body, or
+  credential is added to evaluation output;
+- CRM customer search normalizes Vietnamese diacritics, so the no-diacritics
+  name path resolves the same synthetic customer; the evaluator also applies
+  its no-tool assertion to the final turn rather than the entire prior
+  conversation;
+- read-only chat failures retain their current context and offer a retry
+  control. Approved email/reminder actions remain outside that retry path;
+- `scripts/demo-check.ps1` verifies local Docker, pgvector/knowledge, Mailpit,
+  Mock CRM, MCP tool discovery, API, demo data, and the latest DemoCritical
+  result without printing secrets. `scripts/reset-demo.ps1` is explicit,
+  Development-only, and removes only demo reminders and CUS-001 action
+  metadata;
+- a second runtime provider remains deferred: `Microsoft.Extensions.AI` keeps
+  the agent/provider boundary portable in principle, but a tested fallback
+  requires an actual provider package, credentials, and tool-calling
+  verification.
+
 ### Workflow
 
 - `AGENTS.md` defines purpose-based local commits, explicit staging, review
@@ -123,6 +155,12 @@ creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
 - Mailpit is local/demo SMTP only. No real corporate SMTP integration,
   authentication, durable agent session, or background reminder scheduler is
   implemented.
+- drafting-time reduction is intentionally unmeasured until an actual internal
+  participant records manual and CRAB-plus-edit timings; formal three-RM
+  validation is still pilot work.
+- the latest small local observation met median latency targets, but complex
+  P95 was 16.99 seconds against the 15-second challenge target; this is an
+  observed provider/local-stack outlier, not an SLA claim.
 
 ## Deferred
 
@@ -225,10 +263,27 @@ creation; and deterministic API paths then use SMTP/Mailpit or PostgreSQL.
 - Day 9 code verification: pass — CSS build, restore, and solution build
   completed with 0 warnings/errors; the final deterministic test suites pass
   104 tests (78 API, 18 Mock CRM, 8 Web); format verification passed.
+- Day 10 evaluation: pass — the deliberately paced real-Gemini
+  `CRAB-EVAL-v1` full run completed on 2026-08-25 with 26/26 scored cases
+  passed (100.0%), context continuity 10/10, and Vietnamese robustness 9/9.
+  Observed median simple/complex latency was 3.94s/6.48s; P95 was 5.63s/16.99s.
+  The complex P95 is above the 15-second target and remains visible on the
+  Evaluation page.
+- Day 10 demo-check: pass — Docker PostgreSQL and Mailpit, pgvector and four
+  documents/18 chunks, SMTP/UI reachability, Mock CRM, MCP health and five
+  tools, API, CUS-001, and the latest DemoCritical result all passed.
+- Day 10 browser verification: pass — Edge/Playwright opened `/evaluation`,
+  verified the primary-sidebar link and real 26/26 report, then expanded the
+  insurance-opportunity case to inspect expected checks and safe MCP/RAG/
+  context evidence.
+- Day 10 code verification: pass — Tailwind build, solution build (0 warnings/
+  errors), format verification, and 114 deterministic tests (87 API, 18 Mock
+  CRM, 9 Web) passed. Docker Compose configuration remained valid with
+  PostgreSQL/pgvector and Mailpit healthy.
 
 ## Next milestone
 
-Day 10 should begin with evaluation/reporting and the explicitly deferred
-action surface only. Keep the MCP CRM capability boundary, CRM/RAG
+Day 11 is not started. It may focus on the deliberately deferred Intelligence
+workspace refinements; preserve the MCP CRM capability boundary, CRM/RAG
 source-of-truth split, human-approval boundary, and small-corpus retrieval
-threshold intact unless new evidence justifies change.
+threshold unless new evidence justifies a change.

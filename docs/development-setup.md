@@ -209,6 +209,39 @@ Verify the configured MCP server without sending a Gemini request:
 dotnet run --project backend/Crab.Api --launch-profile https -- --verify-crm-mcp
 ```
 
+## Evaluation and demo readiness
+
+Run the read-only readiness checks before a rehearsal or presentation:
+
+```powershell
+./scripts/demo-check.ps1
+```
+
+It validates local Docker services, pgvector/knowledge readiness, Mailpit,
+Mock CRM, MCP tool discovery, the API, CUS-001, and the latest DemoCritical
+evaluation result without printing credentials or calling Gemini. Use
+`-LiveAi` only for an explicit quota-consuming DemoCritical evaluation.
+
+Run a deliberate live evaluation only after normal build/test/format checks:
+
+```powershell
+dotnet run --project tools/Crab.Evaluation -- --profile demo-critical
+dotnet run --project tools/Crab.Evaluation -- --profile full
+```
+
+See [evaluation and demo operations](evaluation.md) for scoring, report
+storage, pace controls, and the internal drafting-time methodology.
+
+To remove mutable local demo productivity state only, require both explicit
+guards:
+
+```powershell
+./scripts/reset-demo.ps1 -ConfirmDemoReset -EnvironmentName Development
+```
+
+This reset does not recreate PostgreSQL, re-ingest knowledge, remove audit
+rows, alter Mock CRM seed data, or clear Mailpit.
+
 The AI audit path is:
 
 ```text

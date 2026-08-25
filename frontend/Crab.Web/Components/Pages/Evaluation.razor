@@ -77,7 +77,7 @@
                     <strong>@report.DraftingProductivity.ReductionPercentage.ToString("0.0")%</strong>
                     <span>Target &ge; 50% &middot; @report.DraftingProductivity.MeasurementSetVersion</span>
                     <span>@report.DraftingProductivity.ValidationStatus</span>
-                    <StatusBadge Label="@(report.DraftingProductivity.ReductionPercentage >= 50m ? "Pass" : "Below target")" Tone="@(report.DraftingProductivity.ReductionPercentage >= 50m ? "success" : "warning")" />
+                    <StatusBadge Label="@(report.DraftingProductivity.MeetsChallengeTarget ? "Pass" : "Below target")" Tone="@(report.DraftingProductivity.MeetsChallengeTarget ? "success" : "warning")" />
                 }
             </article>
             <article class="crm-evaluation-metric">
@@ -89,6 +89,59 @@
                 <StatusBadge Label="Local observation" Tone="info" />
             </article>
         </section>
+
+        @if (report.DraftingProductivity is { } drafting)
+        {
+            <section class="crm-diagnostic-surface crm-evaluation-report" aria-labelledby="drafting-measurement-heading">
+                <div class="crm-diagnostic-heading">
+                    <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="check" /></div>
+                    <div>
+                        <p class="crm-eyebrow">@drafting.MeasurementSetVersion</p>
+                        <h2 id="drafting-measurement-heading" class="crm-surface-title">Drafting measurement</h2>
+                        <p class="crm-page-subtitle">@drafting.ValidationStatus &middot; @drafting.ParticipantCount participant@(drafting.ParticipantCount == 1 ? string.Empty : "s")@(string.IsNullOrWhiteSpace(drafting.ParticipantRole) ? string.Empty : $" · {drafting.ParticipantRole}")</p>
+                    </div>
+                </div>
+
+                <dl class="crm-service-details">
+                    <div><dt>Manual total</dt><dd>@FormatSeconds(drafting.ManualSeconds)</dd></div>
+                    <div><dt>CRAB total</dt><dd>@FormatSeconds(drafting.CrabTotalSeconds)</dd></div>
+                    <div><dt>Reduction</dt><dd>@drafting.ReductionPercentage.ToString("0.0")%</dd></div>
+                </dl>
+
+                <details class="crm-evaluation-methodology">
+                    <summary>View scenario timings</summary>
+                    <div>
+                        <table class="crm-evaluation-timing-table">
+                            <caption class="sr-only">CRAB drafting productivity timings by scenario</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Scenario</th>
+                                    <th scope="col">Manual</th>
+                                    <th scope="col">Generation</th>
+                                    <th scope="col">Editing</th>
+                                    <th scope="col">CRAB total</th>
+                                    <th scope="col">Reduction</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var measurement in drafting.Measurements)
+                                {
+                                    <tr @key="measurement.ScenarioId ?? measurement.Scenario">
+                                        <th scope="row">@measurement.Scenario</th>
+                                        <td>@FormatSeconds(measurement.ManualSeconds)</td>
+                                        <td>@FormatSeconds(measurement.CrabGenerateSeconds)</td>
+                                        <td>@FormatSeconds(measurement.CrabEditSeconds)</td>
+                                        <td>@FormatSeconds(measurement.CrabTotalSeconds)</td>
+                                        <td>@measurement.ReductionPercentage.ToString("0.0")%</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <p>@drafting.Note</p>
+                    </div>
+                </details>
+            </section>
+        }
 
         <section class="crm-diagnostic-surface crm-evaluation-report" aria-labelledby="evaluation-report-heading">
             <div class="crm-diagnostic-heading">

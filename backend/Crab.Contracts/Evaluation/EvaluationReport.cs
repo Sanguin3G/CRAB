@@ -104,7 +104,12 @@ public sealed record DraftingProductivitySummary(
     string Note,
     string MeasurementSetVersion = "CRAB-DRAFT-v1",
     int ManualSeconds = 0,
-    int CrabTotalSeconds = 0);
+    int CrabTotalSeconds = 0,
+    int ParticipantCount = 0,
+    string? ParticipantRole = null)
+{
+    public bool MeetsChallengeTarget => ReductionPercentage >= 50m;
+}
 
 /// <summary>Reviewable input file for a disclosed drafting-time measurement set.</summary>
 public sealed record DraftingMeasurementSet(
@@ -113,7 +118,9 @@ public sealed record DraftingMeasurementSet(
     string MeasurementType,
     IReadOnlyList<DraftingMeasurementScenario> Scenarios,
     IReadOnlyList<DraftingMeasurement> Measurements,
-    string? Notes = null);
+    string? Notes = null,
+    int ParticipantCount = 0,
+    string? ParticipantRole = null);
 
 /// <summary>A reproducible scenario definition for a drafting-time measurement.</summary>
 public sealed record DraftingMeasurementScenario(

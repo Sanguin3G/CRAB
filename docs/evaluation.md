@@ -100,9 +100,9 @@ profile against the native local stack. `CRAB-EVAL-v1` passed 26 of 26 scored
 cases (100.0%); context continuity passed 10 of 10 and the Vietnamese subset
 passed 9 of 9. Observed median latency was 3.94 seconds for simple scenarios
 and 6.48 seconds for complex scenarios. P95 was 5.63 seconds simple and 16.99
-seconds complex. The complex P95 is above the 15-second challenge target in
-this small local sample and is intentionally reported rather than normalized
-away.
+seconds complex. Both P95 observations exceed their corresponding challenge
+thresholds in this small local sample and are intentionally reported rather
+than normalized away.
 
 ## Drafting productivity measurement
 
@@ -132,13 +132,28 @@ set:
 ```
 
 Run the explicit evaluator with
-`--measurements evaluation/productivity/CRAB-DRAFT-v1.json`. The evaluator
-rejects zero/negative timings and calculates the aggregate reduction from
-total manual seconds versus total CRAB generation-plus-edit seconds; it does
-not average scenario percentages. The Evaluation page labels the resulting
-value as an internal demonstration measurement. Formal validation with three
-relationship managers remains a future pilot/demo-day activity until it is
-actually performed.
+`--measurements evaluation/productivity/CRAB-DRAFT-v1.json`. A completed set
+also identifies its participant count and role, and contains exactly one valid
+measurement for each predefined scenario. The evaluator rejects missing
+attribution, duplicate or incomplete scenario IDs, and zero/negative timings.
+It calculates the aggregate reduction from total manual seconds versus total
+CRAB generation-plus-edit seconds; it does not average scenario percentages.
+The Evaluation page labels the resulting value as an internal demonstration
+measurement and exposes the aggregate and per-scenario timings. Formal
+validation with three relationship managers remains a future pilot/demo-day
+activity until it is actually performed.
+
+After a valid measurement set has been recorded, publish it onto the latest
+completed evaluation report without rerunning Gemini:
+
+```powershell
+dotnet run --project tools/Crab.Evaluation -- --attach-measurements --measurements evaluation/productivity/CRAB-DRAFT-v1.json
+```
+
+This command reads the already-complete `latest.json`, validates the timing
+set, preserves the evaluation cases and their original completion timestamp,
+then writes a distinct immutable augmented snapshot before replacing only the
+published `latest.json` pointer.
 
 No drafting-time measurement has been supplied for the current Day 10 run.
 The report therefore displays `Not measured`; it does not claim a 50-percent

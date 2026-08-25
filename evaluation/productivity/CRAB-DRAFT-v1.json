@@ -2,6 +2,8 @@
   "measurementSetVersion": "CRAB-DRAFT-v1",
   "participantLabel": "Pending actual internal timing",
   "measurementType": "Internal single-user demonstration measurement",
+  "participantCount": 0,
+  "participantRole": "Pending actual participant",
   "notes": "Replace only with actual stopwatch timings. Do not use estimates or cherry-picked examples. Formal validation with three relationship managers remains a future pilot activity.",
   "scenarios": [
     {

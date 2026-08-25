@@ -2437,6 +2437,29 @@ a {
     color: var(--text-primary);
 }
 
+.crm-evaluation-timing-table {
+    display: block;
+    width: 100%;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    scrollbar-gutter: stable;
+}
+
+.crm-evaluation-timing-table th,
+.crm-evaluation-timing-table td {
+    border: 1px solid var(--border-soft);
+    padding: 7px 9px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.crm-evaluation-timing-table th {
+    color: var(--text-primary);
+    background: var(--surface-secondary);
+    font-weight: 700;
+}
+
 .crm-evaluation-metric,
 .crm-evaluation-empty {
     border: 1px solid var(--border-soft);

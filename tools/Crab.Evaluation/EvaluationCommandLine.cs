@@ -6,7 +6,8 @@ internal sealed record EvaluationCommandLine(
     string Profile,
     string OutputDirectory,
     string? MeasurementsPath,
-    TimeSpan MinimumTurnInterval)
+    TimeSpan MinimumTurnInterval,
+    bool AttachMeasurements)
 {
     public static EvaluationCommandLine Parse(string[] args)
     {
@@ -36,7 +37,8 @@ internal sealed record EvaluationCommandLine(
             profile,
             GetOption(args, "--output") ?? Path.Combine("artifacts", "evaluation"),
             GetOption(args, "--measurements"),
-            TimeSpan.FromSeconds(minimumTurnIntervalSeconds));
+            TimeSpan.FromSeconds(minimumTurnIntervalSeconds),
+            HasFlag(args, "--attach-measurements"));
     }
 
     private static string? GetOption(IReadOnlyList<string> args, string name)
@@ -51,4 +53,7 @@ internal sealed record EvaluationCommandLine(
 
         return null;
     }
+
+    private static bool HasFlag(IReadOnlyList<string> args, string name) =>
+        args.Any(argument => string.Equals(argument, name, StringComparison.OrdinalIgnoreCase));
 }

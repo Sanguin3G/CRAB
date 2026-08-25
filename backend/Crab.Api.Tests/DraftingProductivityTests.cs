@@ -18,6 +18,7 @@ public sealed class DraftingProductivityTests
         Assert.Equal(950, summary.CrabTotalSeconds);
         Assert.Equal(13.6m, summary.ReductionPercentage);
         Assert.Equal("CRAB-DRAFT-v1", summary.MeasurementSetVersion);
+        Assert.False(summary.MeetsChallengeTarget);
     }
 
     [Fact]
@@ -51,11 +52,67 @@ public sealed class DraftingProductivityTests
         Assert.Contains("At least one drafting measurement", exception.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Calculate_exposes_target_result_from_weighted_total()
+    {
+        var summary = DraftingProductivityCalculator.Calculate(CreateSet(
+        [
+            new DraftingMeasurement("Follow-up", "EmailDraft", 200, 20, 40, "Internal participant")
+        ]));
+
+        Assert.Equal(70.0m, summary.ReductionPercentage);
+        Assert.True(summary.MeetsChallengeTarget);
+    }
+
+    [Fact]
+    public void Calculate_rejects_duplicate_or_incomplete_predefined_scenario_measurements()
+    {
+        IReadOnlyList<DraftingMeasurementScenario> scenarios =
+        [
+            new DraftingMeasurementScenario("DRAFT-001", "Email", "EmailDraft", "Synthetic context"),
+            new DraftingMeasurementScenario("DRAFT-002", "Script", "CallScript", "Synthetic context")
+        ];
+        IReadOnlyList<DraftingMeasurement> measurements =
+        [
+            new DraftingMeasurement("Email", "EmailDraft", 100, 20, 20, "Internal participant", ScenarioId: "DRAFT-001"),
+            new DraftingMeasurement("Email repeat", "EmailDraft", 100, 20, 20, "Internal participant", ScenarioId: "DRAFT-001")
+        ];
+        var set = new DraftingMeasurementSet(
+            "CRAB-DRAFT-v1",
+            "Internal participant",
+            "Internal single-user demonstration measurement",
+            scenarios,
+            measurements,
+            ParticipantCount: 1,
+            ParticipantRole: "Project evaluator / developer");
+
+        var exception = Assert.Throws<ArgumentException>(() => DraftingProductivityCalculator.Calculate(set));
+
+        Assert.Contains("Duplicate drafting measurement scenario IDs", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Calculate_rejects_missing_participant_attribution()
+    {
+        var set = new DraftingMeasurementSet(
+            "CRAB-DRAFT-v1",
+            "",
+            "Internal single-user demonstration measurement",
+            [],
+            [new DraftingMeasurement("Follow-up", "EmailDraft", 100, 20, 20, "Internal participant")]);
+
+        var exception = Assert.Throws<ArgumentException>(() => DraftingProductivityCalculator.Calculate(set));
+
+        Assert.Contains("participant label", exception.Message, StringComparison.Ordinal);
+    }
+
     private static DraftingMeasurementSet CreateSet(IReadOnlyList<DraftingMeasurement> measurements) =>
         new(
             "CRAB-DRAFT-v1",
             "Internal RM",
             "Internal demonstration measurement",
             [],
-            measurements);
+            measurements,
+            ParticipantCount: 1,
+            ParticipantRole: "Project evaluator / developer");
 }

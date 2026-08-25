@@ -105,8 +105,16 @@ public partial class Evaluation
             return "not fully measured";
         }
 
-        return values.Zip(targets).All(pair => pair.First <= pair.Second)
-            ? "within challenge targets"
+        var comparisons = values.Zip(targets)
+            .Select(pair => pair.First!.Value <= pair.Second!.Value)
+            .ToArray();
+        if (comparisons.All(withinTarget => withinTarget))
+        {
+            return "within challenge targets";
+        }
+
+        return useP95 && comparisons.All(withinTarget => !withinTarget)
+            ? "Both P95 observations exceed the challenge thresholds"
             : "above at least one challenge target";
     }
 
@@ -117,6 +125,10 @@ public partial class Evaluation
             ? (long)(seconds * 1000)
             : null;
     }
+
+    private static string FormatSeconds(int seconds) => seconds < 60
+        ? $"{seconds}s"
+        : $"{seconds / 60}m {seconds % 60:D2}s";
 
     private static string ContextSummary(CrmContextSnapshot? context)
     {

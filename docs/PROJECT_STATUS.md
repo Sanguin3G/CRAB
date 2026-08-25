@@ -158,9 +158,10 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
 - drafting-time reduction is intentionally unmeasured until an actual internal
   participant records manual and CRAB-plus-edit timings; formal three-RM
   validation is still pilot work.
-- the latest small local observation met median latency targets, but complex
-  P95 was 16.99 seconds against the 15-second challenge target; this is an
-  observed provider/local-stack outlier, not an SLA claim.
+- the latest small local observation met median latency targets, while P95 was
+  5.63 seconds simple and 16.99 seconds complex, above both corresponding
+  challenge thresholds; this is an observed provider/local-stack result, not
+  an SLA claim.
 
 ## Deferred
 
@@ -267,8 +268,8 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   `CRAB-EVAL-v1` full run completed on 2026-08-25 with 26/26 scored cases
   passed (100.0%), context continuity 10/10, and Vietnamese robustness 9/9.
   Observed median simple/complex latency was 3.94s/6.48s; P95 was 5.63s/16.99s.
-  The complex P95 is above the 15-second target and remains visible on the
-  Evaluation page.
+  Both P95 observations exceed their corresponding challenge thresholds and
+  remain visible on the Evaluation page.
 - Day 10 addendum: the Evaluation page now has explicit Evaluation identity,
   a checkmark navigation icon distinct from System Status, clear median/P95
   latency wording, a report reload label, methodology disclosure,
@@ -276,7 +277,9 @@ timings have been supplied; CRAB does not manufacture a productivity claim.
   state. It continues to describe `26/26` as a pass rate for `CRAB-EVAL-v1`,
   not universal model accuracy.
 - Day 10 drafting closure: `CRAB-DRAFT-v1` is now a reviewable four-scenario
-  measurement set with validation and weighted aggregate reduction logic.
+  measurement set with participant attribution, full-scenario coverage
+  validation, weighted aggregate reduction logic, report-detail support, and
+  a non-Gemini command to attach valid timings to the latest completed report.
   The current report remains `Not measured` because no real internal manual,
   generation, and edit timings were supplied; no participant data was
   fabricated. Formal three-RM validation remains future pilot work.

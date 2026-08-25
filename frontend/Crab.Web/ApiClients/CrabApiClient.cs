@@ -8,6 +8,7 @@ using Crab.Contracts.Customers;
 using Crab.Contracts.Campaigns;
 using Crab.Contracts.Email;
 using Crab.Contracts.Reminders;
+using Crab.Contracts.Evaluation;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crab.Web.ApiClients;
@@ -146,6 +147,14 @@ public sealed class CrabApiClient(HttpClient httpClient)
 
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<ChatResponse>(response, cancellationToken);
+    }
+
+    public async Task<EvaluationReport> GetEvaluationReportAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await GetRequiredAsync<EvaluationReport>(
+            "/api/evaluation/report",
+            cancellationToken);
     }
 
     public async Task<ApprovedEmailDraftResult> SendApprovedEmailAsync(

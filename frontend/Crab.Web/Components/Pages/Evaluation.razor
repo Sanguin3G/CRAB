@@ -1,0 +1,152 @@
+@page "/evaluation"
+
+<PageTitle>CRAB &middot; Evaluation</PageTitle>
+
+<section class="crm-page-shell" aria-labelledby="evaluation-heading">
+    <header class="crm-page-heading">
+        <div>
+            <p class="crm-eyebrow">Insights</p>
+            <h1 id="evaluation-heading" class="crm-page-title">CRAB evaluation</h1>
+            <p class="crm-page-subtitle">Observed quality from the latest completed, explicitly-run evaluation. These are local demo measurements, not production SLAs.</p>
+        </div>
+        <button type="button" @onclick="LoadAsync" disabled="@isLoading" class="crm-control crm-control-secondary">
+            <CrabIcon Name="refresh" />
+            @(isLoading ? "Refreshing..." : "Refresh")
+        </button>
+    </header>
+
+    @if (isLoading && report is null)
+    {
+        <div class="crm-inline-state crm-inline-state-info" role="status"><CrabIcon Name="system" /> Loading the latest evaluation report...</div>
+    }
+    else if (emptyState)
+    {
+        <section class="crm-evaluation-empty" aria-labelledby="evaluation-empty-heading">
+            <CrabIcon Name="system" CssClass="h-7 w-7" />
+            <div>
+                <h2 id="evaluation-empty-heading" class="crm-surface-title">No completed evaluation report yet</h2>
+                <p>Run <code>dotnet run --project tools/Crab.Evaluation -- --profile full</code> after the local CRAB services are ready. The report appears here only after the run completes.</p>
+            </div>
+        </section>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="crm-error-state" role="alert">
+            <span><CrabIcon Name="warning" /> <strong>Evaluation report unavailable.</strong> @errorMessage</span>
+            <button type="button" class="crm-control crm-control-danger" @onclick="LoadAsync">Retry</button>
+        </div>
+    }
+    else if (report is not null)
+    {
+        <section class="crm-evaluation-summary" aria-label="Evaluation summary">
+            <article class="crm-evaluation-metric">
+                <p class="crm-eyebrow">Accuracy</p>
+                <strong>@report.Summary.Accuracy.Passed / @report.Summary.Accuracy.Total</strong>
+                <span>@report.Summary.Accuracy.Percentage.ToString("0.0")% &middot; Target @report.Summary.Accuracy.Target</span>
+                <StatusBadge Label="@MetricStatus(report.Summary.Accuracy)" Tone="@MetricTone(report.Summary.Accuracy)" />
+            </article>
+            <article class="crm-evaluation-metric">
+                <p class="crm-eyebrow">Context continuity</p>
+                <strong>@report.Summary.ContextContinuity.Passed / @report.Summary.ContextContinuity.Total</strong>
+                <span>Customer &rarr; Opportunity &rarr; Campaign</span>
+                <StatusBadge Label="@MetricStatus(report.Summary.ContextContinuity)" Tone="@MetricTone(report.Summary.ContextContinuity)" />
+            </article>
+            <article class="crm-evaluation-metric">
+                <p class="crm-eyebrow">Drafting reduction</p>
+                @if (report.DraftingProductivity is null)
+                {
+                    <strong>Not measured</strong>
+                    <span>Internal timing entry pending</span>
+                    <StatusBadge Label="Pending" Tone="neutral" />
+                }
+                else
+                {
+                    <strong>@report.DraftingProductivity.ReductionPercentage.ToString("0.0")%</strong>
+                    <span>Target &ge; 50% &middot; @report.DraftingProductivity.ValidationStatus</span>
+                    <StatusBadge Label="@(report.DraftingProductivity.ReductionPercentage >= 50m ? "Pass" : "Below target")" Tone="@(report.DraftingProductivity.ReductionPercentage >= 50m ? "success" : "warning")" />
+                }
+            </article>
+            <article class="crm-evaluation-metric">
+                <p class="crm-eyebrow">Observed latency</p>
+                <strong>@LatencyValue(report.Summary.Latency.Simple.MedianMilliseconds) / @LatencyValue(report.Summary.Latency.Complex.MedianMilliseconds)</strong>
+                <span>Median simple / complex &middot; @report.Summary.Latency.Simple.Target / @report.Summary.Latency.Complex.Target</span>
+                <span>P95 simple / complex: @LatencyValue(report.Summary.Latency.Simple.P95Milliseconds) / @LatencyValue(report.Summary.Latency.Complex.P95Milliseconds)</span>
+                <StatusBadge Label="Local observation" Tone="info" />
+            </article>
+        </section>
+
+        <section class="crm-diagnostic-surface crm-evaluation-report" aria-labelledby="evaluation-report-heading">
+            <div class="crm-diagnostic-heading">
+                <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="system" /></div>
+                <div>
+                    <p class="crm-eyebrow">@report.EvaluationSetVersion</p>
+                    <h2 id="evaluation-report-heading" class="crm-surface-title">Case results</h2>
+                    <p class="crm-page-subtitle">@report.Cases.Count cases &middot; @report.Provider &middot; @report.Model &middot; completed @report.CompletedAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</p>
+                </div>
+            </div>
+
+            <div class="crm-evaluation-filters" aria-label="Evaluation case filters">
+                @foreach (var filter in filters)
+                {
+                    <button type="button"
+                            class="crm-evaluation-filter @(selectedFilter == filter ? "is-selected" : "")"
+                            aria-pressed="@(selectedFilter == filter ? "true" : "false")"
+                            @onclick="() => SelectFilter(filter)">@filter</button>
+                }
+            </div>
+
+            <div class="crm-evaluation-case-list">
+                @foreach (var evaluationCase in FilteredCases)
+                {
+                    <details class="crm-evaluation-case" @key="evaluationCase.Id">
+                        <summary>
+                            <span class="crm-evaluation-case-status @(evaluationCase.Passed ? "is-passed" : "is-failed")">@(evaluationCase.Passed ? "PASS" : "FAIL")</span>
+                            <span class="crm-evaluation-case-main">
+                                <strong>@evaluationCase.Title</strong>
+                                <small>@evaluationCase.Category &middot; @evaluationCase.DurationMilliseconds ms</small>
+                            </span>
+                            @if (evaluationCase.FailureCategories.Count > 0)
+                            {
+                                <span class="crm-evaluation-case-failure">@string.Join(", ", evaluationCase.FailureCategories)</span>
+                            }
+                        </summary>
+                        <div class="crm-evaluation-case-detail">
+                            <dl class="crm-service-details">
+                                <div><dt>Scenario</dt><dd>@evaluationCase.Id</dd></div>
+                                <div><dt>Latency class</dt><dd>@evaluationCase.LatencyClass</dd></div>
+                                <div><dt>Demo critical</dt><dd>@(evaluationCase.DemoCritical ? "Yes" : "No")</dd></div>
+                            </dl>
+                            <div class="crm-evaluation-detail-section">
+                                <h3>Conversation turns</h3>
+                                <ol>
+                                    @foreach (var turn in evaluationCase.Turns)
+                                    {
+                                        <li>@turn</li>
+                                    }
+                                </ol>
+                            </div>
+                            <div class="crm-evaluation-detail-section">
+                                <h3>Observed checks</h3>
+                                <ul>
+                                    @foreach (var check in evaluationCase.Checks)
+                                    {
+                                        <li class="@(check.Passed ? "is-passed" : "is-failed")"><strong>@(check.Passed ? "Pass" : "Fail")</strong> @check.Name: expected @check.Expected; observed @check.Observed.</li>
+                                    }
+                                </ul>
+                            </div>
+                            @if (evaluationCase.Evidence is not null)
+                            {
+                                <div class="crm-evaluation-detail-section">
+                                    <h3>Safe evidence</h3>
+                                    <p><strong>CRM/MCP tools:</strong> @(evaluationCase.Evidence.ToolObservations.Count == 0 ? "None" : string.Join(", ", evaluationCase.Evidence.ToolObservations.Select(tool => tool.Name)))</p>
+                                    <p><strong>Knowledge sources:</strong> @(evaluationCase.Evidence.KnowledgeSources.Count == 0 ? "None" : string.Join(", ", evaluationCase.Evidence.KnowledgeSources.Select(source => source.Title)))</p>
+                                    <p><strong>Context:</strong> @ContextSummary(evaluationCase.Evidence.Context)</p>
+                                </div>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        </section>
+    }
+</section>

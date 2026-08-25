@@ -45,6 +45,14 @@
         </div>
 
         <div class="crm-nav-group">
+            <p class="crm-nav-label crm-sidebar-expandable">Insights</p>
+            <NavLink href="/evaluation" class="crm-nav-link" title="Evaluation" @onclick="OnCloseMenu">
+                <CrabIcon Name="system" />
+                <span class="crm-sidebar-expandable">Evaluation</span>
+            </NavLink>
+        </div>
+
+        <div class="crm-nav-group">
             <p class="crm-nav-label crm-sidebar-expandable">System</p>
             <NavLink href="/settings" class="crm-nav-link" title="Settings" @onclick="OnCloseMenu">
                 <CrabIcon Name="settings" />

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Crab.MockCrm.Contracts;
 using Crab.MockCrm.Data;
 using Microsoft.EntityFrameworkCore;
@@ -18,14 +20,6 @@ public sealed class CustomerService(MockCrmDbContext dbContext, TimeProvider tim
             .TrimEnd('.', '?', '!', '。', '？', '！')
             .Trim();
         var customers = dbContext.Customers.AsNoTracking().AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(normalizedQuery))
-        {
-            customers = customers.Where(customer =>
-                customer.Id.Contains(normalizedQuery) ||
-                customer.FullName.Contains(normalizedQuery) ||
-                normalizedQuery.Contains(customer.FullName));
-        }
 
         if (maturingWithinDays.HasValue)
         {
@@ -59,10 +53,20 @@ public sealed class CustomerService(MockCrmDbContext dbContext, TimeProvider tim
             .OrderBy(result => result.NearestMaturityDate ?? DateOnly.MaxValue)
             .ThenBy(result => result.FullName)
             .ThenBy(result => result.Id)
-            .Take(limit)
             .ToListAsync(cancellationToken);
 
+        if (!string.IsNullOrWhiteSpace(normalizedQuery))
+        {
+            var normalizedSearchQuery = NormalizeForSearch(normalizedQuery);
+            rows = rows
+                .Where(result =>
+                    MatchesSearch(normalizedSearchQuery, result.Id) ||
+                    MatchesSearch(normalizedSearchQuery, result.FullName))
+                .ToList();
+        }
+
         return rows
+            .Take(limit)
             .Select(result => new CustomerListItemResponse(
                 result.Id,
                 result.FullName,
@@ -71,6 +75,29 @@ public sealed class CustomerService(MockCrmDbContext dbContext, TimeProvider tim
                 result.MaskedPhone,
                 result.NearestMaturityDate))
             .ToArray();
+    }
+
+    private static bool MatchesSearch(string normalizedQuery, string candidate)
+    {
+        var normalizedCandidate = NormalizeForSearch(candidate);
+        return normalizedCandidate.Contains(normalizedQuery, StringComparison.Ordinal) ||
+               normalizedQuery.Contains(normalizedCandidate, StringComparison.Ordinal);
+    }
+
+    private static string NormalizeForSearch(string value)
+    {
+        var decomposed = value.Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(decomposed.Length);
+
+        foreach (var character in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+            {
+                builder.Append(character is '\u0111' or '\u0110' ? 'd' : character);
+            }
+        }
+
+        return builder.ToString().ToUpperInvariant();
     }
 
     public async Task<CustomerDetailsResponse?> GetByIdAsync(

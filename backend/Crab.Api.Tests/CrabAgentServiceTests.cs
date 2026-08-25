@@ -561,6 +561,28 @@ public sealed class CrabAgentServiceTests
         Assert.Equal("CUS-001", crmClient.LastCampaignCustomerId);
     }
 
+    [Fact]
+    public async Task Mcp_tool_use_is_returned_as_safe_turn_evidence()
+    {
+        var crmClient = new FakeCrmClient();
+        var service = CreateService(new ToolCallingChatClient(), crmClient);
+
+        var response = await service.SendAsync(new ChatRequest
+        {
+            Message = "Cho tôi xem Nguyễn Văn An.",
+            ModelProfile = CrabModelProfile.Economy,
+            Reasoning = ReasoningPreference.Automatic
+        });
+
+        var evidence = Assert.IsType<ChatEvidence>(response.Evidence);
+        var tool = Assert.Single(evidence.ToolObservations);
+        Assert.Equal("search_customer", tool.Name);
+        Assert.Equal(ChatToolKind.McpCrm, tool.Kind);
+        Assert.True(tool.Succeeded);
+        Assert.Empty(evidence.KnowledgeSources);
+        Assert.Equal("CUS-001", evidence.Context?.Customer?.Id);
+    }
+
     private static CrabAgentService CreateService(
         IChatClient chatClient,
         FakeCrmClient? crmClient = null,

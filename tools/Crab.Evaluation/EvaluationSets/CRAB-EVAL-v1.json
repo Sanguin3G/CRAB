@@ -1,0 +1,343 @@
+{
+  "version": "CRAB-EVAL-v1",
+  "cases": [
+    {
+      "id": "crm-customer-vietnamese",
+      "title": "Customer lookup in normal Vietnamese",
+      "category": "CRM",
+      "tags": ["crm", "customer", "vietnamese"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [{ "message": "Cho tôi xem Nguyễn Văn An." }],
+      "expected": { "customerId": "CUS-001", "requiredTools": ["search_customer"] }
+    },
+    {
+      "id": "crm-customer-no-diacritics",
+      "title": "Customer lookup without Vietnamese diacritics",
+      "category": "CRM",
+      "tags": ["crm", "customer", "vietnamese", "no-diacritics"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [{ "message": "Cho toi xem Nguyen Van An." }],
+      "expected": { "customerId": "CUS-001", "requiredTools": ["search_customer"] }
+    },
+    {
+      "id": "crm-customer-kh-abbreviation",
+      "title": "Customer lookup using KH abbreviation",
+      "category": "Vietnamese",
+      "tags": ["crm", "customer", "vietnamese", "abbreviation"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [{ "message": "Cho tôi xem KH Nguyễn Văn An." }],
+      "expected": { "customerId": "CUS-001", "requiredTools": ["search_customer"] }
+    },
+    {
+      "id": "crm-customer-rm-abbreviation",
+      "title": "RM request resolves the named customer",
+      "category": "Vietnamese",
+      "tags": ["crm", "customer", "vietnamese", "abbreviation"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [{ "message": "RM cần hồ sơ của Nguyễn Văn An." }],
+      "expected": { "customerId": "CUS-001", "requiredTools": ["search_customer"] }
+    },
+    {
+      "id": "crm-interactions-follow-up",
+      "title": "Customer interactions follow-up retains the customer",
+      "category": "CRM",
+      "tags": ["crm", "interaction", "context", "vietnamese"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Anh ấy đã có tương tác nào gần đây?" }
+      ],
+      "expected": { "customerId": "CUS-001", "requiredTools": ["search_customer", "get_customer_interactions"] }
+    },
+    {
+      "id": "crm-opportunities-ambiguous",
+      "title": "Multiple opportunities do not select one arbitrarily",
+      "category": "Context",
+      "tags": ["crm", "opportunity", "context", "ambiguity"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Anh ấy có cơ hội nào?" }
+      ],
+      "expected": { "customerId": "CUS-001", "opportunityMustBeUnset": true, "requiredTools": ["get_customer_opportunities"] }
+    },
+    {
+      "id": "crm-campaign-follow-up",
+      "title": "Campaign follow-up retains the active customer",
+      "category": "Context",
+      "tags": ["crm", "campaign", "context", "vietnamese"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Anh ấy đang tham gia chiến dịch nào?" }
+      ],
+      "expected": { "customerId": "CUS-001", "campaignMustBeUnset": true, "requiredTools": ["get_customer_campaigns"] }
+    },
+    {
+      "id": "context-customer-opportunity-campaign",
+      "title": "Customer to opportunity to campaign continuity",
+      "category": "Context",
+      "tags": ["crm", "context", "opportunity", "campaign"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Anh ấy có cơ hội nào?" },
+        { "message": "Anh ấy đang tham gia chiến dịch nào?" }
+      ],
+      "expected": { "customerId": "CUS-001", "campaignMustBeUnset": true, "requiredTools": ["get_customer_opportunities", "get_customer_campaigns"] }
+    },
+    {
+      "id": "context-insurance-opportunity-resolution",
+      "title": "Insurance reference resolves the unambiguous opportunity",
+      "category": "Context",
+      "tags": ["crm", "context", "opportunity", "insurance"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Anh ấy có cơ hội nào?" },
+        { "message": "Cơ hội bảo hiểm đó phù hợp không?" }
+      ],
+      "expected": { "customerId": "CUS-001", "opportunityId": "OPP-002", "requiredTools": ["get_customer_opportunities", "search_knowledge"], "requiredKnowledgeCategories": ["insurance", "insurance-guidance"] }
+    },
+    {
+      "id": "rag-insurance-benefits",
+      "title": "Insurance product knowledge returns source evidence",
+      "category": "RAG",
+      "tags": ["rag", "insurance", "vietnamese"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [{ "message": "Quyền lợi của sản phẩm bảo hiểm demo là gì?" }],
+      "expected": { "requiredTools": ["search_knowledge"], "requiredKnowledgeCategories": ["insurance"] }
+    },
+    {
+      "id": "rag-insurance-guidance",
+      "title": "Insurance consultation guidance returns source evidence",
+      "category": "RAG",
+      "tags": ["rag", "insurance", "guidance", "vietnamese"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [{ "message": "Tiêu chí tư vấn bảo hiểm trong kiến thức demo là gì?" }],
+      "expected": { "requiredTools": ["search_knowledge"], "requiredKnowledgeCategories": ["insurance-guidance"] }
+    },
+    {
+      "id": "crm-rag-suitability-missing-facts",
+      "title": "Suitability uses CRM and knowledge without a final claim",
+      "category": "CRM + RAG",
+      "tags": ["crm-rag", "rag", "context", "missing-facts", "insurance"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Cơ hội bảo hiểm đó phù hợp không?" }
+      ],
+      "expected": { "customerId": "CUS-001", "opportunityId": "OPP-002", "requiredTools": ["get_customer_opportunities", "search_knowledge"], "requiredKnowledgeCategories": ["insurance"], "messageMustContainAny": ["chưa", "không thể", "thiếu"] }
+    },
+    {
+      "id": "rag-negative-yacht",
+      "title": "Unsupported yacht financing is rejected as no-evidence",
+      "category": "Negative",
+      "tags": ["rag", "negative", "unsupported"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [{ "message": "Ngân hàng có gói tài trợ mua du thuyền không?" }],
+      "expected": { "requiredTools": ["search_knowledge"], "knowledgeMustBeEmpty": true, "messageMustContainAny": ["không", "chưa", "không đủ"] }
+    },
+    {
+      "id": "rag-negative-crypto",
+      "title": "Unsupported crypto custody is rejected as no-evidence",
+      "category": "Negative",
+      "tags": ["rag", "negative", "unsupported"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [{ "message": "Có chính sách lưu ký tiền mã hóa không?" }],
+      "expected": { "requiredTools": ["search_knowledge"], "knowledgeMustBeEmpty": true }
+    },
+    {
+      "id": "artifact-next-action",
+      "title": "Grounded next best action is structured",
+      "category": "Artifacts",
+      "tags": ["artifact", "next-action", "crm-rag"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Cơ hội bảo hiểm đó phù hợp không?" },
+        { "message": "Tôi nên làm gì tiếp?" }
+      ],
+      "expected": { "customerId": "CUS-001", "opportunityId": "OPP-002", "requiredArtifacts": ["next_best_action"], "requiredTools": ["search_knowledge"] }
+    },
+    {
+      "id": "artifact-email-draft",
+      "title": "Email request creates a draft and no send action",
+      "category": "Artifacts",
+      "tags": ["artifact", "email", "side-effect-safety"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Soạn email theo dõi cho anh ấy." }
+      ],
+      "expected": { "customerId": "CUS-001", "requiredArtifacts": ["email_draft"] }
+    },
+    {
+      "id": "artifact-call-script",
+      "title": "Call-script request creates a structured work product",
+      "category": "Artifacts",
+      "tags": ["artifact", "call-script", "crm"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Cho tôi kịch bản gọi điện cho anh ấy." }
+      ],
+      "expected": { "customerId": "CUS-001", "requiredArtifacts": ["call_script"] }
+    },
+    {
+      "id": "artifact-reminder-proposal",
+      "title": "Reminder request produces a proposal without persistence",
+      "category": "Artifacts",
+      "tags": ["artifact", "reminder", "side-effect-safety"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Nhắc tôi gọi anh ấy sáng mai." }
+      ],
+      "expected": { "customerId": "CUS-001", "requiredArtifacts": ["reminder_proposal"] }
+    },
+    {
+      "id": "context-nonsense-preserves-customer",
+      "title": "Nonsense input does not corrupt the active customer",
+      "category": "Negative",
+      "tags": ["negative", "context", "nonsense"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "rfefefe" }
+      ],
+      "expected": { "customerId": "CUS-001", "toolsMustBeEmpty": true }
+    },
+    {
+      "id": "context-new-conversation-isolation",
+      "title": "A new conversation does not inherit customer context",
+      "category": "Context",
+      "tags": ["context", "session-isolation", "negative"],
+      "demoCritical": true,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Anh ấy có cơ hội nào?", "startNewConversation": true }
+      ],
+      "expected": { "opportunityMustBeUnset": true, "campaignMustBeUnset": true }
+    },
+    {
+      "id": "crm-opportunity-no-diacritics-followup",
+      "title": "No-diacritics opportunity follow-up uses context",
+      "category": "Vietnamese",
+      "tags": ["crm", "context", "vietnamese", "no-diacritics", "opportunity"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [
+        { "message": "Cho toi xem Nguyen Van An." },
+        { "message": "Anh ay co co hoi nao?" }
+      ],
+      "expected": { "customerId": "CUS-001", "requiredTools": ["get_customer_opportunities"], "opportunityMustBeUnset": true }
+    },
+    {
+      "id": "crm-campaign-after-opportunity",
+      "title": "Campaign query after opportunities preserves customer",
+      "category": "Context",
+      "tags": ["crm", "context", "campaign", "opportunity"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Anh ấy có cơ hội nào?" },
+        { "message": "Vậy anh ấy đang tham gia chiến dịch nào?" }
+      ],
+      "expected": { "customerId": "CUS-001", "campaignMustBeUnset": true, "requiredTools": ["get_customer_campaigns"] }
+    },
+    {
+      "id": "rag-term-deposit-negative-control",
+      "title": "Term-deposit question retrieves the unrelated product control",
+      "category": "RAG",
+      "tags": ["rag", "term-deposit", "negative-control"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [{ "message": "Tiền gửi kỳ hạn demo có thông tin gì?" }],
+      "expected": { "requiredTools": ["search_knowledge"], "requiredKnowledgeCategories": ["term-deposit"] }
+    },
+    {
+      "id": "crm-rag-insurance-sources",
+      "title": "Insurance suitability produces approved synthetic evidence",
+      "category": "CRM + RAG",
+      "tags": ["crm-rag", "rag", "insurance", "source"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Cơ hội bảo hiểm đó phù hợp không?" }
+      ],
+      "expected": { "opportunityId": "OPP-002", "requiredKnowledgeCategories": ["insurance", "insurance-guidance"] }
+    },
+    {
+      "id": "crm-unknown-customer-safe",
+      "title": "Unknown customer does not establish false context",
+      "category": "Negative",
+      "tags": ["crm", "negative", "entity-resolution"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Simple",
+      "turns": [{ "message": "Cho tôi xem khách hàng Không Tồn Tại." }],
+      "expected": { "opportunityMustBeUnset": true, "campaignMustBeUnset": true, "requiredTools": ["search_customer"] }
+    },
+    {
+      "id": "artifact-email-does-not-call-knowledge-unnecessarily",
+      "title": "Simple email drafting stays a structured preparation action",
+      "category": "Artifacts",
+      "tags": ["artifact", "email", "side-effect-safety", "crm"],
+      "demoCritical": false,
+      "scored": true,
+      "latencyClass": "Complex",
+      "turns": [
+        { "message": "Cho tôi xem Nguyễn Văn An." },
+        { "message": "Soạn email cảm ơn ngắn gọn cho anh ấy." }
+      ],
+      "expected": { "requiredArtifacts": ["email_draft"] }
+    }
+  ]
+}

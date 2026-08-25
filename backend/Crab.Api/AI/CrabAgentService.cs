@@ -41,7 +41,7 @@ public sealed class CrabAgentService(
         - If search_knowledge returns no accepted evidence, say that the available knowledge does not support the answer; do not answer product or policy claims from memory.
         - If a knowledge criterion needs a customer attribute that CRM does not provide, say that criterion cannot currently be evaluated.
         - When knowledge evidence is used, include its supplied source title and source reference. Never invent source names.
-        - When an RM refers to a specific opportunity category, use get_customer_opportunities with a matching product type and only rely on an active opportunity when the result is unambiguous.
+        - When an RM refers to a specific opportunity category, call get_customer_opportunities with the canonical CRM product type. For Vietnamese "b\u1EA3o hi\u1EC3m", use "Insurance" rather than leaving the filter empty; only rely on an active opportunity when the result is unambiguous.
         - For suitability questions, present the current CRM facts, applicable knowledge, limits of the available evidence, and a practical next step without repeating the same conclusion.
         """;
 
@@ -81,7 +81,11 @@ public sealed class CrabAgentService(
             if (sessionEntry.Agent is null)
             {
                 var chatClient = chatClientFactory.Create();
-                sessionEntry.Agent = CreateAgent(chatClient, conversationId, timeProvider.GetUtcNow());
+                sessionEntry.Agent = CreateAgent(
+                    chatClient,
+                    conversationId,
+                    timeProvider.GetUtcNow(),
+                    sessionEntry.ToolEvidence);
                 sessionEntry.Session = await sessionEntry.Agent.CreateSessionAsync(cancellationToken);
                 sessionEntry.Tools = new CrmAgentTools(
                     crmMcpClient,
@@ -101,6 +105,7 @@ public sealed class CrabAgentService(
 
             sessionEntry.KnowledgeEvidence.Clear();
             sessionEntry.Artifacts.Clear();
+            sessionEntry.ToolEvidence.Clear();
 
             logger.LogInformation(
                 "CRAB agent run started. ConversationId={ConversationId}, ModelProfile={ModelProfile}, ModelId={ModelId}, Reasoning={Reasoning}",
@@ -147,7 +152,11 @@ public sealed class CrabAgentService(
                 request.Reasoning,
                 sessionEntry.KnowledgeEvidence.Snapshot(),
                 sessionEntry.Artifacts.Snapshot(),
-                context);
+                context,
+                new ChatEvidence(
+                    sessionEntry.ToolEvidence.Snapshot(),
+                    sessionEntry.KnowledgeEvidence.Snapshot(),
+                    context));
         }
         catch (AiConfigurationException)
         {
@@ -202,7 +211,11 @@ public sealed class CrabAgentService(
         }
     }
 
-    private AIAgent CreateAgent(IChatClient chatClient, Guid conversationId, DateTimeOffset createdAtUtc)
+    private AIAgent CreateAgent(
+        IChatClient chatClient,
+        Guid conversationId,
+        DateTimeOffset createdAtUtc,
+        ToolEvidenceCollector toolEvidence)
     {
         var agent = new ChatClientAgent(
             chatClient,
@@ -223,6 +236,7 @@ public sealed class CrabAgentService(
             .AsBuilder()
             .Use((_, context, next, cancellationToken) => AuditFunctionInvocationAsync(
                 conversationId,
+                toolEvidence,
                 context,
                 next,
                 cancellationToken))
@@ -231,6 +245,7 @@ public sealed class CrabAgentService(
 
     private async ValueTask<object?> AuditFunctionInvocationAsync(
         Guid conversationId,
+        ToolEvidenceCollector toolEvidence,
         FunctionInvocationContext context,
         Func<FunctionInvocationContext, CancellationToken, ValueTask<object?>> next,
         CancellationToken cancellationToken)
@@ -241,6 +256,7 @@ public sealed class CrabAgentService(
         try
         {
             var result = await next(context, cancellationToken);
+            toolEvidence.Record(toolName, succeeded: true);
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
@@ -261,6 +277,7 @@ public sealed class CrabAgentService(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            toolEvidence.Record(toolName, succeeded: false, exception.GetType().Name);
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
@@ -336,5 +353,7 @@ public sealed class CrabAgentService(
         public KnowledgeEvidenceCollector KnowledgeEvidence { get; } = new();
 
         public ChatArtifactCollector Artifacts { get; } = new();
+
+        public ToolEvidenceCollector ToolEvidence { get; } = new();
     }
 }

@@ -23,3 +23,4 @@ Thumbs.db
 # Local browser/visual QA artifacts
 .playwright-cli/
 output/
+artifacts/evaluation/*.json

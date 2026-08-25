@@ -8,4 +8,5 @@ public sealed record ChatResponse(
     ReasoningPreference Reasoning,
     IReadOnlyList<ChatKnowledgeSource>? Sources = null,
     IReadOnlyList<ChatArtifact>? Artifacts = null,
-    CrmContextSnapshot? Context = null);
+    CrmContextSnapshot? Context = null,
+    ChatEvidence? Evidence = null);

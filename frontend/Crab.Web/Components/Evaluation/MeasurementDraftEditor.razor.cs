@@ -61,21 +61,7 @@ public partial class MeasurementDraftEditor : IAsyncDisposable
         }
 
         initializedArtifactId = InitialArtifact.Id;
-        switch (InitialArtifact)
-        {
-            case EmailDraftArtifact emailDraft:
-                emailTo = emailDraft.To;
-                emailSubject = emailDraft.Subject;
-                emailBody = emailDraft.Body;
-                break;
-            case CallScriptArtifact callScript:
-                objective = callScript.Objective;
-                opening = callScript.Opening;
-                questions = string.Join(Environment.NewLine, callScript.KeyQuestions);
-                talkingPoints = string.Join(Environment.NewLine, callScript.TalkingPoints);
-                closing = callScript.Closing;
-                break;
-        }
+        RestoreInitialArtifact();
 
         automaticStartPending = StartImmediately;
     }
@@ -138,7 +124,44 @@ public partial class MeasurementDraftEditor : IAsyncDisposable
         await timer.CancelAsync();
         isRunning = false;
         pasteDetected = false;
+        ResetDraftFields();
         await OnTimerActivityChanged.InvokeAsync(false);
+    }
+
+    private void ResetDraftFields()
+    {
+        emailTo = string.Empty;
+        emailSubject = string.Empty;
+        emailBody = string.Empty;
+        objective = string.Empty;
+        opening = string.Empty;
+        questions = string.Empty;
+        talkingPoints = string.Empty;
+        closing = string.Empty;
+
+        if (Condition == DraftMeasurementCondition.CrabAssisted && InitialArtifact is not null)
+        {
+            RestoreInitialArtifact();
+        }
+    }
+
+    private void RestoreInitialArtifact()
+    {
+        switch (InitialArtifact)
+        {
+            case EmailDraftArtifact emailDraft:
+                emailTo = emailDraft.To;
+                emailSubject = emailDraft.Subject;
+                emailBody = emailDraft.Body;
+                break;
+            case CallScriptArtifact callScript:
+                objective = callScript.Objective;
+                opening = callScript.Opening;
+                questions = string.Join(Environment.NewLine, callScript.KeyQuestions);
+                talkingPoints = string.Join(Environment.NewLine, callScript.TalkingPoints);
+                closing = callScript.Closing;
+                break;
+        }
     }
 
     public async ValueTask DisposeAsync()

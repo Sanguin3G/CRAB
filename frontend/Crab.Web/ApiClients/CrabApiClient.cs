@@ -239,6 +239,30 @@ public sealed class CrabApiClient(HttpClient httpClient)
         return await ReadJsonAsync<ReminderSummary>(response, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ReminderSummary>> GetActiveRemindersAsync(
+        CancellationToken cancellationToken = default) =>
+        await GetRequiredAsync<IReadOnlyList<ReminderSummary>>(
+            "/api/reminders/active",
+            cancellationToken);
+
+    public async Task<ReminderSummary?> CompleteReminderAsync(
+        Guid reminderId,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsync(
+            $"/api/reminders/{reminderId}/complete",
+            content: null,
+            cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<ReminderSummary>(response, cancellationToken);
+    }
+
     private async Task<T> GetRequiredAsync<T>(
         string requestUri,
         CancellationToken cancellationToken)

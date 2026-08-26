@@ -5,6 +5,10 @@
             <p class="crm-work-artifact-kicker">Recommended next action</p>
             <h3>@nextAction.Title</h3>
             <p>@nextAction.Rationale</p>
+            @if (!string.IsNullOrWhiteSpace(nextAction.EvidenceSummary))
+            {
+                <p class="crm-work-artifact-detail"><strong>Grounding:</strong> @nextAction.EvidenceSummary</p>
+            }
             @if (!string.IsNullOrWhiteSpace(nextAction.SuggestedChannel))
             {
                 <p class="crm-work-artifact-detail"><strong>Suggested channel:</strong> @nextAction.SuggestedChannel</p>
@@ -19,6 +23,11 @@
                     }
                 </ul>
             }
+            <div class="crm-work-artifact-quick-actions" aria-label="Prepare work from next action">
+                <button type="button" class="crm-control crm-control-secondary" @onclick="RequestCallScriptAsync">Prepare call script</button>
+                <button type="button" class="crm-control crm-control-secondary" @onclick="RequestEmailDraftAsync">Draft email</button>
+                <button type="button" class="crm-control crm-control-secondary" @onclick="RequestReminderAsync">Create reminder</button>
+            </div>
         </section>
         break;
 
@@ -66,6 +75,7 @@
             <ArtifactList Title="Talking points" Items="callScript.TalkingPoints" />
             <ArtifactList Title="Guardrails" Items="callScript.Guardrails" />
             <p><strong>Closing:</strong> @callScript.Closing</p>
+            <button type="button" class="crm-control crm-control-secondary crm-work-artifact-action" @onclick="RequestCallScriptReminderAsync">Create follow-up reminder</button>
         </section>
         break;
 

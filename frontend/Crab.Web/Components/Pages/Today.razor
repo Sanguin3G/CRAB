@@ -1,0 +1,60 @@
+@page "/today"
+
+<PageTitle>CRAB · Today</PageTitle>
+
+<section class="crm-page-shell crm-today-page" aria-labelledby="today-heading">
+    <header class="crm-page-heading crm-today-heading">
+        <div>
+            <p class="crm-eyebrow">Work</p>
+            <h1 id="today-heading" class="crm-page-title">Today / Follow-ups</h1>
+            <p class="crm-page-subtitle">Active RM reminders, ordered by their next due time.</p>
+        </div>
+        <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync" disabled="@isLoading">
+            @(isLoading ? "Refreshing..." : "Refresh follow-ups")
+        </button>
+    </header>
+
+    @if (isLoading && reminders is null)
+    {
+        <section class="crm-today-state" aria-live="polite">
+            <p>Loading active follow-ups...</p>
+        </section>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <section class="crm-today-state crm-today-state-error" role="alert">
+            <p>@errorMessage</p>
+            <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync">Try again</button>
+        </section>
+    }
+    else if (reminders is { Count: 0 })
+    {
+        <section class="crm-today-empty">
+            <p class="crm-eyebrow">No follow-ups due today</p>
+            <h2>Your active reminder list is clear.</h2>
+            <p>Create a follow-up from a CRAB Assistant reminder proposal when a customer needs the next touchpoint.</p>
+            <a class="crm-control crm-control-primary" href="/assistant">Open CRAB Assistant</a>
+        </section>
+    }
+    else if (reminders is not null)
+    {
+        <div class="crm-today-summary" aria-label="Follow-up summary">
+            <span><strong>@dueToday.Count</strong> due today</span>
+            <span><strong>@upcoming.Count</strong> upcoming</span>
+        </div>
+
+        <TodayFollowUpList Title="Due today"
+                            Description="Follow-ups scheduled for today or earlier."
+                            Items="dueToday"
+                            IsCompleting="isCompleting"
+                            OnOpen="OpenInAssistantAsync"
+                            OnComplete="CompleteAsync" />
+
+        <TodayFollowUpList Title="Upcoming"
+                            Description="Later active follow-ups."
+                            Items="upcoming"
+                            IsCompleting="isCompleting"
+                            OnOpen="OpenInAssistantAsync"
+                            OnComplete="CompleteAsync" />
+    }
+</section>

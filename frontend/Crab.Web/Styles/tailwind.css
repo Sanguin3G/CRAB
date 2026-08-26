@@ -36,6 +36,301 @@
     --crm-readable-body: 15px;
 }
 
+/* Day 11 RM workstation refinement. */
+.crm-today-page {
+    display: grid;
+    gap: 18px;
+}
+
+.crm-today-heading {
+    align-items: center;
+}
+
+.crm-today-state,
+.crm-today-empty,
+.crm-today-section,
+.crm-today-summary {
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: var(--surface-primary);
+}
+
+.crm-today-state,
+.crm-today-empty {
+    display: grid;
+    gap: 12px;
+    padding: 24px;
+    color: var(--text-muted);
+}
+
+.crm-today-state-error {
+    border-color: color-mix(in srgb, var(--status-danger) 42%, var(--border-soft));
+}
+
+.crm-today-empty h2,
+.crm-today-section h2 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    line-height: 1.35;
+}
+
+.crm-today-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+    color: var(--text-muted);
+    font-size: .82rem;
+}
+
+.crm-today-summary span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.crm-today-summary strong,
+.crm-today-count {
+    color: var(--assistant-accent-strong);
+}
+
+.crm-today-section {
+    overflow: clip;
+}
+
+.crm-today-section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.crm-today-section-heading .crm-eyebrow {
+    margin-bottom: 4px;
+}
+
+.crm-today-count {
+    display: grid;
+    place-items: center;
+    min-inline-size: 30px;
+    min-block-size: 30px;
+    border-radius: 999px;
+    background: var(--assistant-accent-soft);
+    font-weight: 700;
+}
+
+.crm-today-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crm-today-reminder {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.crm-today-reminder:last-child {
+    border-bottom: 0;
+}
+
+.crm-today-time {
+    color: var(--assistant-accent-strong);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.crm-today-reminder-copy {
+    display: grid;
+    gap: 3px;
+    min-inline-size: 0;
+}
+
+.crm-today-reminder-copy strong {
+    color: var(--text-primary);
+}
+
+.crm-today-reminder-copy span,
+.crm-today-reminder-copy small {
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.crm-today-reminder-actions,
+.crm-work-artifact-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.crm-assistant-customer-brief,
+.crm-assistant-quick-actions {
+    border-top: 1px solid var(--border-soft);
+    padding-top: 10px;
+}
+
+.crm-assistant-customer-brief {
+    display: grid;
+    gap: 8px;
+}
+
+.crm-assistant-customer-brief > div {
+    display: grid;
+    gap: 2px;
+}
+
+.crm-assistant-customer-brief span,
+.crm-assistant-quick-actions > p {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.crm-assistant-customer-brief strong {
+    color: var(--text-primary);
+    font-size: .88rem;
+}
+
+.crm-assistant-customer-brief dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+}
+
+.crm-assistant-customer-brief dl div {
+    min-inline-size: 0;
+}
+
+.crm-assistant-customer-brief dt {
+    color: var(--text-subtle);
+    font-size: .64rem;
+}
+
+.crm-assistant-customer-brief dd {
+    margin: 2px 0 0;
+    color: var(--text-primary);
+    font-size: .72rem;
+    overflow-wrap: anywhere;
+}
+
+.crm-assistant-quick-actions {
+    display: grid;
+    gap: 7px;
+}
+
+.crm-assistant-quick-actions > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.crm-assistant-quick-action {
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface-primary);
+    color: var(--assistant-accent-strong);
+    cursor: pointer;
+    font: inherit;
+    font-size: .72rem;
+    padding: 5px 8px;
+}
+
+.crm-assistant-quick-action:hover,
+.crm-assistant-quick-action:focus-visible {
+    border-color: var(--assistant-accent);
+    background: var(--assistant-accent-soft);
+}
+
+.crm-assistant-evidence {
+    margin-top: 10px;
+    border-top: 1px solid var(--border-soft);
+    padding-top: 8px;
+    color: var(--text-muted);
+    font-size: .76rem;
+}
+
+.crm-assistant-evidence summary {
+    cursor: pointer;
+    color: var(--assistant-accent-strong);
+    font-weight: 700;
+}
+
+.crm-assistant-evidence summary span {
+    color: var(--text-subtle);
+    font-weight: 400;
+}
+
+.crm-assistant-evidence-content {
+    display: grid;
+    gap: 9px;
+    margin-top: 10px;
+}
+
+.crm-assistant-evidence-content section {
+    display: grid;
+    gap: 4px;
+}
+
+.crm-assistant-evidence-content ul,
+.crm-assistant-evidence-content dl {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding-inline-start: 18px;
+}
+
+.crm-assistant-evidence-content dl {
+    padding-inline-start: 0;
+}
+
+.crm-assistant-evidence-content dl div {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+}
+
+.crm-assistant-evidence-content dt {
+    color: var(--text-subtle);
+}
+
+.crm-assistant-evidence-content dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.crm-work-artifact-quick-actions {
+    justify-content: flex-start;
+    margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+    .crm-today-reminder {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .crm-today-reminder-actions {
+        justify-content: flex-start;
+    }
+
+    .crm-assistant-customer-brief dl {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .dark {
     color-scheme: dark;
     --surface-app: #101313;
@@ -3280,7 +3575,7 @@ a {
 
 .crm-assistant-context-bar {
     display: grid;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
     border-bottom: 1px solid var(--border-soft);
     padding: 9px 14px;
@@ -3347,18 +3642,43 @@ a {
     white-space: nowrap;
 }
 
-.crm-assistant-active-entity {
-    display: flex;
+.crm-assistant-workspace-context {
     min-width: 0;
-    align-items: baseline;
-    gap: 6px;
-    flex-wrap: wrap;
-    border-left: 2px solid var(--crm-accent);
-    padding-left: 8px;
-    color: var(--text-muted);
+    border-top: 1px solid var(--border-soft);
 }
 
-.crm-assistant-active-entity span {
+.crm-assistant-workspace-context > summary {
+    display: flex;
+    min-width: 0;
+    cursor: pointer;
+    align-items: center;
+    gap: 8px;
+    padding-top: 9px;
+    list-style: none;
+}
+
+.crm-assistant-workspace-context > summary::-webkit-details-marker {
+    display: none;
+}
+
+.crm-assistant-workspace-context > summary::after {
+    width: 6px;
+    height: 6px;
+    margin: 0 3px 3px 2px;
+    border-right: 1.5px solid var(--text-subtle);
+    border-bottom: 1.5px solid var(--text-subtle);
+    content: "";
+    transform: rotate(45deg);
+    transition: transform 140ms ease;
+}
+
+.crm-assistant-workspace-context[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+}
+
+.crm-assistant-workspace-context > summary > span:first-child {
+    flex: 0 0 auto;
     color: var(--text-subtle);
     font-size: 9px;
     font-weight: 800;
@@ -3366,12 +3686,20 @@ a {
     text-transform: uppercase;
 }
 
-.crm-assistant-active-entity strong {
+.crm-assistant-workspace-context-summary {
     min-width: 0;
     overflow: hidden;
     color: var(--text-primary);
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.crm-assistant-workspace-context-content {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0 2px;
 }
 
 .crm-assistant-meta-row .crm-assistant-reset {
@@ -3578,9 +3906,8 @@ a {
 }
 
 .crm-assistant-context-rail {
-    border-top: 1px solid var(--border-soft);
-    margin-top: 10px;
-    padding-top: 9px;
+    margin: 0;
+    padding: 0;
 }
 
 .crm-assistant-context-rail-title,

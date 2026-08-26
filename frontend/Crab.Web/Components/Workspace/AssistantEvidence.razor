@@ -1,0 +1,56 @@
+@using Crab.Contracts.AI
+
+<details class="crm-assistant-evidence">
+    <summary>What CRAB used <span aria-hidden="true">@Summary</span></summary>
+    <div class="crm-assistant-evidence-content">
+        @if (McpTools.Count > 0)
+        {
+            <section>
+                <strong>CRM via MCP</strong>
+                <ul>
+                    @foreach (var tool in McpTools)
+                    {
+                        <li @key="tool.Name">@tool.Name @(tool.Succeeded ? "" : "(unavailable)")</li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (Evidence.KnowledgeSources.Count > 0)
+        {
+            <section>
+                <strong>Knowledge</strong>
+                <ul>
+                    @foreach (var source in Evidence.KnowledgeSources)
+                    {
+                        <li @key="source.Reference">@source.Title</li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (Evidence.Context is { } context && (context.Customer is not null || context.Opportunity is not null || context.Campaign is not null))
+        {
+            <section>
+                <strong>Context</strong>
+                <dl>
+                    @if (context.Customer is not null) { <div><dt>Customer</dt><dd>@Label(context.Customer)</dd></div> }
+                    @if (context.Opportunity is not null) { <div><dt>Opportunity</dt><dd>@Label(context.Opportunity)</dd></div> }
+                    @if (context.Campaign is not null) { <div><dt>Campaign</dt><dd>@Label(context.Campaign)</dd></div> }
+                </dl>
+            </section>
+        }
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired]
+    public ChatEvidence Evidence { get; set; } = null!;
+
+    private IReadOnlyList<ChatToolObservation> McpTools =>
+        Evidence.ToolObservations.Where(item => item.Kind == ChatToolKind.McpCrm).ToArray();
+
+    private string Summary =>
+        $"CRM {McpTools.Count} · Knowledge {Evidence.KnowledgeSources.Count}";
+
+    private static string Label(CrmContextReference reference) =>
+        string.IsNullOrWhiteSpace(reference.DisplayName) ? reference.Id : $"{reference.DisplayName} · {reference.Id}";
+}

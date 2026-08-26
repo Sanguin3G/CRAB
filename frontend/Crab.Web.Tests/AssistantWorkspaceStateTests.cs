@@ -78,4 +78,61 @@ public sealed class AssistantWorkspaceStateTests
         Assert.False(state.GetArtifactActionState(emailArtifactId).IsEmailSent);
         Assert.False(state.GetArtifactActionState(reminderArtifactId).IsReminderCreated);
     }
+
+    [Fact]
+    public void New_conversation_clears_workspace_customer_and_agent_evidence()
+    {
+        var state = new AssistantWorkspaceState();
+        var customer = new Crab.Contracts.Customers.CustomerDetails(
+            "CUS-009",
+            "Demo customer",
+            "Priority",
+            "d***@example.com",
+            "***",
+            "rm-demo-01",
+            [],
+            []);
+        var evidence = new ChatEvidence(
+            [new ChatToolObservation("get_customer", ChatToolKind.McpCrm, true)],
+            [],
+            new CrmContextSnapshot(new CrmContextReference("CUS-009", "Demo customer"), null, null));
+
+        state.SetActiveCustomer(customer);
+        state.AddAgentMessage(new ChatResponse(
+            Guid.NewGuid(),
+            "Grounded answer",
+            CrabModelProfile.Economy,
+            "gemini-demo",
+            ReasoningPreference.Automatic,
+            Evidence: evidence));
+
+        Assert.Same(evidence, Assert.Single(state.Messages).Evidence);
+
+        state.StartNewConversation(new UserPreferences());
+
+        Assert.Null(state.ActiveCustomer);
+        Assert.Empty(state.Messages);
+    }
+
+    [Fact]
+    public void Workspace_state_notifies_assistant_surfaces_when_customer_selection_or_reset_changes()
+    {
+        var state = new AssistantWorkspaceState();
+        var notifications = 0;
+        state.Changed += () => notifications++;
+
+        state.SetActiveCustomer(new Crab.Contracts.Customers.CustomerDetails(
+            "CUS-009",
+            "Demo customer",
+            "Priority",
+            "d***@example.com",
+            "***",
+            "rm-demo-01",
+            [],
+            []));
+        state.StartNewConversation(new UserPreferences());
+
+        Assert.Equal(2, notifications);
+        Assert.Null(state.ActiveCustomer);
+    }
 }

@@ -6,6 +6,9 @@ namespace Crab.Web.Components.Pages;
 
 public partial class Assistant
 {
+    [Parameter, SupplyParameterFromQuery(Name = "prompt")]
+    public string? Prompt { get; set; }
+
     [Parameter, SupplyParameterFromQuery(Name = "measurementRunId")]
     public Guid? MeasurementRunId { get; set; }
 

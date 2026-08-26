@@ -57,38 +57,65 @@
             </span>
             <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@(composer.IsBusy || IsMeasurementMode)">New conversation</button>
         </div>
-        <section class="crm-assistant-context-rail" aria-label="Current CRM conversation context">
-            <p class="crm-assistant-context-rail-title">Current context</p>
-            @if (ConversationState.Context is { } context &&
-                 (context.Customer is not null || context.Opportunity is not null || context.Campaign is not null))
-            {
-                <dl class="crm-assistant-context-rail-list">
-                    @if (context.Customer is not null)
+        <details class="crm-assistant-workspace-context">
+            <summary>
+                <span>Workspace context</span>
+                <span class="crm-assistant-workspace-context-summary">@WorkspaceContextSummary</span>
+            </summary>
+            <div class="crm-assistant-workspace-context-content">
+                <section class="crm-assistant-context-rail" aria-label="Current CRM conversation context">
+                    <p class="crm-assistant-context-rail-title">Conversation context</p>
+                    @if (ConversationState.Context is { } context &&
+                         (context.Customer is not null || context.Opportunity is not null || context.Campaign is not null))
                     {
-                        <div><dt>Customer</dt><dd>@ContextLabel(context.Customer)</dd></div>
+                        <dl class="crm-assistant-context-rail-list">
+                            @if (context.Customer is not null)
+                            {
+                                <div><dt>Customer</dt><dd>@ContextLabel(context.Customer)</dd></div>
+                            }
+                            @if (context.Opportunity is not null)
+                            {
+                                <div><dt>Opportunity</dt><dd>@ContextLabel(context.Opportunity)</dd></div>
+                            }
+                            @if (context.Campaign is not null)
+                            {
+                                <div><dt>Campaign</dt><dd>@ContextLabel(context.Campaign)</dd></div>
+                            }
+                        </dl>
                     }
-                    @if (context.Opportunity is not null)
+                    else
                     {
-                        <div><dt>Opportunity</dt><dd>@ContextLabel(context.Opportunity)</dd></div>
+                        <p class="crm-assistant-context-rail-empty">No CRM references selected in this conversation.</p>
                     }
-                    @if (context.Campaign is not null)
-                    {
-                        <div><dt>Campaign</dt><dd>@ContextLabel(context.Campaign)</dd></div>
-                    }
-                </dl>
-            }
-            else
-            {
-                <p class="crm-assistant-context-rail-empty">No CRM references selected in this conversation.</p>
-            }
-        </section>
-        @if (ActiveCustomer is not null)
-        {
-            <div class="crm-assistant-active-entity">
-                <span>Active customer</span>
-                <strong>@ActiveCustomer.FullName · @ActiveCustomer.Id</strong>
+                </section>
+                @if (WorkspaceCustomer is not null)
+                {
+                    <section class="crm-assistant-customer-brief" aria-label="Workspace customer orientation">
+                        <div>
+                            <span>Workspace customer</span>
+                            <strong>@WorkspaceCustomer.FullName</strong>
+                        </div>
+                        <dl>
+                            <div><dt>Segment</dt><dd>@WorkspaceCustomer.Segment</dd></div>
+                            <div><dt>Products</dt><dd>@WorkspaceCustomer.ProductHoldings.Count</dd></div>
+                            <div><dt>CRM ID</dt><dd>@WorkspaceCustomer.Id</dd></div>
+                        </dl>
+                    </section>
+                }
+                @if (QuickActionPrompts.Count > 0)
+                {
+                    <section class="crm-assistant-quick-actions" aria-label="Contextual quick actions">
+                        <p>Quick actions</p>
+                        <div>
+                            @foreach (var action in QuickActionPrompts)
+                            {
+                                <button type="button" class="crm-assistant-quick-action" @onclick="() => UsePromptAsync(action.Prompt)">@action.Label</button>
+                            }
+                        </div>
+                    </section>
+                }
             </div>
-        }
+        </details>
     </div>
 
     @if (IsMeasurementMode)
@@ -148,8 +175,8 @@
         @if (ConversationState.Messages.Count == 0)
         {
             <div class="crm-assistant-empty-state">
-                <p class="crm-assistant-empty-title">Ask CRAB about synthetic CRM data.</p>
-                <p class="crm-assistant-empty-copy">Use a customer name, ID, opportunity, or campaign in your question.</p>
+                <p class="crm-assistant-empty-title">What would you like to work on?</p>
+                <p class="crm-assistant-empty-copy">Start with a customer, an opportunity, a campaign, or a follow-up you need to prepare.</p>
                 <div class="crm-assistant-prompts" aria-label="Suggested prompts">
                     @foreach (var prompt in suggestedPrompts)
                     {
@@ -192,13 +219,17 @@
                             </ul>
                         </section>
                     }
+                    @if (!message.IsUser && message.Evidence is not null)
+                    {
+                        <AssistantEvidence Evidence="message.Evidence" />
+                    }
                     @if (!message.IsUser && message.Artifacts.Count > 0 && ConversationState.ConversationId is Guid conversationId)
                     {
                         @foreach (var artifact in message.Artifacts)
                         {
                             @if (!IsMeasurementArtifact(artifact))
                             {
-                                <AssistantWorkArtifact @key="artifact.Id" Artifact="artifact" ConversationId="conversationId" />
+                                <AssistantWorkArtifact @key="artifact.Id" Artifact="artifact" ConversationId="conversationId" OnPromptRequested="UsePromptAsync" />
                             }
                         }
                     }

@@ -10,6 +10,8 @@ namespace Crab.Web.Services;
 /// </summary>
 public sealed class AssistantWorkspaceState
 {
+    public event Action? Changed;
+
     public Guid? ConversationId { get; private set; }
 
     public CrabModelProfile ConversationProfile { get; private set; } = CrabModelProfile.Economy;
@@ -42,6 +44,7 @@ public sealed class AssistantWorkspaceState
         ConversationReasoning = preferences.Reasoning;
         Context = null;
         IsInitialized = true;
+        NotifyChanged();
     }
 
     public void StartNewConversation(UserPreferences preferences)
@@ -50,32 +53,54 @@ public sealed class AssistantWorkspaceState
         Messages.Clear();
         ArtifactActions.Clear();
         Context = null;
+        ActiveCustomer = null;
         ConversationProfile = preferences.DefaultModel;
         ConversationReasoning = preferences.Reasoning;
         IsInitialized = true;
+        NotifyChanged();
     }
 
-    public void SetConversationId(Guid conversationId) => ConversationId = conversationId;
+    public void SetConversationId(Guid conversationId)
+    {
+        ConversationId = conversationId;
+        NotifyChanged();
+    }
 
-    public void SetActiveCustomer(CustomerDetails? customer) => ActiveCustomer = customer;
+    public void SetActiveCustomer(CustomerDetails? customer)
+    {
+        ActiveCustomer = customer;
+        NotifyChanged();
+    }
 
-    public void AddUserMessage(string text) =>
+    public void AddUserMessage(string text)
+    {
         Messages.Add(AssistantMessage.User(text, ConversationProfile, ConversationReasoning));
+        NotifyChanged();
+    }
 
     public void AddAgentMessage(ChatResponse response)
     {
         Context = response.Context;
         Messages.Add(AssistantMessage.Agent(response));
+        NotifyChanged();
     }
 
     public AssistantArtifactActionState GetArtifactActionState(Guid artifactId) =>
         ArtifactActions.TryGetValue(artifactId, out var state) ? state : AssistantArtifactActionState.Empty;
 
-    public void MarkEmailSent(Guid artifactId, DateTimeOffset sentAtUtc) =>
+    public void MarkEmailSent(Guid artifactId, DateTimeOffset sentAtUtc)
+    {
         ArtifactActions[artifactId] = GetArtifactActionState(artifactId) with { EmailSentAtUtc = sentAtUtc };
+        NotifyChanged();
+    }
 
-    public void MarkReminderCreated(Guid artifactId, Guid reminderId) =>
+    public void MarkReminderCreated(Guid artifactId, Guid reminderId)
+    {
         ArtifactActions[artifactId] = GetArtifactActionState(artifactId) with { ReminderId = reminderId };
+        NotifyChanged();
+    }
+
+    private void NotifyChanged() => Changed?.Invoke();
 }
 
 public sealed record AssistantArtifactActionState(DateTimeOffset? EmailSentAtUtc, Guid? ReminderId)
@@ -95,13 +120,14 @@ public sealed record AssistantMessage(
     ReasoningPreference Reasoning,
     string? ModelId,
     IReadOnlyList<ChatKnowledgeSource> Sources,
-    IReadOnlyList<ChatArtifact> Artifacts)
+    IReadOnlyList<ChatArtifact> Artifacts,
+    ChatEvidence? Evidence)
 {
     public static AssistantMessage User(
         string text,
         CrabModelProfile modelProfile,
         ReasoningPreference reasoning) =>
-        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null, [], []);
+        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null, [], [], null);
 
     public static AssistantMessage Agent(ChatResponse response) =>
         new(
@@ -112,5 +138,6 @@ public sealed record AssistantMessage(
             response.Reasoning,
             response.ModelId,
             response.Sources ?? [],
-            response.Artifacts ?? []);
+            response.Artifacts ?? [],
+            response.Evidence);
 }

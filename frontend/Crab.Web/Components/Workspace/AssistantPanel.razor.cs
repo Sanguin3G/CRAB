@@ -13,6 +13,12 @@ namespace Crab.Web.Components.Workspace;
 
 public partial class AssistantPanel : IAsyncDisposable
 {
+    private static readonly string[] VietnameseLanguageSignals =
+    [
+        "khách", "khach", "tôi", "toi", "cho tôi", "cho toi", "cơ hội", "co hoi", "chiến dịch", "chien dich",
+        "tương tác", "tuong tac", "phù hợp", "phu hop", "soạn", "soan", "gọi", "goi", "bảo hiểm", "bao hiem"
+    ];
+
     private static readonly IReadOnlyList<string> suggestedPrompts =
     [
         "Cho tôi xem Nguyễn Văn An.",
@@ -36,7 +42,7 @@ public partial class AssistantPanel : IAsyncDisposable
     public AssistantLayoutMode LayoutMode { get; set; } = AssistantLayoutMode.Docked;
 
     [Parameter]
-    public CustomerDetails? ActiveCustomer { get; set; }
+    public string? InitialPrompt { get; set; }
 
     [Parameter]
     public EventCallback<AssistantLayoutMode> OnLayoutModeChanged { get; set; }
@@ -65,8 +71,82 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool measurementPanelCollapsed;
     private bool measurementExitConfirmation;
     private string? measurementError;
+    private string? appliedInitialPrompt;
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
+
+    private CustomerDetails? WorkspaceCustomer => ConversationState.ActiveCustomer;
+
+    private RmLanguage PreferredLanguage => IsVietnamese(CurrentRmLanguageText) ? RmLanguage.Vietnamese : RmLanguage.English;
+
+    private string CurrentRmLanguageText =>
+        ConversationState.Messages.LastOrDefault(item => item.IsUser)?.Text ?? composer.Message;
+
+    private string WorkspaceContextSummary
+    {
+        get
+        {
+            var context = ConversationState.Context;
+            if (context?.Customer is not null)
+            {
+                return $"Customer: {ContextShortLabel(context.Customer)}";
+            }
+
+            if (WorkspaceCustomer is not null)
+            {
+                return $"Customer: {WorkspaceCustomer.FullName}";
+            }
+
+            return "No customer selected";
+        }
+    }
+
+    protected override void OnInitialized() => ConversationState.Changed += OnWorkspaceStateChanged;
+
+    private IReadOnlyList<AssistantQuickAction> QuickActionPrompts
+    {
+        get
+        {
+            var context = ConversationState.Context;
+            if (context?.Opportunity is not null)
+            {
+                return PreferredLanguage == RmLanguage.Vietnamese
+                    ?
+                    [
+                        new("Đánh giá phù hợp", "Đánh giá mức độ phù hợp của cơ hội hiện tại và nêu rõ các thông tin còn thiếu."),
+                        new("Hành động tiếp theo", "Đề xuất Hành động tiếp theo có căn cứ cho cơ hội hiện tại."),
+                        new("Soạn email", "Soạn email theo dõi có thể chỉnh sửa cho cơ hội hiện tại."),
+                        new("Kịch bản gọi", "Chuẩn bị kịch bản gọi có cấu trúc cho cơ hội hiện tại.")
+                    ]
+                    :
+                    [
+                        new("Assess suitability", "Assess the suitability of the active opportunity and list any missing facts."),
+                        new("Next Best Action", "What is the grounded Next Best Action for this opportunity?"),
+                        new("Draft email", "Prepare an editable follow-up email draft for this opportunity."),
+                        new("Call script", "Prepare a structured call script for this opportunity.")
+                    ];
+            }
+
+            if (context?.Customer is not null || WorkspaceCustomer is not null)
+            {
+                return PreferredLanguage == RmLanguage.Vietnamese
+                    ?
+                    [
+                        new("Cơ hội", "Hiển thị các cơ hội hiện tại của khách hàng này."),
+                        new("Tương tác", "Hiển thị các tương tác gần đây của khách hàng này."),
+                        new("Chiến dịch", "Hiển thị mức độ tham gia chiến dịch của khách hàng này.")
+                    ]
+                    :
+                    [
+                        new("Opportunities", "Show this customer's current opportunities."),
+                        new("Interactions", "Show this customer's recent interactions."),
+                        new("Campaigns", "Show this customer's campaign participation.")
+                    ];
+            }
+
+            return [];
+        }
+    }
 
     private string MeasurementStatusLabel =>
         !string.IsNullOrWhiteSpace(measurementError) ? "Needs attention" :
@@ -88,6 +168,14 @@ public partial class AssistantPanel : IAsyncDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        if (!string.IsNullOrWhiteSpace(InitialPrompt) &&
+            !string.Equals(InitialPrompt, appliedInitialPrompt, StringComparison.Ordinal) &&
+            !composer.IsBusy)
+        {
+            composer.Message = InitialPrompt.Trim();
+            appliedInitialPrompt = InitialPrompt;
+        }
+
         if (!IsMeasurementMode || (loadedMeasurementRunId == MeasurementRunId && string.Equals(loadedDraftScenarioId, DraftScenarioId, StringComparison.Ordinal)))
         {
             return;
@@ -194,6 +282,7 @@ public partial class AssistantPanel : IAsyncDisposable
 
             ConversationState.SetConversationId(response.ConversationId);
             ConversationState.AddAgentMessage(response);
+            await RefreshWorkspaceCustomerAsync(response);
             retryMessage = null;
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
@@ -326,6 +415,32 @@ public partial class AssistantPanel : IAsyncDisposable
         return InvokeAsync(StateHasChanged);
     }
 
+    private async Task RefreshWorkspaceCustomerAsync(ChatResponse response)
+    {
+        var customerId = response.Context?.Customer?.Id;
+        if (string.IsNullOrWhiteSpace(customerId) ||
+            string.Equals(ConversationState.ActiveCustomer?.Id, customerId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            var customer = await CrabApiClient.GetCustomerAsync(customerId, lifetimeCts.Token);
+            if (customer is not null)
+            {
+                ConversationState.SetActiveCustomer(customer);
+            }
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+            // A valid MCP-backed answer and its references are still shown if this
+            // optional current-facts orientation projection is temporarily unavailable.
+        }
+    }
+
+    private void OnWorkspaceStateChanged() => _ = InvokeAsync(StateHasChanged);
+
     private void UpdateMessage(ChangeEventArgs eventArgs) =>
         composer.Message = eventArgs.Value?.ToString() ?? string.Empty;
 
@@ -372,6 +487,13 @@ public partial class AssistantPanel : IAsyncDisposable
             ? reference.Id
             : $"{reference.DisplayName} · {reference.Id}";
 
+    private static string ContextShortLabel(CrmContextReference reference) =>
+        string.IsNullOrWhiteSpace(reference.DisplayName) ? reference.Id : reference.DisplayName;
+
+    private static bool IsVietnamese(string? value) =>
+        string.IsNullOrWhiteSpace(value) ||
+        VietnameseLanguageSignals.Any(signal => value.Contains(signal, StringComparison.OrdinalIgnoreCase));
+
     private bool IsMeasurementArtifact(ChatArtifact artifact) =>
         measurementArtifact is not null && artifact.Id == measurementArtifact.Id;
 
@@ -388,8 +510,17 @@ public partial class AssistantPanel : IAsyncDisposable
 
     public ValueTask DisposeAsync()
     {
+        ConversationState.Changed -= OnWorkspaceStateChanged;
         lifetimeCts.Cancel();
         lifetimeCts.Dispose();
         return ValueTask.CompletedTask;
+    }
+
+    private sealed record AssistantQuickAction(string Label, string Prompt);
+
+    private enum RmLanguage
+    {
+        Vietnamese,
+        English
     }
 }

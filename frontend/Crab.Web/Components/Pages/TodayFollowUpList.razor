@@ -1,0 +1,56 @@
+@using Crab.Contracts.Reminders
+
+@if (Items.Count > 0)
+{
+    <section class="crm-today-section" aria-labelledby="@headingId">
+        <div class="crm-today-section-heading">
+            <div>
+                <p class="crm-eyebrow">@Title</p>
+                <h2 id="@headingId">@Description</h2>
+            </div>
+            <span class="crm-today-count">@Items.Count</span>
+        </div>
+        <ul class="crm-today-list">
+            @foreach (var item in Items)
+            {
+                <li @key="item.Reminder.Id" class="crm-today-reminder">
+                    <time datetime="@item.Reminder.DueAtUtc.ToString("O")" class="crm-today-time">@item.Reminder.DueAtUtc.ToLocalTime().ToString("HH:mm")</time>
+                    <div class="crm-today-reminder-copy">
+                        <strong>@item.CustomerName</strong>
+                        <span>@item.Reminder.Title</span>
+                        @if (!string.IsNullOrWhiteSpace(item.Reminder.OpportunityId))
+                        {
+                            <small>Opportunity @item.Reminder.OpportunityId</small>
+                        }
+                    </div>
+                    <div class="crm-today-reminder-actions">
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="() => OnOpen.InvokeAsync(item.Reminder)">Open in Assistant</button>
+                        <button type="button" class="crm-control" disabled="@(IsCompleting == item.Reminder.Id)" @onclick="() => OnComplete.InvokeAsync(item.Reminder)">@(IsCompleting == item.Reminder.Id ? "Completing..." : "Complete")</button>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+
+    [Parameter]
+    public IReadOnlyList<TodayFollowUp> Items { get; set; } = [];
+
+    [Parameter]
+    public Guid? IsCompleting { get; set; }
+
+    [Parameter]
+    public EventCallback<ReminderSummary> OnOpen { get; set; }
+
+    [Parameter]
+    public EventCallback<ReminderSummary> OnComplete { get; set; }
+
+    private string headingId => $"today-{Title.Replace(" ", "-", StringComparison.Ordinal).ToLowerInvariant()}";
+}

@@ -22,6 +22,9 @@ public partial class AssistantWorkArtifact
     [Parameter, EditorRequired]
     public Guid ConversationId { get; set; }
 
+    [Parameter]
+    public EventCallback<string> OnPromptRequested { get; set; }
+
     private EmailDraftForm emailForm = new();
     private Guid? initializedEmailArtifactId;
     private bool isSendingEmail;
@@ -107,6 +110,18 @@ public partial class AssistantWorkArtifact
             isCreatingReminder = false;
         }
     }
+
+    private Task RequestCallScriptAsync() =>
+        OnPromptRequested.InvokeAsync("Prepare a structured call script for this Next Best Action.");
+
+    private Task RequestEmailDraftAsync() =>
+        OnPromptRequested.InvokeAsync("Prepare an editable follow-up email draft for this Next Best Action.");
+
+    private Task RequestReminderAsync() =>
+        OnPromptRequested.InvokeAsync("Propose a follow-up reminder for this Next Best Action.");
+
+    private Task RequestCallScriptReminderAsync() =>
+        OnPromptRequested.InvokeAsync("Propose a follow-up reminder based on the call script above.");
 
     private sealed class EmailDraftForm
     {

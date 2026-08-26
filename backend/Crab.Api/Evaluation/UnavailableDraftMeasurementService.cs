@@ -10,6 +10,10 @@ public sealed class UnavailableDraftMeasurementService : IDraftMeasurementServic
 
     public Task<DraftMeasurementBenchmark> GetBenchmarkAsync(CancellationToken cancellationToken = default) => Unavailable<DraftMeasurementBenchmark>();
 
+    public Task<IReadOnlyList<DraftMeasurementRunSummary>> GetOpenRunsAsync(CancellationToken cancellationToken = default) => Unavailable<IReadOnlyList<DraftMeasurementRunSummary>>();
+
+    public Task<IReadOnlyList<DraftMeasurementRunHistoryItem>> GetHistoryAsync(CancellationToken cancellationToken = default) => Unavailable<IReadOnlyList<DraftMeasurementRunHistoryItem>>();
+
     public Task<DraftMeasurementRun> CreateAsync(CreateDraftMeasurementRunRequest request, CancellationToken cancellationToken = default) => Unavailable<DraftMeasurementRun>();
 
     public Task<DraftMeasurementRun?> GetAsync(Guid runId, CancellationToken cancellationToken = default) => Unavailable<DraftMeasurementRun?>();

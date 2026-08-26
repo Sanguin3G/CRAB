@@ -36,10 +36,95 @@
     {
         @if (run is null)
         {
+            @if (openRuns.Count > 0)
+            {
+                <section class="crm-diagnostic-surface crm-drafting-measurement-resume" aria-labelledby="drafting-resume-heading">
+                    <div>
+                        <p class="crm-eyebrow">Saved progress</p>
+                        <h2 id="drafting-resume-heading" class="crm-surface-title">Resume a measurement run</h2>
+                        <p>Only completed conditions are saved. An active timer or unfinished task is never saved in the middle.</p>
+                    </div>
+                    <ul class="crm-drafting-measurement-resume-list">
+                        @foreach (var savedRun in openRuns)
+                        {
+                            <li @key="savedRun.Id">
+                                <div>
+                                    <strong>@savedRun.ParticipantLabel</strong>
+                                    <span class="crm-drafting-measurement-run-status @RunProgressStatusClass(savedRun)">@RunProgressLabel(savedRun)</span>
+                                    <small>@savedRun.CaptureMethod &middot; started @FormatRunDate(savedRun.CreatedAtUtc)</small>
+                                </div>
+                                <div class="crm-drafting-measurement-resume-actions">
+                                    <a class="crm-control crm-control-secondary" href="@ResumeRunHref(savedRun.Id)">Resume</a>
+                                    @if (quickDiscardConfirmationRunId == savedRun.Id)
+                                    {
+                                        <div class="crm-drafting-measurement-quick-discard-confirmation" role="alert">
+                                            <span>Discard this run?</span>
+                                            <button type="button" class="crm-control crm-control-secondary" @onclick="CancelQuickDiscardConfirmationAsync" disabled="@(quickDiscardingRunId == savedRun.Id)">Keep</button>
+                                            <button type="button" class="crm-control crm-control-danger" @onclick="() => DiscardSavedRunAsync(savedRun)" disabled="@(quickDiscardingRunId == savedRun.Id)">
+                                                <CrabIcon Name="trash" />
+                                                @(quickDiscardingRunId == savedRun.Id ? "Discarding..." : "Confirm")
+                                            </button>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="crm-control crm-control-danger crm-drafting-measurement-quick-discard"
+                                                @onclick="() => RequestQuickDiscardConfirmationAsync(savedRun.Id)"
+                                                disabled="@(quickDiscardingRunId is not null || isSaving || isPublishing)"
+                                                title="Discard this saved measurement run">
+                                            <CrabIcon Name="trash" />
+                                            Discard
+                                        </button>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (historyRuns.Count > 0)
+            {
+                <section class="crm-diagnostic-surface crm-drafting-measurement-history" aria-labelledby="drafting-history-heading">
+                    <div class="crm-drafting-measurement-history-heading">
+                        <div>
+                            <p class="crm-eyebrow">Published evidence</p>
+                            <h2 id="drafting-history-heading" class="crm-surface-title">Measurement history</h2>
+                            <p>Published runs stay here so you can compare and revisit the evidence during a demo.</p>
+                        </div>
+                        <span class="crm-drafting-measurement-history-count">@historyRuns.Count published @(historyRuns.Count == 1 ? "run" : "runs")</span>
+                    </div>
+                    <div class="crm-drafting-measurement-history-list">
+                        @foreach (var historicalRun in historyRuns)
+                        {
+                            <article class="crm-drafting-measurement-history-card" @key="historicalRun.Id">
+                                <div class="crm-drafting-measurement-history-main">
+                                    <span class="crm-drafting-measurement-history-status"><CrabIcon Name="check" /> Published</span>
+                                    <h3>@historicalRun.ParticipantLabel</h3>
+                                    <p>@historicalRun.BenchmarkVersion &middot; @historicalRun.CompletedScenarioCount/@historicalRun.TotalScenarioCount scenarios &middot; @historicalRun.CaptureMethod</p>
+                                    <small>@FormatRunDate(historicalRun.PublishedAtUtc ?? historicalRun.CompletedAtUtc ?? historicalRun.CreatedAtUtc)</small>
+                                </div>
+                                <div class="crm-drafting-measurement-history-metric">
+                                    <span>Human reduction</span>
+                                    <strong>@FormatPercentage(historicalRun.HumanReductionPercentage)</strong>
+                                    <small>Primary wall-clock result</small>
+                                </div>
+                                <div class="crm-drafting-measurement-history-secondary">
+                                    <div><span>Active editing</span><strong>@FormatPercentage(historicalRun.ActiveEditingReductionPercentage)</strong></div>
+                                    <div><span>60-WPM baseline</span><strong>@FormatPercentage(historicalRun.SyntheticReductionPercentage)</strong></div>
+                                </div>
+                                <a class="crm-control crm-control-secondary" href="@ResumeRunHref(historicalRun.Id)">View run</a>
+                            </article>
+                        }
+                    </div>
+                </section>
+            }
+
             <div class="crm-drafting-measurement-intro-grid">
                 <section class="crm-diagnostic-surface crm-drafting-measurement-setup" aria-labelledby="drafting-setup-heading">
                     <p class="crm-eyebrow">@benchmark.Version &middot; @benchmark.Scenarios.Count scenarios &middot; @benchmark.StandardWordsPerMinute WPM standard</p>
-                    <h2 id="drafting-setup-heading" class="crm-surface-title">Set up one comparable run</h2>
+                    <h2 id="drafting-setup-heading" class="crm-surface-title">Start a new run from scratch</h2>
                     <p class="crm-drafting-measurement-lead">Prepare the same facts for both conditions. The measurement starts only when you begin drafting.</p>
 
                     <ul class="crm-drafting-measurement-principles" aria-label="Measurement rules">
@@ -107,12 +192,21 @@
             <section class="crm-diagnostic-surface crm-drafting-measurement-progress" aria-labelledby="drafting-progress-heading">
                 <div class="crm-diagnostic-heading">
                     <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="check" /></div>
-                    <div>
+                    <div class="crm-drafting-measurement-progress-copy">
                         <p class="crm-eyebrow">@run.BenchmarkVersion &middot; @run.CaptureMethod</p>
-                        <h2 id="drafting-progress-heading" class="crm-surface-title">@CompletedScenarioCount / @benchmark.Scenarios.Count scenarios complete</h2>
+                        <div class="crm-drafting-measurement-progress-title">
+                            <h2 id="drafting-progress-heading" class="crm-surface-title">@CompletedScenarioCount / @benchmark.Scenarios.Count scenarios complete</h2>
+                            <span class="crm-drafting-measurement-complete-badge">Complete</span>
+                        </div>
                         <p class="crm-page-subtitle">@run.ParticipantLabel &middot; @run.ParticipantType &middot; version @run.Version</p>
-                        <progress class="crm-drafting-measurement-progress-bar" value="@CompletedScenarioCount" max="@benchmark.Scenarios.Count">@CompletedScenarioCount / @benchmark.Scenarios.Count</progress>
                     </div>
+                </div>
+                <div class="crm-drafting-measurement-progress-body">
+                    <div class="crm-drafting-measurement-progress-meta">
+                        <span>Benchmark progress</span>
+                        <strong>@CompletedScenarioCount / @benchmark.Scenarios.Count</strong>
+                    </div>
+                    <progress class="crm-drafting-measurement-progress-bar" value="@CompletedScenarioCount" max="@benchmark.Scenarios.Count" aria-label="Benchmark progress">@CompletedScenarioCount / @benchmark.Scenarios.Count</progress>
                 </div>
 
                 <ol class="crm-drafting-measurement-scenarios">
@@ -137,7 +231,20 @@
                             <h2 id="drafting-current-heading" class="crm-surface-title">@current.Scenario.ScenarioId &middot; @current.Condition</h2>
                             <p>@current.Scenario.Title</p>
                         </div>
-                        <span class="crm-drafting-measurement-condition-badge">@current.Condition</span>
+                        <div class="crm-drafting-measurement-current-actions">
+                            <span class="crm-drafting-measurement-condition-badge">@current.Condition</span>
+                            <button type="button"
+                                    class="crm-control crm-control-secondary"
+                                    @onclick="SaveProgressAndExitAsync"
+                                    disabled="@(isTimerActive || isSaving || isDiscarding || isPublishing)"
+                                    title="Save completed conditions and return to the resume list">
+                                @(isSaving ? "Saving..." : "Save progress & exit")
+                            </button>
+                            @if (isTimerActive)
+                            {
+                                <small>Finish or discard the active task before saving progress.</small>
+                            }
+                        </div>
                     </div>
                     @if (run.CaptureMethod == DraftMeasurementCaptureMethod.ManualEntry)
                     {
@@ -157,7 +264,7 @@
                     }
                     else if (current.Condition == DraftMeasurementCondition.Manual)
                     {
-                        <MeasurementDraftEditor Scenario="current.Scenario" Condition="DraftMeasurementCondition.Manual" OnCompleted="SaveTimerResultAsync" />
+                        <MeasurementDraftEditor Scenario="current.Scenario" Condition="DraftMeasurementCondition.Manual" OnTimerActivityChanged="SetTimerActiveAsync" OnCompleted="SaveTimerResultAsync" />
                     }
                     else
                     {
@@ -171,23 +278,89 @@
             else if (run.Status == DraftMeasurementRunStatus.Complete)
             {
                 <section class="crm-diagnostic-surface crm-drafting-measurement-publish" aria-labelledby="drafting-publish-heading">
-                    <p class="crm-eyebrow">4 / 4 complete</p>
-                    <h2 id="drafting-publish-heading" class="crm-surface-title">Review and publish</h2>
-                    <p>Human drafting reduction: <strong>@FormatPercentage(run.HumanReductionPercentage)</strong>. Active editing and the 60-WPM synthetic baseline stay diagnostic in the report.</p>
-                    @if (run.HasManualPaste || run.HasInterruptions)
+                    <div class="crm-drafting-measurement-publish-heading">
+                        <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="check" /></div>
+                        <div>
+                            <p class="crm-eyebrow">Review gate</p>
+                            <h2 id="drafting-publish-heading" class="crm-surface-title">Review and publish</h2>
+                            <p>All four scenarios are complete. Confirm the observations before attaching this run to the Evaluation report.</p>
+                        </div>
+                        <span class="crm-drafting-measurement-complete-badge">4 / 4</span>
+                    </div>
+
+                    <div class="crm-drafting-measurement-publish-summary">
+                        <div>
+                            <span>Human drafting reduction</span>
+                            <strong>@FormatPercentage(run.HumanReductionPercentage)</strong>
+                        </div>
+                        <div>
+                            <span>Supporting diagnostics</span>
+                            <strong>Active editing &middot; 60-WPM baseline</strong>
+                        </div>
+                    </div>
+
+                    @if (PublicationBlocked)
                     {
-                        <p class="crm-work-artifact-error" role="alert">@run.SafeMessage Restart flagged scenarios before publishing this standard run.</p>
+                        <div class="crm-drafting-measurement-publish-blocked" role="alert">
+                            <div class="crm-drafting-measurement-publish-blocked-icon"><CrabIcon Name="warning" /></div>
+                            <div>
+                                <strong>Publication is blocked for this run</strong>
+                                <p>This standard measurement cannot be published because @PublicationBlockReason.</p>
+                                @if (!string.IsNullOrWhiteSpace(FlaggedScenarioSummary))
+                                {
+                                    <p><strong>Review these scenarios:</strong> @FlaggedScenarioSummary</p>
+                                }
+                                <p class="crm-drafting-measurement-publish-help">Start a clean run from the measurement list. The flagged run remains available for review and can be discarded there.</p>
+                            </div>
+                        </div>
+                        <div class="crm-drafting-measurement-publish-actions">
+                            <button type="button" class="crm-control crm-control-primary" disabled title="Resolve the paste or interruption flags by starting a clean run before publishing.">Publish measurement</button>
+                            <a class="crm-control crm-control-secondary" href="/evaluation/drafting">Start a clean run</a>
+                        </div>
                     }
                     else
                     {
-                        <label class="crm-draft-measurement-confirm"><InputCheckbox @bind-Value="publishConfirmed" /> I confirm these are real, uninterrupted observations and ready to publish.</label>
-                        <button type="button" class="crm-control" @onclick="PublishAsync" disabled="@(!publishConfirmed || isPublishing)">@(isPublishing ? "Publishing..." : "Publish measurement")</button>
+                        <div class="crm-drafting-measurement-publish-actions">
+                            <label class="crm-draft-measurement-confirm"><InputCheckbox @bind-Value="publishConfirmed" /> I confirm these are real, uninterrupted observations and ready to publish.</label>
+                            <button type="button" class="crm-control crm-control-primary" @onclick="PublishAsync" disabled="@(!publishConfirmed || isPublishing)">@(isPublishing ? "Publishing..." : "Publish measurement")</button>
+                        </div>
+                        <p class="crm-drafting-measurement-publish-note">Publishing updates the latest completed report. It does not rerun Gemini or change the 26-case evaluation results.</p>
                     }
                 </section>
             }
             else if (run.Status == DraftMeasurementRunStatus.Published)
             {
-                <section class="crm-inline-state crm-inline-state-info" role="status">This run was published to the latest completed evaluation report. It did not rerun Gemini.</section>
+                <section class="crm-diagnostic-surface crm-drafting-measurement-published" aria-labelledby="drafting-published-heading">
+                    <div class="crm-drafting-measurement-publish-heading">
+                        <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="check" /></div>
+                        <div>
+                            <p class="crm-eyebrow">Published measurement</p>
+                            <h2 id="drafting-published-heading" class="crm-surface-title">This run is part of the Evaluation report</h2>
+                            <p>It was published without rerunning Gemini. The 26-case evaluation evidence remains unchanged.</p>
+                        </div>
+                        <span class="crm-drafting-measurement-complete-badge">Published</span>
+                    </div>
+                    <div class="crm-drafting-measurement-publish-summary">
+                        <div><span>Human drafting reduction</span><strong>@FormatPercentage(run.HumanReductionPercentage)</strong></div>
+                        <div><span>Supporting diagnostics</span><strong>Active @FormatPercentage(run.ActiveEditingReductionPercentage) &middot; 60-WPM @FormatPercentage(run.SyntheticReductionPercentage)</strong></div>
+                    </div>
+                    <div class="crm-drafting-measurement-published-scenarios">
+                        <p class="crm-eyebrow">Scenario breakdown</p>
+                        @foreach (var scenario in run.Scenarios.Where(item => item.IsComplete))
+                        {
+                            <div class="crm-drafting-measurement-published-scenario" @key="scenario.ScenarioId">
+                                <div>
+                                    <strong>@scenario.ScenarioId &middot; @scenario.Title</strong>
+                                    <small>@scenario.ArtifactType</small>
+                                </div>
+                                <div><span>Manual</span><strong>@FormatDuration(scenario.Manual?.WallClockMilliseconds)</strong></div>
+                                <div><span>CRAB total</span><strong>@FormatDuration(CrabAssistedMilliseconds(scenario))</strong></div>
+                                <div><span>Reduction</span><strong>@FormatPercentage(scenario.HumanReductionPercentage)</strong></div>
+                            </div>
+                        }
+                    </div>
+                    <a class="crm-control crm-control-secondary" href="/evaluation/drafting">Back to measurement history</a>
+                </section>
             }
 
             @if (run.Status == DraftMeasurementRunStatus.InProgress)

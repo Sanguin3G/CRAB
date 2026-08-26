@@ -4348,6 +4348,240 @@ a {
     color: var(--text-primary);
 }
 
+.crm-drafting-measurement-resume {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding: 18px 22px;
+}
+
+.crm-drafting-measurement-resume > div > p:not(.crm-eyebrow) {
+    color: var(--text-muted);
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.crm-drafting-measurement-resume-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crm-drafting-measurement-resume-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    border-top: 1px solid var(--border-soft);
+    padding-top: 10px;
+}
+
+.crm-drafting-measurement-resume-list li > div:first-child {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.crm-drafting-measurement-resume-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.crm-drafting-measurement-resume-list strong {
+    color: var(--text-primary);
+    font-size: 12px;
+}
+
+.crm-drafting-measurement-resume-list span,
+.crm-drafting-measurement-resume-list small {
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+.crm-drafting-measurement-run-status {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    border-radius: 999px;
+    background: var(--assistant-accent-soft);
+    color: var(--assistant-accent-strong) !important;
+    padding: 3px 7px;
+    font-size: 9px !important;
+    font-weight: 800;
+}
+
+.crm-drafting-measurement-run-status.is-blocked {
+    background: var(--status-danger-soft);
+    color: var(--status-danger) !important;
+}
+
+.crm-drafting-measurement-history {
+    margin-top: 20px;
+    padding: 20px 22px;
+}
+
+.crm-drafting-measurement-history-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.crm-drafting-measurement-history-heading p:not(.crm-eyebrow) {
+    color: var(--text-muted);
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.crm-drafting-measurement-history-count {
+    flex: 0 0 auto;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    color: var(--text-muted);
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.crm-drafting-measurement-history-list {
+    display: grid;
+    gap: 9px;
+    margin-top: 16px;
+}
+
+.crm-drafting-measurement-history-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(145px, .7fr) minmax(190px, .85fr) auto;
+    align-items: center;
+    gap: 16px;
+    border-top: 1px solid var(--border-soft);
+    padding-top: 13px;
+}
+
+.crm-drafting-measurement-history-main,
+.crm-drafting-measurement-history-metric,
+.crm-drafting-measurement-history-secondary {
+    min-width: 0;
+}
+
+.crm-drafting-measurement-history-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--status-success);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.crm-drafting-measurement-history-status svg {
+    height: 13px;
+    width: 13px;
+}
+
+.crm-drafting-measurement-history-main h3 {
+    color: var(--text-primary);
+    margin: 5px 0 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.crm-drafting-measurement-history-main p,
+.crm-drafting-measurement-history-main small,
+.crm-drafting-measurement-history-metric small {
+    color: var(--text-muted);
+    display: block;
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.crm-drafting-measurement-history-main small {
+    color: var(--text-subtle);
+    margin-top: 3px;
+}
+
+.crm-drafting-measurement-history-metric {
+    border-left: 2px solid var(--crm-accent);
+    padding-left: 11px;
+}
+
+.crm-drafting-measurement-history-metric span,
+.crm-drafting-measurement-history-secondary span {
+    color: var(--text-subtle);
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.crm-drafting-measurement-history-metric strong {
+    color: var(--text-primary);
+    display: block;
+    margin-top: 2px;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+}
+
+.crm-drafting-measurement-history-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.crm-drafting-measurement-history-secondary strong {
+    color: var(--text-primary);
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.crm-drafting-measurement-resume-list .crm-control {
+    flex: 0 0 auto;
+}
+
+.crm-drafting-measurement-quick-discard {
+    min-height: 32px;
+    padding-inline: 10px;
+}
+
+.crm-drafting-measurement-quick-discard svg,
+.crm-drafting-measurement-quick-discard-confirmation svg {
+    height: 15px;
+    width: 15px;
+}
+
+.crm-drafting-measurement-quick-discard-confirmation {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    border: 1px solid color-mix(in srgb, var(--status-danger) 36%, var(--border-soft));
+    border-radius: 8px;
+    background: var(--status-danger-soft);
+    padding: 5px;
+}
+
+.crm-drafting-measurement-quick-discard-confirmation > span {
+    color: var(--status-danger);
+    padding-inline: 4px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
 .crm-drafting-measurement-fields {
     display: grid;
     gap: 7px;
@@ -4398,7 +4632,7 @@ a {
     background: var(--surface-secondary);
     border-radius: 7px;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(145px, auto) auto;
     align-items: center;
     gap: 10px;
     padding: 11px 12px;
@@ -4437,11 +4671,89 @@ a {
     font-size: 10px;
 }
 
+.crm-drafting-measurement-scenario-order {
+    color: var(--text-muted);
+    justify-self: end;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.crm-drafting-measurement-scenario-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    color: var(--text-subtle);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.crm-drafting-measurement-scenarios li.is-complete .crm-drafting-measurement-scenario-status {
+    color: var(--status-success);
+}
+
+.crm-drafting-measurement-scenario-status svg {
+    height: 14px;
+    width: 14px;
+}
+
 .crm-drafting-measurement-progress-bar {
     accent-color: var(--crm-accent);
     width: 100%;
     height: 7px;
     margin-top: 14px;
+}
+
+.crm-drafting-measurement-progress-copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.crm-drafting-measurement-progress-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.crm-drafting-measurement-complete-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid color-mix(in srgb, var(--status-success) 42%, var(--border-soft));
+    border-radius: 999px;
+    background: var(--status-success-soft);
+    color: var(--status-success);
+    padding: 4px 8px;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.crm-drafting-measurement-progress-body {
+    border-bottom: 1px solid var(--border-soft);
+    padding: 14px 18px 17px;
+}
+
+.crm-drafting-measurement-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+.crm-drafting-measurement-progress-meta strong {
+    color: var(--text-primary);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.crm-drafting-measurement-progress-body .crm-drafting-measurement-progress-bar {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
 }
 
 .crm-drafting-measurement-current {
@@ -4472,6 +4784,23 @@ a {
     font-weight: 800;
 }
 
+.crm-drafting-measurement-current-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-inline-start: auto;
+}
+
+.crm-drafting-measurement-current-actions small {
+    flex-basis: 100%;
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.4;
+    text-align: right;
+}
+
 .crm-drafting-measurement-discard {
     border-top: 1px solid var(--border-soft);
     color: var(--text-muted);
@@ -4481,6 +4810,193 @@ a {
     gap: 16px;
     margin-top: 18px;
     padding: 16px 4px 0;
+}
+
+.crm-drafting-measurement-publish,
+.crm-drafting-measurement-published {
+    padding: 20px 22px;
+}
+
+.crm-drafting-measurement-publish-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+}
+
+.crm-drafting-measurement-publish-heading > div:nth-child(2) {
+    min-width: 0;
+    flex: 1;
+}
+
+.crm-drafting-measurement-publish-heading p:not(.crm-eyebrow) {
+    color: var(--text-muted);
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.crm-drafting-measurement-publish-heading > .crm-drafting-measurement-complete-badge {
+    flex: 0 0 auto;
+}
+
+.crm-drafting-measurement-publish-summary {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: 12px;
+    margin-top: 17px;
+    border-top: 1px solid var(--border-soft);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 13px 0;
+}
+
+.crm-drafting-measurement-publish-summary > div {
+    min-width: 0;
+}
+
+.crm-drafting-measurement-publish-summary span {
+    color: var(--text-subtle);
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.crm-drafting-measurement-publish-summary strong {
+    color: var(--text-primary);
+    display: block;
+    margin-top: 3px;
+    font-size: 14px;
+}
+
+.crm-drafting-measurement-publish-blocked {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 14px;
+    border: 1px solid color-mix(in srgb, var(--status-danger) 35%, var(--border-soft));
+    border-radius: 9px;
+    background: var(--status-danger-soft);
+    padding: 12px;
+}
+
+.crm-drafting-measurement-publish-blocked-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    height: 25px;
+    width: 25px;
+    border-radius: 6px;
+    background: var(--surface-primary);
+    color: var(--status-danger);
+}
+
+.crm-drafting-measurement-publish-blocked-icon svg {
+    height: 15px;
+    width: 15px;
+}
+
+.crm-drafting-measurement-publish-blocked strong {
+    color: var(--status-danger);
+    font-size: 11px;
+}
+
+.crm-drafting-measurement-publish-blocked p {
+    color: var(--text-muted);
+    margin: 3px 0 0;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.crm-drafting-measurement-publish-blocked p strong {
+    color: var(--text-primary);
+}
+
+.crm-drafting-measurement-publish-help {
+    border-top: 1px solid color-mix(in srgb, var(--status-danger) 18%, transparent);
+    margin-top: 8px !important;
+    padding-top: 8px;
+}
+
+.crm-drafting-measurement-publish-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.crm-drafting-measurement-publish-actions .crm-draft-measurement-confirm {
+    flex: 1 1 360px;
+    margin: 0;
+}
+
+.crm-drafting-measurement-publish-note {
+    color: var(--text-subtle);
+    margin: 10px 0 0;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.crm-drafting-measurement-published-scenarios {
+    margin-top: 17px;
+}
+
+.crm-drafting-measurement-published-scenarios > .crm-eyebrow {
+    margin-bottom: 8px;
+}
+
+.crm-drafting-measurement-published-scenario {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(90px, .55fr));
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--border-soft);
+    padding: 11px 0;
+}
+
+.crm-drafting-measurement-published-scenario > div {
+    min-width: 0;
+}
+
+.crm-drafting-measurement-published-scenario > div:first-child strong,
+.crm-drafting-measurement-published-scenario > div:first-child small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crm-drafting-measurement-published-scenario > div:first-child strong {
+    color: var(--text-primary);
+    font-size: 11px;
+}
+
+.crm-drafting-measurement-published-scenario > div:first-child small {
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-size: 10px;
+}
+
+.crm-drafting-measurement-published-scenario > div:not(:first-child) span,
+.crm-drafting-measurement-published-scenario > div:not(:first-child) strong {
+    display: block;
+}
+
+.crm-drafting-measurement-published-scenario > div:not(:first-child) span {
+    color: var(--text-subtle);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.crm-drafting-measurement-published-scenario > div:not(:first-child) strong {
+    color: var(--text-primary);
+    margin-top: 2px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
 }
 
 .crm-drafting-measurement-discard strong {
@@ -4631,6 +5147,24 @@ a {
 .crm-assistant-measurement-content .crm-draft-measurement-timer {
     margin: 8px 0 0;
     text-align: left;
+}
+
+.crm-assistant-measurement-content {
+    min-block-size: 0;
+    max-block-size: min(56vh, 620px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-inline-end: 4px;
+}
+
+.crm-assistant-measurement-content .crm-draft-measurement-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    margin-inline: -11px;
+    padding: 10px 11px 2px;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--assistant-accent-soft) 58%, transparent), var(--assistant-accent-soft) 28%);
 }
 
 .crm-assistant-measurement-chip {
@@ -4799,6 +5333,86 @@ a {
     .crm-drafting-measurement-current-heading {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .crm-drafting-measurement-current-actions {
+        align-items: flex-start;
+        justify-content: flex-start;
+        margin-inline-start: 0;
+    }
+
+    .crm-drafting-measurement-current-actions small {
+        text-align: left;
+    }
+
+    .crm-drafting-measurement-resume-list li {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .crm-drafting-measurement-resume-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .crm-drafting-measurement-history-heading {
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .crm-drafting-measurement-history-card {
+        grid-template-columns: minmax(0, 1fr) minmax(120px, .55fr);
+        gap: 12px;
+    }
+
+    .crm-drafting-measurement-history-card > .crm-control {
+        justify-self: start;
+    }
+
+    .crm-drafting-measurement-history-secondary {
+        grid-column: 1 / -1;
+    }
+
+    .crm-drafting-measurement-scenarios li {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .crm-drafting-measurement-scenario-order {
+        grid-column: 2 / -1;
+        grid-row: 2;
+        justify-self: start;
+    }
+
+    .crm-drafting-measurement-scenario-status {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    .crm-drafting-measurement-publish,
+    .crm-drafting-measurement-published,
+    .crm-drafting-measurement-history {
+        padding-inline: 16px;
+    }
+
+    .crm-drafting-measurement-publish-heading {
+        flex-wrap: wrap;
+    }
+
+    .crm-drafting-measurement-publish-heading > .crm-drafting-measurement-complete-badge {
+        margin-inline-start: 42px;
+    }
+
+    .crm-drafting-measurement-publish-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .crm-drafting-measurement-published-scenario {
+        grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, .7fr));
+        gap: 8px;
+    }
+
+    .crm-drafting-measurement-published-scenario > div:first-child {
+        grid-column: 1 / -1;
     }
 
     .crm-drafting-measurement-discard,

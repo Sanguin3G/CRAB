@@ -106,6 +106,41 @@ public sealed record DraftMeasurementRun(
     bool HasManualPaste,
     string? SafeMessage = null);
 
+/// <summary>Safe summary for an unfinished or complete-but-unpublished measurement run.</summary>
+public sealed record DraftMeasurementRunSummary(
+    Guid Id,
+    string BenchmarkVersion,
+    string ParticipantLabel,
+    DraftMeasurementParticipantType ParticipantType,
+    DraftMeasurementCaptureMethod CaptureMethod,
+    DraftMeasurementRunStatus Status,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? CompletedAtUtc,
+    int CompletedScenarioCount,
+    int TotalScenarioCount,
+    int Version,
+    bool HasManualPaste = false,
+    bool HasInterruptions = false);
+
+/// <summary>Safe, read-only summary of a published drafting measurement retained for demo and comparison history.</summary>
+public sealed record DraftMeasurementRunHistoryItem(
+    Guid Id,
+    string BenchmarkVersion,
+    string ParticipantLabel,
+    DraftMeasurementParticipantType ParticipantType,
+    DraftMeasurementCaptureMethod CaptureMethod,
+    DraftMeasurementRunStatus Status,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? CompletedAtUtc,
+    DateTimeOffset? PublishedAtUtc,
+    int CompletedScenarioCount,
+    int TotalScenarioCount,
+    decimal? HumanReductionPercentage,
+    decimal? ActiveEditingReductionPercentage,
+    decimal? SyntheticReductionPercentage,
+    long? SyntheticTypingMilliseconds,
+    int StandardWordsPerMinute);
+
 /// <summary>Calculates timing metrics without accepting user-supplied percentages or verdicts.</summary>
 public static class DraftMeasurementCalculator
 {

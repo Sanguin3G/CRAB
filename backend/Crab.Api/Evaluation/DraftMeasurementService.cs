@@ -23,6 +23,74 @@ public sealed class DraftMeasurementService(
     public Task<DraftMeasurementBenchmark> GetBenchmarkAsync(CancellationToken cancellationToken = default) =>
         benchmarkProvider.GetAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DraftMeasurementRunSummary>> GetOpenRunsAsync(CancellationToken cancellationToken = default)
+    {
+        var source = await benchmarkProvider.GetSourceAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var entities = await db.DraftMeasurementRuns
+            .AsNoTracking()
+            .Include(item => item.Scenarios)
+            .Where(item => item.Status == DraftMeasurementRunStatus.InProgress || item.Status == DraftMeasurementRunStatus.Complete)
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
+        return entities
+            .Select(entity =>
+            {
+                var mapped = Map(entity, source);
+                return new DraftMeasurementRunSummary(
+                    entity.Id,
+                    entity.BenchmarkVersion,
+                    entity.ParticipantLabel,
+                    entity.ParticipantType,
+                    entity.CaptureMethod,
+                    entity.Status,
+                    entity.CreatedAtUtc,
+                    entity.CompletedAtUtc,
+                    mapped.Scenarios.Count(item => item.IsComplete),
+                    source.Scenarios.Count,
+                    entity.Version,
+                    mapped.HasManualPaste,
+                    mapped.HasInterruptions);
+            })
+            .ToArray();
+    }
+
+    public async Task<IReadOnlyList<DraftMeasurementRunHistoryItem>> GetHistoryAsync(CancellationToken cancellationToken = default)
+    {
+        var source = await benchmarkProvider.GetSourceAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var entities = await db.DraftMeasurementRuns
+            .AsNoTracking()
+            .Include(item => item.Scenarios)
+            .Where(item => item.Status == DraftMeasurementRunStatus.Published)
+            .OrderByDescending(item => item.PublishedAtUtc ?? item.CompletedAtUtc ?? item.CreatedAtUtc)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+
+        return entities.Select(entity =>
+        {
+            var mapped = Map(entity, source);
+            return new DraftMeasurementRunHistoryItem(
+                entity.Id,
+                entity.BenchmarkVersion,
+                entity.ParticipantLabel,
+                entity.ParticipantType,
+                entity.CaptureMethod,
+                entity.Status,
+                entity.CreatedAtUtc,
+                entity.CompletedAtUtc,
+                entity.PublishedAtUtc,
+                mapped.Scenarios.Count(item => item.IsComplete),
+                source.Scenarios.Count,
+                mapped.HumanReductionPercentage,
+                mapped.ActiveEditingReductionPercentage,
+                mapped.SyntheticReductionPercentage,
+                mapped.SyntheticTypingMilliseconds,
+                entity.StandardWordsPerMinute);
+        }).ToArray();
+    }
+
     public async Task<DraftMeasurementRun> CreateAsync(
         CreateDraftMeasurementRunRequest request,
         CancellationToken cancellationToken = default)

@@ -7,6 +7,10 @@ public interface IDraftMeasurementService
 {
     Task<DraftMeasurementBenchmark> GetBenchmarkAsync(CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<DraftMeasurementRunSummary>> GetOpenRunsAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DraftMeasurementRunHistoryItem>> GetHistoryAsync(CancellationToken cancellationToken = default);
+
     Task<DraftMeasurementRun> CreateAsync(CreateDraftMeasurementRunRequest request, CancellationToken cancellationToken = default);
 
     Task<DraftMeasurementRun?> GetAsync(Guid runId, CancellationToken cancellationToken = default);

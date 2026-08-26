@@ -160,6 +160,12 @@ public sealed class CrabApiClient(HttpClient httpClient)
     public async Task<DraftMeasurementBenchmark> GetDraftMeasurementBenchmarkAsync(CancellationToken cancellationToken = default) =>
         await GetRequiredAsync<DraftMeasurementBenchmark>("/api/evaluation/drafting/benchmark", cancellationToken);
 
+    public async Task<IReadOnlyList<DraftMeasurementRunSummary>> GetOpenDraftMeasurementRunsAsync(CancellationToken cancellationToken = default) =>
+        await GetRequiredAsync<IReadOnlyList<DraftMeasurementRunSummary>>("/api/evaluation/drafting/runs/open", cancellationToken);
+
+    public async Task<IReadOnlyList<DraftMeasurementRunHistoryItem>> GetDraftMeasurementHistoryAsync(CancellationToken cancellationToken = default) =>
+        await GetRequiredAsync<IReadOnlyList<DraftMeasurementRunHistoryItem>>("/api/evaluation/drafting/runs/history", cancellationToken);
+
     public async Task<DraftMeasurementRun> CreateDraftMeasurementRunAsync(
         CreateDraftMeasurementRunRequest request,
         CancellationToken cancellationToken = default)

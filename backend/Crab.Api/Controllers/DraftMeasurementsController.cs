@@ -15,6 +15,18 @@ public sealed class DraftMeasurementsController(IDraftMeasurementService measure
     public async Task<ActionResult<DraftMeasurementBenchmark>> GetBenchmark(CancellationToken cancellationToken = default) =>
         await ExecuteAsync(() => measurementService.GetBenchmarkAsync(cancellationToken));
 
+    /// <summary>Lists unfinished or complete-but-unpublished runs that can be resumed safely between conditions.</summary>
+    [HttpGet("runs/open")]
+    [ProducesResponseType<IReadOnlyList<DraftMeasurementRunSummary>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<DraftMeasurementRunSummary>>> GetOpenRuns(CancellationToken cancellationToken = default) =>
+        await ExecuteAsync(() => measurementService.GetOpenRunsAsync(cancellationToken));
+
+    /// <summary>Lists published drafting measurements retained as safe historical summaries.</summary>
+    [HttpGet("runs/history")]
+    [ProducesResponseType<IReadOnlyList<DraftMeasurementRunHistoryItem>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<DraftMeasurementRunHistoryItem>>> GetHistory(CancellationToken cancellationToken = default) =>
+        await ExecuteAsync(() => measurementService.GetHistoryAsync(cancellationToken));
+
     /// <summary>Creates a repeatable mutable timing run for one participant.</summary>
     [HttpPost("runs")]
     [ProducesResponseType<DraftMeasurementRun>(StatusCodes.Status201Created)]

@@ -33,6 +33,47 @@ public sealed class DraftMeasurementApiTests
     }
 
     [Fact]
+    public async Task Open_runs_returns_only_resumable_run_summaries()
+    {
+        var service = new StubDraftMeasurementService();
+        using var factory = CreateFactory(service);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/evaluation/drafting/runs/open");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var runs = await response.Content.ReadFromJsonAsync<IReadOnlyList<DraftMeasurementRunSummary>>(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        });
+        Assert.NotNull(runs);
+        var run = Assert.Single(runs);
+        Assert.Equal(DraftMeasurementRunStatus.InProgress, run.Status);
+        Assert.Equal(1, run.CompletedScenarioCount);
+        Assert.Equal(4, run.TotalScenarioCount);
+    }
+
+    [Fact]
+    public async Task History_returns_safe_published_run_summaries()
+    {
+        var service = new StubDraftMeasurementService();
+        using var factory = CreateFactory(service);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/evaluation/drafting/runs/history");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var runs = await response.Content.ReadFromJsonAsync<IReadOnlyList<DraftMeasurementRunHistoryItem>>(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        });
+        var run = Assert.Single(runs!);
+        Assert.Equal(DraftMeasurementRunStatus.Published, run.Status);
+        Assert.Equal(82.1m, run.HumanReductionPercentage);
+        Assert.Equal(4, run.CompletedScenarioCount);
+    }
+
+    [Fact]
     public async Task Record_condition_forwards_expected_version_and_server_timing_payload()
     {
         var service = new StubDraftMeasurementService();
@@ -144,6 +185,41 @@ public sealed class DraftMeasurementApiTests
         public bool ThrowConcurrencyOnRecord { get; set; }
 
         public Task<DraftMeasurementBenchmark> GetBenchmarkAsync(CancellationToken cancellationToken = default) => Task.FromResult(benchmark);
+
+        public Task<IReadOnlyList<DraftMeasurementRunSummary>> GetOpenRunsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<DraftMeasurementRunSummary>>(
+            [new DraftMeasurementRunSummary(
+                Guid.NewGuid(),
+                "CRAB-DRAFT-v1",
+                "Internal evaluator",
+                DraftMeasurementParticipantType.InternalEvaluator,
+                DraftMeasurementCaptureMethod.BuiltInTimer,
+                DraftMeasurementRunStatus.InProgress,
+                DateTimeOffset.UtcNow,
+                null,
+                1,
+                 4,
+                 3)]);
+
+        public Task<IReadOnlyList<DraftMeasurementRunHistoryItem>> GetHistoryAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<DraftMeasurementRunHistoryItem>>(
+            [new DraftMeasurementRunHistoryItem(
+                Guid.NewGuid(),
+                "CRAB-DRAFT-v1",
+                "Internal evaluator",
+                DraftMeasurementParticipantType.InternalEvaluator,
+                DraftMeasurementCaptureMethod.BuiltInTimer,
+                DraftMeasurementRunStatus.Published,
+                DateTimeOffset.UtcNow.AddMinutes(-5),
+                DateTimeOffset.UtcNow.AddMinutes(-1),
+                DateTimeOffset.UtcNow,
+                4,
+                4,
+                82.1m,
+                71.2m,
+                51.4m,
+                120_000,
+                60)]);
 
         public Task<DraftMeasurementRun> CreateAsync(CreateDraftMeasurementRunRequest request, CancellationToken cancellationToken = default) => Task.FromResult(CreateRun());
 

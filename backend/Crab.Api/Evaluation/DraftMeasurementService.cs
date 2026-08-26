@@ -90,6 +90,7 @@ public sealed class DraftMeasurementService(
                 ScenarioId = scenario.ScenarioId
             };
             entity.Scenarios.Add(stored);
+            db.DraftScenarioMeasurements.Add(stored);
         }
 
         if (request.Condition == DraftMeasurementCondition.Manual)
@@ -104,7 +105,14 @@ public sealed class DraftMeasurementService(
         var previousStatus = entity.Status;
         entity.Version++;
         UpdateCompletion(entity, source);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new DraftMeasurementConcurrencyException("This measurement run changed in another tab. Reload it before continuing.");
+        }
         if (previousStatus != DraftMeasurementRunStatus.Complete && entity.Status == DraftMeasurementRunStatus.Complete)
         {
             await RecordAuditAsync(entity.Id, "draft_measurement_completed", scenario.ScenarioId, cancellationToken);
@@ -142,7 +150,14 @@ public sealed class DraftMeasurementService(
         entity.Status = DraftMeasurementRunStatus.Published;
         entity.PublishedAtUtc = timeProvider.GetUtcNow();
         entity.Version++;
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new DraftMeasurementConcurrencyException("This measurement run changed in another tab. Reload it before continuing.");
+        }
         await RecordAuditAsync(entity.Id, "draft_measurement_published", entity.BenchmarkVersion, cancellationToken);
         return Map(entity, source);
     }
@@ -157,7 +172,14 @@ public sealed class DraftMeasurementService(
 
         entity.Status = DraftMeasurementRunStatus.Discarded;
         entity.Version++;
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new DraftMeasurementConcurrencyException("This measurement run changed in another tab. Reload it before continuing.");
+        }
         await RecordAuditAsync(entity.Id, "draft_measurement_discarded", entity.BenchmarkVersion, cancellationToken);
         return Map(entity, source);
     }

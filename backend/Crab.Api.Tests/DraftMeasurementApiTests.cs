@@ -93,6 +93,25 @@ public sealed class DraftMeasurementApiTests
         Assert.Contains("not human drafting-time evidence", baseline.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Record_condition_returns_conflict_when_another_tab_changed_the_run()
+    {
+        var service = new StubDraftMeasurementService { ThrowConcurrencyOnRecord = true };
+        using var factory = CreateFactory(service);
+        using var client = factory.CreateClient();
+        var request = new DraftMeasurementConditionTimingRequest(
+            DraftMeasurementCondition.Manual,
+            5000,
+            1200,
+            0,
+            false,
+            false);
+
+        using var response = await client.PutAsJsonAsync($"/api/evaluation/drafting/runs/{Guid.NewGuid()}/scenarios/DRAFT-001/condition?expectedVersion=3", request);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(StubDraftMeasurementService service) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
@@ -122,6 +141,8 @@ public sealed class DraftMeasurementApiTests
 
         public DraftMeasurementConditionTimingRequest? LastTiming { get; private set; }
 
+        public bool ThrowConcurrencyOnRecord { get; set; }
+
         public Task<DraftMeasurementBenchmark> GetBenchmarkAsync(CancellationToken cancellationToken = default) => Task.FromResult(benchmark);
 
         public Task<DraftMeasurementRun> CreateAsync(CreateDraftMeasurementRunRequest request, CancellationToken cancellationToken = default) => Task.FromResult(CreateRun());
@@ -130,6 +151,11 @@ public sealed class DraftMeasurementApiTests
 
         public Task<DraftMeasurementRun> RecordConditionAsync(Guid runId, string scenarioId, DraftMeasurementConditionTimingRequest request, int expectedVersion, CancellationToken cancellationToken = default)
         {
+            if (ThrowConcurrencyOnRecord)
+            {
+                return Task.FromException<DraftMeasurementRun>(new DraftMeasurementConcurrencyException("This measurement run changed in another tab. Reload it before continuing."));
+            }
+
             ExpectedVersion = expectedVersion;
             ScenarioId = scenarioId;
             LastTiming = request;

@@ -141,6 +141,10 @@ public partial class DraftingMeasurement
         {
             run = await ApiClient.RecordDraftMeasurementConditionAsync(run.Id, current.Scenario.ScenarioId, run.Version, timing);
         }
+        catch (CrabApiClientException exception) when (exception.StatusCode == StatusCodes.Status409Conflict)
+        {
+            await RefreshAndRetryStaleConditionAsync(current, timing);
+        }
         catch (CrabApiClientException exception)
         {
             errorMessage = SafeApiMessage(exception, "The timing could not be saved. Reload the run before trying again if it is open in another tab.");
@@ -148,6 +152,38 @@ public partial class DraftingMeasurement
         finally
         {
             isSaving = false;
+        }
+    }
+
+    private async Task RefreshAndRetryStaleConditionAsync(
+        (DraftMeasurementBenchmarkScenario Scenario, DraftMeasurementCondition Condition) current,
+        DraftMeasurementConditionTimingRequest timing)
+    {
+        if (run is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var refreshed = await ApiClient.GetDraftMeasurementRunAsync(run.Id);
+            var refreshedScenario = refreshed.Scenarios.SingleOrDefault(item => string.Equals(item.ScenarioId, current.Scenario.ScenarioId, StringComparison.OrdinalIgnoreCase));
+            var savedTiming = current.Condition == DraftMeasurementCondition.Manual
+                ? refreshedScenario?.Manual
+                : refreshedScenario?.CrabAssisted;
+            run = refreshed;
+
+            if (savedTiming is not null)
+            {
+                errorMessage = "This timing was already saved from another tab. The run has been refreshed.";
+                return;
+            }
+
+            run = await ApiClient.RecordDraftMeasurementConditionAsync(run.Id, current.Scenario.ScenarioId, run.Version, timing);
+        }
+        catch (CrabApiClientException exception)
+        {
+            errorMessage = SafeApiMessage(exception, "The timing could not be saved after refreshing the measurement run.");
         }
     }
 

@@ -24,8 +24,11 @@ public partial class DraftingMeasurement
     private bool isCreatingRun;
     private bool isSaving;
     private bool isPublishing;
+    private bool isDiscarding;
+    private bool discardConfirmed;
     private bool publishConfirmed;
     private string? errorMessage;
+    private string? setupError;
 
     private int CompletedScenarioCount => run?.Scenarios.Count(item => item.IsComplete) ?? 0;
 
@@ -76,6 +79,13 @@ public partial class DraftingMeasurement
 
     private async Task CreateRunAsync()
     {
+        setupError = null;
+        if (string.IsNullOrWhiteSpace(setup.ParticipantLabel))
+        {
+            setupError = "Enter a short participant label before starting the run.";
+            return;
+        }
+
         isCreatingRun = true;
         errorMessage = null;
         try
@@ -86,9 +96,9 @@ public partial class DraftingMeasurement
                 setup.CaptureMethod));
             Navigation.NavigateTo($"/evaluation/drafting?run={run.Id}", replace: true);
         }
-        catch (CrabApiClientException)
+        catch (CrabApiClientException exception)
         {
-            errorMessage = "The measurement run could not be started.";
+            setupError = SafeApiMessage(exception, "The measurement run could not be started.");
         }
         finally
         {
@@ -131,9 +141,9 @@ public partial class DraftingMeasurement
         {
             run = await ApiClient.RecordDraftMeasurementConditionAsync(run.Id, current.Scenario.ScenarioId, run.Version, timing);
         }
-        catch (CrabApiClientException)
+        catch (CrabApiClientException exception)
         {
-            errorMessage = "The timing could not be saved. Reload the run before trying again if it is open in another tab.";
+            errorMessage = SafeApiMessage(exception, "The timing could not be saved. Reload the run before trying again if it is open in another tab.");
         }
         finally
         {
@@ -154,13 +164,39 @@ public partial class DraftingMeasurement
         {
             run = await ApiClient.PublishDraftMeasurementRunAsync(run.Id, run.Version);
         }
-        catch (CrabApiClientException)
+        catch (CrabApiClientException exception)
         {
-            errorMessage = "The measurement could not be published. Verify the run is complete, unflagged, and the latest evaluation report is available.";
+            errorMessage = SafeApiMessage(exception, "The measurement could not be published. Verify the run is complete, unflagged, and the latest evaluation report is available.");
         }
         finally
         {
             isPublishing = false;
+        }
+    }
+
+    private async Task DiscardRunAsync()
+    {
+        if (run is null || !discardConfirmed)
+        {
+            return;
+        }
+
+        isDiscarding = true;
+        errorMessage = null;
+        try
+        {
+            await ApiClient.DiscardDraftMeasurementRunAsync(run.Id, run.Version);
+            run = null;
+            discardConfirmed = false;
+            Navigation.NavigateTo("/evaluation/drafting", replace: true);
+        }
+        catch (CrabApiClientException exception)
+        {
+            errorMessage = SafeApiMessage(exception, "The measurement run could not be discarded.");
+        }
+        finally
+        {
+            isDiscarding = false;
         }
     }
 
@@ -172,9 +208,18 @@ public partial class DraftingMeasurement
     private string AssistantMeasurementHref(DraftMeasurementBenchmarkScenario scenario) =>
         $"/assistant?measurementRunId={run!.Id}&draftScenario={Uri.EscapeDataString(scenario.ScenarioId)}";
 
+    private void ClearSetupError()
+    {
+        setupError = null;
+    }
+
+    private static string SafeApiMessage(CrabApiClientException exception, string fallback) =>
+        exception.StatusCode is >= 400 and < 500 && !string.IsNullOrWhiteSpace(exception.Message)
+            ? exception.Message
+            : fallback;
+
     private sealed class SetupForm
     {
-        [Required, StringLength(128)]
         public string ParticipantLabel { get; set; } = "Internal evaluator";
 
         public DraftMeasurementCaptureMethod CaptureMethod { get; set; } = DraftMeasurementCaptureMethod.BuiltInTimer;

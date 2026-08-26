@@ -56,6 +56,26 @@ public sealed class DraftMeasurementApiTests
         Assert.Equal("DRAFT-001", service.ScenarioId);
     }
 
+    [Fact]
+    public async Task Discard_run_forwards_expected_version_and_returns_discarded_run()
+    {
+        var service = new StubDraftMeasurementService();
+        using var factory = CreateFactory(service);
+        using var client = factory.CreateClient();
+        var runId = Guid.NewGuid();
+
+        using var response = await client.DeleteAsync($"/api/evaluation/drafting/runs/{runId}?expectedVersion=3");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var run = await response.Content.ReadFromJsonAsync<DraftMeasurementRun>(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        });
+        Assert.NotNull(run);
+        Assert.Equal(DraftMeasurementRunStatus.Discarded, run.Status);
+        Assert.Equal(4, run.Version);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(StubDraftMeasurementService service) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
@@ -100,6 +120,9 @@ public sealed class DraftMeasurementApiTests
         }
 
         public Task<DraftMeasurementRun> PublishAsync(Guid runId, int expectedVersion, CancellationToken cancellationToken = default) => Task.FromResult(CreateRun(runId));
+
+        public Task<DraftMeasurementRun> DiscardAsync(Guid runId, int expectedVersion, CancellationToken cancellationToken = default) =>
+            Task.FromResult(CreateRun(runId) with { Status = DraftMeasurementRunStatus.Discarded, Version = expectedVersion + 1 });
 
         public Task<DraftingProductivitySummary> ImportAndPublishAsync(DraftingMeasurementSet measurementSet, CancellationToken cancellationToken = default) =>
             Task.FromResult(DraftingProductivityCalculator.Calculate(measurementSet));

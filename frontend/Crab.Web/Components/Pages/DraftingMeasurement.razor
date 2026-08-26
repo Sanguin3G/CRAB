@@ -3,13 +3,25 @@
 <PageTitle>CRAB &middot; Drafting measurement</PageTitle>
 
 <section class="crm-page-shell crm-drafting-measurement-page" aria-labelledby="drafting-measurement-page-heading">
-    <header class="crm-page-heading">
-        <div>
+    <header class="crm-page-heading crm-drafting-measurement-hero">
+        <div class="crm-drafting-measurement-hero-copy">
             <p class="crm-eyebrow">Evaluation &middot; Drafting productivity</p>
             <h1 id="drafting-measurement-page-heading" class="crm-page-title">Run CRAB-DRAFT-v1</h1>
-            <p class="crm-page-subtitle">Measure a usable manual draft against CRAB generation plus human editing. Wall-clock time is the headline metric; active editing is diagnostic only.</p>
+            <p class="crm-page-subtitle">A short, repeatable comparison of manual drafting against CRAB generation plus your review and editing.</p>
+            <ul class="crm-drafting-measurement-hero-meta" aria-label="Measurement characteristics">
+                <li>4 representative tasks</li>
+                <li>Human wall-clock metric</li>
+                <li>Explicit publish only</li>
+            </ul>
         </div>
-        <a class="crm-control crm-control-secondary" href="/evaluation">Back to Evaluation</a>
+        <div class="crm-drafting-measurement-hero-actions">
+            <div class="crm-drafting-measurement-metric-note">
+                <span>Primary outcome</span>
+                <strong>Human drafting time reduction</strong>
+                <small>Active editing and synthetic typing remain supporting diagnostics.</small>
+            </div>
+            <a class="crm-control crm-control-secondary" href="/evaluation">Back to Evaluation</a>
+        </div>
     </header>
 
     @if (isLoading)
@@ -27,8 +39,8 @@
             <div class="crm-drafting-measurement-intro-grid">
                 <section class="crm-diagnostic-surface crm-drafting-measurement-setup" aria-labelledby="drafting-setup-heading">
                     <p class="crm-eyebrow">@benchmark.Version &middot; @benchmark.Scenarios.Count scenarios &middot; @benchmark.StandardWordsPerMinute WPM standard</p>
-                    <h2 id="drafting-setup-heading" class="crm-surface-title">Start an honest measurement</h2>
-                    <p class="crm-drafting-measurement-lead">Compare the time required to finish a usable manual work product with CRAB generation plus your review and editing.</p>
+                    <h2 id="drafting-setup-heading" class="crm-surface-title">Set up one comparable run</h2>
+                    <p class="crm-drafting-measurement-lead">Prepare the same facts for both conditions. The measurement starts only when you begin drafting.</p>
 
                     <ul class="crm-drafting-measurement-principles" aria-label="Measurement rules">
                         <li><strong>Preparation is outside the timer.</strong> Both conditions start with the same customer context.</li>
@@ -37,18 +49,27 @@
                     </ul>
 
                     <EditForm Model="setup" OnValidSubmit="CreateRunAsync" FormName="drafting-measurement-setup">
-                        <DataAnnotationsValidator />
                         <div class="crm-draft-measurement-form-grid">
                             <div class="crm-draft-measurement-field">
-                                <label for="draft-participant-label">Participant label</label>
-                                <InputText id="draft-participant-label" @bind-Value="setup.ParticipantLabel" maxlength="128" autocomplete="name" />
-                                <p>Use an alias or role, not a customer name.</p>
-                                <ValidationMessage For="@(() => setup.ParticipantLabel)" />
+                                <label for="draft-participant-label">Participant label <span aria-hidden="true">*</span></label>
+                                <InputText id="draft-participant-label"
+                                           @bind-Value="setup.ParticipantLabel"
+                                           @bind-Value:after="ClearSetupError"
+                                           maxlength="128"
+                                           autocomplete="name"
+                                           aria-required="true"
+                                           aria-describedby="draft-participant-help draft-participant-error"
+                                           aria-invalid="@(setupError is not null ? "true" : "false")" />
+                                <p id="draft-participant-help">Use a short alias or role, not a customer name.</p>
+                                @if (setupError is not null)
+                                {
+                                    <p id="draft-participant-error" class="crm-draft-measurement-field-error" role="alert"><CrabIcon Name="warning" />@setupError</p>
+                                }
                             </div>
                             <div class="crm-draft-measurement-field">
                                 <label for="draft-capture-method">Capture method</label>
                                 <InputSelect id="draft-capture-method" @bind-Value="setup.CaptureMethod">
-                                    <option value="@DraftMeasurementCaptureMethod.BuiltInTimer">Built-in timer — recommended</option>
+                                    <option value="@DraftMeasurementCaptureMethod.BuiltInTimer">Built-in timer</option>
                                     <option value="@DraftMeasurementCaptureMethod.ManualEntry">External stopwatch / manual entry</option>
                                 </InputSelect>
                                 <p>The built-in timer captures visible generation and editing time without recording keystrokes.</p>
@@ -71,6 +92,7 @@
                                 <span class="crm-drafting-measurement-plan-number">@scenario.ScenarioId.Replace("DRAFT-", string.Empty)</span>
                                 <div>
                                     <strong>@scenario.Title</strong>
+                                    <p>@scenario.Context</p>
                                     <small>@scenario.ArtifactType &middot; @string.Join(" → ", scenario.ConditionOrder)</small>
                                 </div>
                             </li>
@@ -89,6 +111,7 @@
                         <p class="crm-eyebrow">@run.BenchmarkVersion &middot; @run.CaptureMethod</p>
                         <h2 id="drafting-progress-heading" class="crm-surface-title">@CompletedScenarioCount / @benchmark.Scenarios.Count scenarios complete</h2>
                         <p class="crm-page-subtitle">@run.ParticipantLabel &middot; @run.ParticipantType &middot; version @run.Version</p>
+                        <progress class="crm-drafting-measurement-progress-bar" value="@CompletedScenarioCount" max="@benchmark.Scenarios.Count">@CompletedScenarioCount / @benchmark.Scenarios.Count</progress>
                     </div>
                 </div>
 
@@ -97,7 +120,8 @@
                     {
                         var result = RunScenario(item.ScenarioId);
                         <li @key="item.ScenarioId" class="@(result?.IsComplete == true ? "is-complete" : "")">
-                            <strong>@item.ScenarioId &middot; @item.Title</strong>
+                            <span class="crm-drafting-measurement-scenario-number">@item.ScenarioId.Replace("DRAFT-", string.Empty)</span>
+                            <strong>@item.Title</strong>
                             <span>@string.Join(" → ", item.ConditionOrder)</span>
                         </li>
                     }
@@ -106,9 +130,15 @@
 
             @if (CurrentScenario is { } current)
             {
-                <section class="crm-drafting-measurement-current" aria-labelledby="drafting-current-heading">
-                    <p class="crm-eyebrow">Next condition</p>
-                    <h2 id="drafting-current-heading" class="crm-surface-title">@current.Scenario.ScenarioId &middot; @current.Condition</h2>
+                <section class="crm-diagnostic-surface crm-drafting-measurement-current" aria-labelledby="drafting-current-heading">
+                    <div class="crm-drafting-measurement-current-heading">
+                        <div>
+                            <p class="crm-eyebrow">Next condition</p>
+                            <h2 id="drafting-current-heading" class="crm-surface-title">@current.Scenario.ScenarioId &middot; @current.Condition</h2>
+                            <p>@current.Scenario.Title</p>
+                        </div>
+                        <span class="crm-drafting-measurement-condition-badge">@current.Condition</span>
+                    </div>
                     @if (run.CaptureMethod == DraftMeasurementCaptureMethod.ManualEntry)
                     {
                         <EditForm Model="manualEntry" OnValidSubmit="SaveManualEntryAsync" FormName="drafting-manual-entry">
@@ -158,6 +188,20 @@
             else if (run.Status == DraftMeasurementRunStatus.Published)
             {
                 <section class="crm-inline-state crm-inline-state-info" role="status">This run was published to the latest completed evaluation report. It did not rerun Gemini.</section>
+            }
+
+            @if (run.Status == DraftMeasurementRunStatus.InProgress)
+            {
+                <section class="crm-drafting-measurement-discard" aria-label="Discard measurement run">
+                    <div>
+                        <strong>Need to abandon this run?</strong>
+                        <p>Discarding keeps its audit metadata but permanently excludes it from the published productivity metric.</p>
+                    </div>
+                    <div class="crm-drafting-measurement-discard-actions">
+                        <label><InputCheckbox @bind-Value="discardConfirmed" /> I understand</label>
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="DiscardRunAsync" disabled="@(!discardConfirmed || isDiscarding)">@(isDiscarding ? "Discarding..." : "Discard run")</button>
+                    </div>
+                </section>
             }
         }
     }

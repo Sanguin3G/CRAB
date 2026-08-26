@@ -85,6 +85,16 @@ public sealed class DraftMeasurementsController(IDraftMeasurementService measure
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(() => measurementService.PublishAsync(runId, expectedVersion, cancellationToken));
 
+    /// <summary>Discards an unfinished or invalid run without touching completed evaluation evidence.</summary>
+    [HttpDelete("runs/{runId:guid}")]
+    [ProducesResponseType<DraftMeasurementRun>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<ActionResult<DraftMeasurementRun>> Discard(
+        Guid runId,
+        [FromQuery] int expectedVersion,
+        CancellationToken cancellationToken = default) =>
+        ExecuteAsync(() => measurementService.DiscardAsync(runId, expectedVersion, cancellationToken));
+
     /// <summary>CLI fallback: validates a source file payload and publishes it through the same API publisher as the interactive runner.</summary>
     [HttpPost("import-and-publish")]
     [ProducesResponseType<DraftingProductivitySummary>(StatusCodes.Status200OK)]

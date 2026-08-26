@@ -147,6 +147,21 @@ public sealed class DraftMeasurementService(
         return Map(entity, source);
     }
 
+    public async Task<DraftMeasurementRun> DiscardAsync(Guid runId, int expectedVersion, CancellationToken cancellationToken = default)
+    {
+        var source = await benchmarkProvider.GetSourceAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await FindAsync(db, runId, cancellationToken)
+            ?? throw new DraftMeasurementValidationException("Drafting measurement run was not found.");
+        EnsureWritable(entity, expectedVersion);
+
+        entity.Status = DraftMeasurementRunStatus.Discarded;
+        entity.Version++;
+        await db.SaveChangesAsync(cancellationToken);
+        await RecordAuditAsync(entity.Id, "draft_measurement_discarded", entity.BenchmarkVersion, cancellationToken);
+        return Map(entity, source);
+    }
+
     public async Task<DraftingProductivitySummary> ImportAndPublishAsync(
         DraftingMeasurementSet measurementSet,
         CancellationToken cancellationToken = default)

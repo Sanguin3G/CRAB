@@ -1,7 +1,7 @@
 @using Crab.Web.Interop
 @implements IAsyncDisposable
 
-<section @ref="editorElement" class="crm-draft-measurement-editor" aria-labelledby="@headingId">
+<section @ref="editorElement" class="crm-work-artifact crm-draft-measurement-editor" aria-labelledby="@headingId">
     <header class="crm-draft-measurement-editor-heading">
         <div>
             <p class="crm-eyebrow">@ConditionLabel</p>
@@ -22,7 +22,7 @@
         <p class="crm-work-artifact-error" role="alert">Paste detected. Restart this manual scenario before publishing a standard measurement.</p>
     }
 
-    <div class="crm-draft-measurement-fields" aria-disabled="@(!isRunning)">
+    <div class="crm-work-artifact-form crm-draft-measurement-fields" aria-disabled="@(!isRunning)">
         @if (Scenario.ArtifactType == "EmailDraft")
         {
             <label for="@($"draft-to-{Scenario.ScenarioId}")">To</label>

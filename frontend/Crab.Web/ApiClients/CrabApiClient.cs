@@ -195,6 +195,16 @@ public sealed class CrabApiClient(HttpClient httpClient)
         return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
     }
 
+    public async Task<DraftMeasurementRun> DiscardDraftMeasurementRunAsync(
+        Guid runId,
+        int expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.DeleteAsync($"/api/evaluation/drafting/runs/{runId}?expectedVersion={expectedVersion}", cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
+    }
+
     public async Task<ApprovedEmailDraftResult> SendApprovedEmailAsync(
         ApprovedEmailDraftRequest request,
         CancellationToken cancellationToken = default)
@@ -250,16 +260,35 @@ public sealed class CrabApiClient(HttpClient httpClient)
         }
     }
 
-    private static Task EnsureSuccessAsync(HttpResponseMessage response)
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {
         if (response.IsSuccessStatusCode)
         {
-            return Task.CompletedTask;
+            return;
+        }
+
+        var message = $"The CRAB API returned HTTP {(int)response.StatusCode}.";
+        try
+        {
+            using var problem = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
+            var root = problem.RootElement;
+            if (root.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(detail.GetString()))
+            {
+                message = detail.GetString()!;
+            }
+            else if (root.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(title.GetString()))
+            {
+                message = title.GetString()!;
+            }
+        }
+        catch (JsonException)
+        {
+            // A non-ProblemDetails response keeps the safe HTTP-status message.
         }
 
         throw new CrabApiClientException(
             (int)response.StatusCode,
-            $"The CRAB API returned HTTP {(int)response.StatusCode}.");
+            message);
     }
 }
 

@@ -164,10 +164,13 @@ database is not the final Bank A CRM database.
 - Interactive Server provides straightforward server-side Blazor interactivity without a WebAssembly client project.
 - The separate API boundary keeps the web application independent from provider implementations.
 - Tailwind CSS is compiled locally; Bootstrap and additional frontend frameworks are not used.
-- Docker PostgreSQL + pgvector is current for the CRAB AI-side audit and
-  knowledge store. The schema contains `ai_audit_events`,
-  `knowledge_documents`, `knowledge_chunks`, `rm_reminders`, and
-  `approved_email_actions`; Redis and durable chat history remain future work.
+- Docker PostgreSQL + pgvector is current for the CRAB AI-side audit,
+  knowledge, productivity, and evaluation store. The schema contains
+  `ai_audit_events`, `knowledge_documents`, `knowledge_chunks`,
+  `rm_reminders`, `approved_email_actions`, `draft_measurement_runs`, and
+  `draft_scenario_measurements`. The drafting tables hold safe aggregate
+  productivity timing and participant metadata, not CRM data or keystrokes.
+  Redis and durable chat history remain future work.
 - CORS is deferred because current API calls originate from the Blazor server rather than directly from the browser.
 - The local mock CRM decision is recorded historically in `docs/decisions/0001-local-mock-crm.md`.
 - The Day 5 agent/runtime decision is recorded in

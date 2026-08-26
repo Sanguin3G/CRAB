@@ -20,7 +20,7 @@ Start local infrastructure and native services first:
 ```powershell
 docker compose up -d
 dotnet run --project backend/Crab.MockCrm --launch-profile https
-dotnet run --project backend/Crab.McpServer
+dotnet run --project backend/Crab.McpServer --launch-profile http
 dotnet run --project backend/Crab.Api
 ```
 
@@ -160,15 +160,19 @@ requires the local API and application database to be running:
 dotnet run --project tools/Crab.Evaluation -- --attach-measurements --measurements evaluation/productivity/CRAB-DRAFT-v1.json
 ```
 
-No human drafting-time measurement has been supplied for the current Day 10
-run. The report therefore keeps the headline result as `Not measured`; it
-does not claim a 50-percent reduction. It may also show the published
-**60-WPM synthetic typing baseline** for the four locked canonical references.
-That duration is a reproducible supporting benchmark only: it is not a human
-drafting-time result, does not imply CRAB-assisted reduction, and cannot pass
-or fail the human-productivity target. A real user-run measurement remains
-labelled **Internal single-user demonstration measurement** until formal
-validation with three Relationship Managers occurs in a future pilot.
+The current report contains one valid, built-in-timer `CRAB-DRAFT-v1` run from
+an internal evaluator. Across the four locked scenarios it recorded 528.7
+seconds of manual wall-clock drafting and 90.7 seconds of CRAB generation plus
+human editing: an 82.8% weighted **Human Drafting Time Reduction**, meeting
+the 50% challenge target. It remains labelled **Internal single-user
+demonstration measurement**; formal validation with three Relationship
+Managers remains future pilot work.
+
+The same run reports a 95.2% active-edit reduction and a 50.6% comparison
+against the published **60-WPM synthetic typing baseline**. Those are
+diagnostic/supporting figures only. The synthetic duration is not a human
+drafting-time result, does not imply RM validation, and cannot replace the
+headline human wall-clock metric.
 
 ## Demo reset
 

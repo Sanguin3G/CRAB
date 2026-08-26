@@ -1,28 +1,36 @@
 # Demo script
 
-Status: Day 8 MCP integration verification complete for the synthetic demo
-scope.
+Status: current synthetic-demo presenter flow. Start the local stack and run
+the readiness check in [development setup](development-setup.md) before
+presenting. See [evaluation and demo operations](evaluation.md) for the
+published evidence and measurement methodology.
 
 Current demo:
 
-1. View synthetic customer `CUS-001` and verify the CRM customer context resolves.
-2. Ask for the customer's opportunities and verify the two CRM opportunities
-   are returned through MCP without silently selecting one.
-3. Ask which campaign the customer is participating in. Verify the same
-   customer context remains active and an unambiguous campaign reference is
-   selected only when applicable.
-4. Ask whether the insurance opportunity is suitable. Verify that CRAB combines
-   CRM facts with synthetic insurance guidance, names the sources, does not
+1. Open **CRAB Assistant** and ask to view synthetic customer Nguyễn Văn An.
+   Verify the Context Rail shows CUS-001 and the MCP-backed customer evidence.
+2. Ask for opportunities, then campaign participation. Verify that ambiguous
+   lists do not select an opportunity/campaign arbitrarily and customer context
+   remains visible.
+3. Ask whether the insurance opportunity is suitable. Verify that CRAB combines
+   CRM facts with synthetic insurance guidance, names its sources, does not
    assert a final suitability decision, and identifies missing customer facts.
-5. Ask whether yacht financing is available. Verify the assistant reports that
+4. Ask for a Next Best Action, then prepare an editable Email Draft. Edit the
+   draft, explicitly approve it, and verify the exact approved synthetic email
+   arrives in Mailpit at http://127.0.0.1:8025. The model never sends it.
+5. Prepare a Call Script and a Reminder Proposal. Confirm reminder creation;
+   it persists only after the explicit RM action.
+6. Open https://localhost:7201/evaluation. Show `CRAB-EVAL-v1` 26/26 pass
+   rate, safe MCP/RAG/context provenance, and the current internal
+   `CRAB-DRAFT-v1` result. Explain that the drafting result is one internal
+   evaluator, not formal three-RM validation.
+7. Ask whether yacht financing is available. Verify the assistant reports that
    the available knowledge does not support an answer rather than inventing a
-   product.
-6. Send an ordinary nonsense message and verify it does not fabricate CRM/RAG
-   results or corrupt active context.
-7. Start a new conversation and verify CRM entity context is empty and isolated.
-8. Show Docker PostgreSQL `ai_audit_events` metadata for LLM and tool calls;
-   CRM MCP calls are identified as `mcp_tool`;
-   retrieved content, prompt text, embeddings, and secrets must remain absent.
+   product. Send a nonsense message and verify it does not corrupt context.
+8. Start a new conversation and verify CRM entity context is empty and isolated.
+9. If required, show Docker PostgreSQL `ai_audit_events` metadata for LLM and
+   MCP tool calls. Retrieved content, prompts, raw CRM data, email body,
+   embeddings, and secrets must remain absent.
 
 The current demo uses deterministic synthetic CRM data only. It does not claim
 production accuracy, banking compliance, or authoritative Bank A policy. All

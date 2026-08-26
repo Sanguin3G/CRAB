@@ -2,20 +2,28 @@
 
 ## Last inspected
 
-2026-08-25. This status reflects the verified Day 10 evaluation and
-demo-readiness pass. The repository uses Docker Desktop for local PostgreSQL +
+2026-08-26. This status reflects the verified Day 10 evaluation,
+drafting-measurement, and demo-readiness pass. The repository uses Docker Desktop for local PostgreSQL +
 pgvector and Mailpit, a small synthetic end-to-end RAG path, a real local MCP
 boundary for assistant CRM capabilities, and human-approved RM productivity
 actions.
 
 ## Current milestone
 
-Day 10 proof infrastructure is implemented for the demo scope:
-`CRAB-EVAL-v1` provides an explicit real-Gemini evaluator, safe result
-snapshots, an Evaluation page, provenance, readiness checks, and a guarded
-reset. `CRAB-DRAFT-v1` now has an interactive, repeatable measurement runner.
-Day 10 closure remains intentionally pending until an actual participant
-completes and explicitly publishes a valid four-scenario observation.
+Day 10 proof work is complete for the demo scope. `CRAB-EVAL-v1` provides an
+explicit real-Gemini evaluator, safe result snapshots, an Evaluation page,
+provenance, readiness checks, and a guarded reset. `CRAB-DRAFT-v1` has an
+interactive, repeatable runner and one published four-scenario internal
+measurement: 82.8% human drafting-time reduction. This is an internal
+single-user demonstration measurement, not formal validation with three
+Relationship Managers.
+
+Day 11 is the final product-refinement pass. It may improve the RM workspace,
+follow-up visibility, evidence presentation, work-artifact usability, and
+browser/demo resilience. It must not redesign MCP, RAG, Agent Framework
+ownership, structured artifacts, reminder persistence, human email approval,
+evaluation, or provider architecture. No scheduler, new communication
+transport, persistence subsystem, or broad refactor is in scope.
 
 ## Implemented
 
@@ -163,9 +171,9 @@ completes and explicitly publishes a valid four-scenario observation.
 - Mailpit is local/demo SMTP only. No real corporate SMTP integration,
   authentication, durable agent session, or background reminder scheduler is
   implemented.
-- drafting-time reduction is intentionally unmeasured until an actual internal
-  participant completes and publishes a valid `CRAB-DRAFT-v1` run; formal
-  three-RM validation is still pilot work.
+- `CRAB-DRAFT-v1` currently represents one internal evaluator across four
+  synthetic scenarios. Formal three-RM productivity validation remains future
+  pilot work.
 - the latest small local observation met median latency targets, while P95 was
   5.63 seconds simple and 16.99 seconds complex, above both corresponding
   challenge thresholds; this is an observed provider/local-stack result, not
@@ -314,9 +322,16 @@ completes and explicitly publishes a valid four-scenario observation.
   runner plus a measurement-free normal Assistant. Docker Compose configuration
   remains valid with PostgreSQL/pgvector and Mailpit healthy.
 
+- Day 10 measurement publication: pass. `CRAB-DRAFT-v1` published one valid
+  four-scenario internal run onto the existing 26/26 report without rerunning
+  Gemini. The report shows 82.8% weighted human drafting-time reduction, 95.2%
+  active-edit reduction, and a 50.6% 60-WPM synthetic comparison; the latter
+  two remain secondary diagnostic/supporting metrics.
+
 ## Next milestone
 
-Day 11 is not started. It may focus on the deliberately deferred Intelligence
-workspace refinements; preserve the MCP CRM capability boundary, CRM/RAG
-source-of-truth split, human-approval boundary, and small-corpus retrieval
-threshold unless new evidence justifies a change.
+Day 11 final product refinement is active. Preserve the MCP CRM capability
+boundary, CRM/RAG source-of-truth split, human-approval boundary, evaluation
+architecture, and small-corpus retrieval threshold unless new evidence
+justifies a change. Product feature freeze follows Day 11; Days 12-13 are for
+understanding, rehearsal, and presentation rather than new capability work.

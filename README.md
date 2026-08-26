@@ -4,9 +4,11 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 10 evaluation and demo-readiness work is implemented. The current live
-`CRAB-EVAL-v1` observation passed 26 of 26 cases; internal drafting-time
-measurement remains intentionally pending rather than estimated.
+Day 10 evaluation and demo-readiness work is complete. The current live
+`CRAB-EVAL-v1` observation passed 26 of 26 cases, and one four-scenario
+internal `CRAB-DRAFT-v1` observation measured an 82.8% weighted human
+drafting-time reduction. This is an internal single-user demonstration result;
+formal three-RM validation remains pilot work.
 
 The current implementation includes:
 
@@ -178,6 +180,8 @@ Expected URLs:
 - Web: https://localhost:7201
 - Workspace: https://localhost:7201/workspace
 - CRAB Intelligence: https://localhost:7201/assistant
+- Evaluation: https://localhost:7201/evaluation
+- Drafting measurement: https://localhost:7201/evaluation/drafting
 - System Status: https://localhost:7201/system-status
 - Mailpit inbox: http://127.0.0.1:8025
 

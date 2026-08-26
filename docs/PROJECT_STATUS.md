@@ -21,8 +21,12 @@ Relationship Managers.
 Day 11 final product refinement is complete. The RM workspace now includes a
 Today / Follow-ups projection, compact customer orientation, safe evidence
 disclosure, language-adaptive convenience actions, and a coherent New
-Conversation reset. Product feature freeze is active: Days 12-13 are for
-understanding, rehearsal, and presentation rather than new capability work.
+Conversation reset. Focus Assistant now uses a real adaptive Work / Follow-ups
+/ Evidence rail; collapsing it removes its grid column so the conversation
+reclaims the space. Docked Assistant remains rail-free, and narrow navigation
+uses one coherent top-bar presentation regardless of the saved desktop mode.
+Product feature freeze is active: Days 12-13 are for understanding,
+rehearsal, and presentation rather than new capability work.
 
 ## Implemented
 
@@ -334,11 +338,15 @@ understanding, rehearsal, and presentation rather than new capability work.
   existing deterministic Complete operation, and opens CRAB Assistant with a
   prefilled natural-language follow-up; it does not add a scheduler,
   notification worker, recurrence, or new reminder store.
-- The Assistant now presents its actual reference-only conversation context as
-  a compact expandable summary. Current CRM orientation is fetched through the
+- Focus Assistant now presents one compact current-context strip beside the
+  conversation. Current CRM orientation is fetched through the
   existing Web-to-API projection, while the expanded evidence disclosure shows
   MCP tool names, knowledge sources, and references only—never CRM payloads or
   hidden reasoning.
+- Focus Assistant also provides a real adaptive Work / Follow-ups / Evidence
+  rail. Collapsing it removes its grid column so the conversation reclaims the
+  width; Docked Assistant remains rail-free and narrow navigation uses one
+  coherent top-bar presentation for either desktop navigation preference.
 - Customer/workspace selection, chat-resolved customer orientation, and New
   Conversation now share one reactive scoped workspace state. New Conversation
   clears context references, customer orientation, session-local messages, and

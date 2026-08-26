@@ -33,6 +33,8 @@ Current demo:
    product. Send a nonsense message and verify it does not corrupt context.
 9. Start a new conversation and verify the compact context summary, customer
    orientation, and CRM entity references all clear together.
+   In Focus Assistant, show that the Work / Follow-ups / Evidence rail can be
+   collapsed and reopened; the conversation should reclaim the rail width.
 10. If required, show Docker PostgreSQL `ai_audit_events` metadata for LLM and
    MCP tool calls. Retrieved content, prompts, raw CRM data, email body,
    embeddings, and secrets must remain absent.

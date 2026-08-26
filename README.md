@@ -27,6 +27,9 @@ The current implementation includes:
 - a compact, collapsible Assistant workspace-context surface that preserves
   the chat canvas while keeping the actual conversation references, current
   CRM orientation, and contextual actions inspectable;
+- a Focus Assistant right work rail for current artifacts, prioritized
+  follow-ups, and safe evidence; collapsing it gives the conversation the
+  reclaimed width, while Docked Assistant stays compact and rail-free;
 - contextual Assistant quick actions that follow the RM's Vietnamese or
   English working language without bypassing the normal agent path;
 - a Today / Follow-ups workspace at `/today`, projected from persisted active

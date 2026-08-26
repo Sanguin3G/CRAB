@@ -6223,21 +6223,31 @@ a {
 
     .crm-user-menu-popover {
         position: absolute;
+        box-sizing: border-box;
+        width: min(252px, calc(100dvw - 16px));
+        max-width: calc(100dvw - 16px);
         inset-block-start: calc(100% + 8px);
         inset-block-end: auto;
         inset-inline-start: auto;
-        inset-inline-end: 0;
+        inset-inline-end: 8px;
     }
 
     .crm-appearance-menu {
         position: absolute;
+        box-sizing: border-box;
+        max-width: calc(100dvw - 16px);
         inset-block-start: calc(100% + 4px);
         inset-block-end: auto;
         inset-inline-start: auto;
-        inset-inline-end: 0;
+        inset-inline-end: 8px;
         width: 190px;
         margin: 0;
         box-shadow: 0 18px 44px rgb(0 0 0 / .28);
+    }
+
+    .crm-user-menu-identity,
+    .crm-user-menu-identity .crm-rm-copy {
+        min-inline-size: 0;
     }
 
     .crm-main-stage,
@@ -6249,8 +6259,28 @@ a {
 @media (max-width: 720px) {
     .crm-app-shell .crm-sidebar,
     .crm-app-shell-compact .crm-sidebar {
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         row-gap: 6px;
+    }
+
+    .crm-sidebar-brand {
+        grid-column: 1;
+        min-inline-size: 0;
+    }
+
+    .crm-sidebar-bottom {
+        grid-column: 2;
+        min-inline-size: max-content;
+    }
+
+    .crm-user-menu-popover {
+        position: fixed;
+        inset-block-start: 58px;
+        inset-block-end: auto;
+        inset-inline-start: auto;
+        inset-inline-end: 8px;
+        width: min(252px, calc(100dvw - 24px));
+        max-width: calc(100dvw - 24px);
     }
 
     .crm-sidebar-nav {

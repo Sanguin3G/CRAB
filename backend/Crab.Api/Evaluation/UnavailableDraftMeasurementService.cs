@@ -21,4 +21,6 @@ public sealed class UnavailableDraftMeasurementService : IDraftMeasurementServic
     public Task<DraftMeasurementRun> DiscardAsync(Guid runId, int expectedVersion, CancellationToken cancellationToken = default) => Unavailable<DraftMeasurementRun>();
 
     public Task<DraftingProductivitySummary> ImportAndPublishAsync(DraftingMeasurementSet measurementSet, CancellationToken cancellationToken = default) => Unavailable<DraftingProductivitySummary>();
+
+    public Task<DraftingSyntheticBaseline> PublishSyntheticBaselineAsync(CancellationToken cancellationToken = default) => Unavailable<DraftingSyntheticBaseline>();
 }

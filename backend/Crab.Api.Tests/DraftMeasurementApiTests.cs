@@ -76,6 +76,23 @@ public sealed class DraftMeasurementApiTests
         Assert.Equal(4, run.Version);
     }
 
+    [Fact]
+    public async Task Publish_synthetic_baseline_returns_a_supporting_non_human_benchmark()
+    {
+        var service = new StubDraftMeasurementService();
+        using var factory = CreateFactory(service);
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsync("/api/evaluation/drafting/publish-synthetic-baseline", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var baseline = await response.Content.ReadFromJsonAsync<DraftingSyntheticBaseline>();
+        Assert.NotNull(baseline);
+        Assert.Equal("CRAB-DRAFT-v1", baseline.MeasurementSetVersion);
+        Assert.Equal(60, baseline.StandardWordsPerMinute);
+        Assert.Contains("not human drafting-time evidence", baseline.Note, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(StubDraftMeasurementService service) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
@@ -126,6 +143,14 @@ public sealed class DraftMeasurementApiTests
 
         public Task<DraftingProductivitySummary> ImportAndPublishAsync(DraftingMeasurementSet measurementSet, CancellationToken cancellationToken = default) =>
             Task.FromResult(DraftingProductivityCalculator.Calculate(measurementSet));
+
+        public Task<DraftingSyntheticBaseline> PublishSyntheticBaselineAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DraftingSyntheticBaseline(
+                "CRAB-DRAFT-v1",
+                60,
+                [new DraftingSyntheticBaselineScenario("DRAFT-001", "Synthetic email", "EmailDraft", 60, 12_000)],
+                12_000,
+                "A fixed 60-WPM text-entry reference; not human drafting-time evidence."));
 
         private static DraftMeasurementRun CreateRun(Guid? id = null) => new(
             id ?? Guid.NewGuid(),

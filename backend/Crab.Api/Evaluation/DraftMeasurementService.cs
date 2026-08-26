@@ -171,6 +171,30 @@ public sealed class DraftMeasurementService(
         return summary;
     }
 
+    public async Task<DraftingSyntheticBaseline> PublishSyntheticBaselineAsync(CancellationToken cancellationToken = default)
+    {
+        var source = await benchmarkProvider.GetSourceAsync(cancellationToken);
+        var scenarios = source.Scenarios.Select(scenario =>
+        {
+            var characterCount = scenario.CanonicalReference.Length;
+            return new DraftingSyntheticBaselineScenario(
+                scenario.ScenarioId,
+                scenario.Title,
+                scenario.ArtifactType,
+                characterCount,
+                DraftMeasurementCalculator.CalculateSyntheticTypingMilliseconds(characterCount, source.StandardWordsPerMinute));
+        }).ToArray();
+        var baseline = new DraftingSyntheticBaseline(
+            source.MeasurementSetVersion,
+            source.StandardWordsPerMinute,
+            scenarios,
+            scenarios.Sum(scenario => scenario.SyntheticTypingMilliseconds),
+            "A fixed 60-WPM text-entry reference calculated from locked CRAB-DRAFT-v1 canonical text. It is not human drafting-time evidence and does not measure CRAB-assisted reduction.");
+
+        await publisher.PublishDraftingSyntheticBaselineAsync(baseline, cancellationToken);
+        return baseline;
+    }
+
     private static async Task<DraftMeasurementRunEntity?> FindAsync(
         CrabAiDbContext db,
         Guid runId,

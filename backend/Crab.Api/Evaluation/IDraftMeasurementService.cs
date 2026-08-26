@@ -23,6 +23,8 @@ public interface IDraftMeasurementService
     Task<DraftMeasurementRun> DiscardAsync(Guid runId, int expectedVersion, CancellationToken cancellationToken = default);
 
     Task<DraftingProductivitySummary> ImportAndPublishAsync(DraftingMeasurementSet measurementSet, CancellationToken cancellationToken = default);
+
+    Task<DraftingSyntheticBaseline> PublishSyntheticBaselineAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Raised for safe client-facing measurement validation failures.</summary>

@@ -11,7 +11,8 @@ public sealed record EvaluationReport(
     string Model,
     EvaluationSummary Summary,
     IReadOnlyList<EvaluationCaseResult> Cases,
-    DraftingProductivitySummary? DraftingProductivity = null);
+    DraftingProductivitySummary? DraftingProductivity = null,
+    DraftingSyntheticBaseline? DraftingSyntheticBaseline = null);
 
 /// <summary>Computed evaluation metrics. Values are observations, not production SLAs.</summary>
 public sealed record EvaluationSummary(
@@ -135,6 +136,28 @@ public sealed record DraftingProductivitySummary(
 {
     public bool MeetsChallengeTarget => ReductionPercentage >= 50m;
 }
+
+/// <summary>
+/// A reproducible 60-WPM typing-duration reference calculated from CRAB-DRAFT canonical text.
+/// It is a supporting engineering benchmark, never human productivity evidence or a reduction claim.
+/// </summary>
+public sealed record DraftingSyntheticBaseline(
+    string MeasurementSetVersion,
+    int StandardWordsPerMinute,
+    IReadOnlyList<DraftingSyntheticBaselineScenario> Scenarios,
+    long TotalMilliseconds,
+    string Note)
+{
+    public int ScenarioCount => Scenarios.Count;
+}
+
+/// <summary>Safe synthetic typing metadata; canonical reference text is deliberately not disclosed.</summary>
+public sealed record DraftingSyntheticBaselineScenario(
+    string ScenarioId,
+    string Title,
+    string ArtifactType,
+    int CharacterCount,
+    long SyntheticTypingMilliseconds);
 
 /// <summary>Reviewable input file for a disclosed drafting-time measurement set.</summary>
 public sealed record DraftingMeasurementSet(

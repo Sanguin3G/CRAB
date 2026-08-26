@@ -22,6 +22,27 @@ public sealed class FileEvaluationReportPublisher(
         DraftingProductivitySummary productivity,
         CancellationToken cancellationToken = default)
     {
+        await PublishAugmentedAsync(
+            latest => latest with { DraftingProductivity = productivity },
+            "drafting",
+            cancellationToken);
+    }
+
+    public async Task PublishDraftingSyntheticBaselineAsync(
+        DraftingSyntheticBaseline baseline,
+        CancellationToken cancellationToken = default)
+    {
+        await PublishAugmentedAsync(
+            latest => latest with { DraftingSyntheticBaseline = baseline },
+            "drafting-synthetic",
+            cancellationToken);
+    }
+
+    private async Task PublishAugmentedAsync(
+        Func<EvaluationReport, EvaluationReport> augment,
+        string snapshotKind,
+        CancellationToken cancellationToken)
+    {
         var latest = await reader.GetLatestAsync(cancellationToken)
             ?? throw new DraftMeasurementValidationException("No completed CRAB evaluation snapshot is available to augment.");
         var latestPath = ResolvePath(options.Value.LatestReportPath);
@@ -29,9 +50,9 @@ public sealed class FileEvaluationReportPublisher(
             ?? throw new DraftMeasurementValidationException("The evaluation output directory could not be resolved.");
         Directory.CreateDirectory(outputDirectory);
 
-        var augmented = latest with { DraftingProductivity = productivity };
+        var augmented = augment(latest);
         var timestamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
-        var immutablePath = CreateImmutablePath(outputDirectory, latest.EvaluationSetVersion, timestamp);
+        var immutablePath = CreateImmutablePath(outputDirectory, latest.EvaluationSetVersion, snapshotKind, timestamp);
         var temporaryImmutablePath = Path.Combine(outputDirectory, $".{Guid.NewGuid():N}.tmp");
         var temporaryLatestPath = Path.Combine(outputDirectory, ".latest.tmp");
 
@@ -45,9 +66,9 @@ public sealed class FileEvaluationReportPublisher(
         ? configuredPath
         : Path.GetFullPath(configuredPath, environment.ContentRootPath);
 
-    private static string CreateImmutablePath(string outputDirectory, string evaluationSetVersion, string timestamp)
+    private static string CreateImmutablePath(string outputDirectory, string evaluationSetVersion, string snapshotKind, string timestamp)
     {
-        var basePath = Path.Combine(outputDirectory, $"{evaluationSetVersion}-drafting-{timestamp}");
+        var basePath = Path.Combine(outputDirectory, $"{evaluationSetVersion}-{snapshotKind}-{timestamp}");
         var candidate = $"{basePath}.json";
         for (var suffix = 2; File.Exists(candidate); suffix++)
         {

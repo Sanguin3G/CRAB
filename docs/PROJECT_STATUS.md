@@ -290,10 +290,12 @@ completes and explicitly publishes a valid four-scenario observation.
   Evaluation-launched smart timer. The timer captures wall-clock and safe
   aggregate interaction evidence in the browser, while the API validates and
   publishes only complete measurements onto the latest completed report
-  without a Gemini rerun. The current report remains `Not measured` because no
-  real internal manual, generation, and edit timings were supplied; no
-  participant data was fabricated. Formal three-RM validation remains future
-  pilot work.
+  without a Gemini rerun. The current report keeps human drafting reduction as
+  `Not measured` because no real internal manual, generation, and edit timings
+  were supplied; no participant data was fabricated. A separate deterministic
+  60-WPM synthetic typing baseline is published as a supporting reference only,
+  never as human productivity evidence or a reduction claim. Formal three-RM
+  validation remains future pilot work.
 - Day 10 demo-check: pass — Docker PostgreSQL and Mailpit, pgvector and four
   documents/18 chunks, SMTP/UI reachability, Mock CRM, MCP health and five
   tools, API, CUS-001, and the latest DemoCritical result all passed.

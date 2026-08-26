@@ -104,6 +104,12 @@ public sealed class DraftMeasurementsController(IDraftMeasurementService measure
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(() => measurementService.ImportAndPublishAsync(measurementSet ?? throw new DraftMeasurementValidationException("A drafting measurement set is required."), cancellationToken));
 
+    /// <summary>Publishes the deterministic CRAB-DRAFT 60-WPM baseline without representing it as human productivity evidence.</summary>
+    [HttpPost("publish-synthetic-baseline")]
+    [ProducesResponseType<DraftingSyntheticBaseline>(StatusCodes.Status200OK)]
+    public Task<ActionResult<DraftingSyntheticBaseline>> PublishSyntheticBaseline(CancellationToken cancellationToken = default) =>
+        ExecuteAsync(() => measurementService.PublishSyntheticBaselineAsync(cancellationToken));
+
     private async Task<ActionResult<T>> ExecuteAsync<T>(Func<Task<T>> operation)
     {
         try

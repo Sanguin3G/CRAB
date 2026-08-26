@@ -6,4 +6,6 @@ namespace Crab.Api.Evaluation;
 public interface IEvaluationReportPublisher
 {
     Task PublishDraftingProductivityAsync(DraftingProductivitySummary productivity, CancellationToken cancellationToken = default);
+
+    Task PublishDraftingSyntheticBaselineAsync(DraftingSyntheticBaseline baseline, CancellationToken cancellationToken = default);
 }

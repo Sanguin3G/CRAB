@@ -160,11 +160,15 @@ requires the local API and application database to be running:
 dotnet run --project tools/Crab.Evaluation -- --attach-measurements --measurements evaluation/productivity/CRAB-DRAFT-v1.json
 ```
 
-No drafting-time measurement has been supplied for the current Day 10 run.
-The report therefore displays `Not measured`; it does not claim a 50-percent
-reduction. A real user-run measurement remains labelled **Internal single-user
-demonstration measurement** until formal validation with three Relationship
-Managers occurs in a future pilot.
+No human drafting-time measurement has been supplied for the current Day 10
+run. The report therefore keeps the headline result as `Not measured`; it
+does not claim a 50-percent reduction. It may also show the published
+**60-WPM synthetic typing baseline** for the four locked canonical references.
+That duration is a reproducible supporting benchmark only: it is not a human
+drafting-time result, does not imply CRAB-assisted reduction, and cannot pass
+or fail the human-productivity target. A real user-run measurement remains
+labelled **Internal single-user demonstration measurement** until formal
+validation with three Relationship Managers occurs in a future pilot.
 
 ## Demo reset
 

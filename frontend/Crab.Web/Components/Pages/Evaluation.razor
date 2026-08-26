@@ -71,6 +71,10 @@
                 {
                     <strong>Not measured</strong>
                     <span>Human wall-clock measurement pending</span>
+                    @if (report.DraftingSyntheticBaseline is { } baseline)
+                    {
+                        <span>Supporting benchmark: @FormatDuration(baseline.TotalMilliseconds, 0) at @baseline.StandardWordsPerMinute WPM</span>
+                    }
                     <StatusBadge Label="Pending" Tone="neutral" />
                 }
                 else
@@ -141,6 +145,55 @@
                             </tbody>
                         </table>
                         <p>@drafting.Note</p>
+                    </div>
+                </details>
+            </section>
+        }
+
+        @if (report.DraftingSyntheticBaseline is { } syntheticBaseline)
+        {
+            <section class="crm-diagnostic-surface crm-evaluation-report" aria-labelledby="drafting-synthetic-heading">
+                <div class="crm-diagnostic-heading">
+                    <div class="crm-section-icon crm-section-icon-teal"><CrabIcon Name="check" /></div>
+                    <div>
+                        <p class="crm-eyebrow">Supporting benchmark</p>
+                        <h2 id="drafting-synthetic-heading" class="crm-surface-title">@syntheticBaseline.MeasurementSetVersion synthetic typing baseline</h2>
+                        <p class="crm-page-subtitle">A fixed @syntheticBaseline.StandardWordsPerMinute-WPM text-entry reference. It is not human drafting-time evidence and does not claim CRAB-assisted reduction.</p>
+                    </div>
+                </div>
+
+                <dl class="crm-service-details">
+                    <div><dt>Standard typing time</dt><dd>@FormatDuration(syntheticBaseline.TotalMilliseconds, 0)</dd></div>
+                    <div><dt>Standard</dt><dd>@syntheticBaseline.StandardWordsPerMinute WPM · 5 characters per word</dd></div>
+                    <div><dt>Scenarios</dt><dd>@syntheticBaseline.ScenarioCount</dd></div>
+                </dl>
+
+                <details class="crm-evaluation-methodology">
+                    <summary>View synthetic benchmark details</summary>
+                    <div>
+                        <table class="crm-evaluation-timing-table">
+                            <caption class="sr-only">CRAB synthetic typing baseline by drafting scenario</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Scenario</th>
+                                    <th scope="col">Artifact</th>
+                                    <th scope="col">Reference length</th>
+                                    <th scope="col">60-WPM typing time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var scenario in syntheticBaseline.Scenarios)
+                                {
+                                    <tr @key="scenario.ScenarioId">
+                                        <th scope="row">@scenario.Title</th>
+                                        <td>@scenario.ArtifactType</td>
+                                        <td>@scenario.CharacterCount characters</td>
+                                        <td>@FormatDuration(scenario.SyntheticTypingMilliseconds, 0)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <p>@syntheticBaseline.Note</p>
                     </div>
                 </details>
             </section>

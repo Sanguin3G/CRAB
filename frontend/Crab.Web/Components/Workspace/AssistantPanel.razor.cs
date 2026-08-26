@@ -68,6 +68,24 @@ public partial class AssistantPanel : IAsyncDisposable
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
 
+    private string MeasurementStatusLabel =>
+        !string.IsNullOrWhiteSpace(measurementError) ? "Needs attention" :
+        measurementScenario is null || measurementRun is null ? "Loading" :
+        measurementPreparing ? "Preparing context" :
+        measurementGenerating ? "Generating draft" :
+        measurementArtifact is not null ? "Editing" :
+        measurementPrepared ? "Context ready" :
+        "Ready to prepare";
+
+    private string MeasurementStatusDescription =>
+        !string.IsNullOrWhiteSpace(measurementError) ? "This measurement condition needs attention. Return to the runner and open the current prescribed condition." :
+        measurementScenario is null || measurementRun is null ? "Loading measurement details..." :
+        measurementPreparing ? "Preparing CRM context; this step is outside the timed generation measurement." :
+        measurementGenerating ? "Generating the structured draft; user-visible generation time is being measured." :
+        measurementArtifact is not null ? "Editing timer is running. Mark the draft ready when it is usable." :
+        measurementPrepared ? "Context is ready. Generate the real structured draft to start the timed condition." :
+        "Prepare context, then generate the real structured draft.";
+
     protected override async Task OnParametersSetAsync()
     {
         if (!IsMeasurementMode || (loadedMeasurementRunId == MeasurementRunId && string.Equals(loadedDraftScenarioId, DraftScenarioId, StringComparison.Ordinal)))
@@ -87,9 +105,13 @@ public partial class AssistantPanel : IAsyncDisposable
             measurementRun = await CrabApiClient.GetDraftMeasurementRunAsync(MeasurementRunId!.Value, lifetimeCts.Token);
             measurementScenario = benchmark.Scenarios.SingleOrDefault(item => string.Equals(item.ScenarioId, DraftScenarioId, StringComparison.OrdinalIgnoreCase));
             var scenarioResult = measurementRun.Scenarios.SingleOrDefault(item => string.Equals(item.ScenarioId, DraftScenarioId, StringComparison.OrdinalIgnoreCase));
-            if (measurementScenario is null || scenarioResult?.CrabAssisted is not null)
+            if (measurementScenario is null)
             {
-                measurementError = "This CRAB-assisted condition is not available. Return to the measurement runner and continue its prescribed order.";
+                measurementError = $"The requested drafting condition '{DraftScenarioId}' is not part of the active benchmark. Return to the measurement runner and open its current condition.";
+            }
+            else if (scenarioResult?.CrabAssisted is not null)
+            {
+                measurementError = $"The CRAB-assisted condition for {measurementScenario.ScenarioId} is already saved. Return to the measurement runner and continue its prescribed order.";
             }
         }
         catch (CrabApiClientException)
@@ -113,6 +135,11 @@ public partial class AssistantPanel : IAsyncDisposable
 
     private async Task SubmitAsync()
     {
+        if (IsMeasurementMode)
+        {
+            return;
+        }
+
         if (!composer.TryBeginSend(out var message))
         {
             return;
@@ -130,6 +157,11 @@ public partial class AssistantPanel : IAsyncDisposable
 
     private async Task RetryAsync()
     {
+        if (IsMeasurementMode)
+        {
+            return;
+        }
+
         if (!composer.TryBeginRetry(retryMessage, out var message))
         {
             return;

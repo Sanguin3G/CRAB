@@ -55,7 +55,7 @@
                 <strong>@ProfileName(ConversationState.ConversationProfile)</strong>
                 <small>@ProviderModelLabel(ConversationState.ConversationProfile)</small>
             </span>
-            <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@composer.IsBusy">New conversation</button>
+            <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@(composer.IsBusy || IsMeasurementMode)">New conversation</button>
         </div>
         <section class="crm-assistant-context-rail" aria-label="Current CRM conversation context">
             <p class="crm-assistant-context-rail-title">Current context</p>
@@ -97,8 +97,8 @@
             <div class="crm-assistant-measurement-panel-heading">
                 <div>
                     <p class="crm-work-artifact-kicker">Drafting measurement</p>
-                    <h3 id="assistant-measurement-heading">@measurementScenario?.ScenarioId &middot; CRAB assisted</h3>
-                    <p>@(measurementArtifact is null ? "Prepare context, then generate the real structured draft." : "Editing timer is running. Mark the draft ready when it is usable.")</p>
+                    <h3 id="assistant-measurement-heading">@(measurementScenario?.ScenarioId ?? DraftScenarioId ?? "Unknown condition") &middot; CRAB assisted</h3>
+                    <p>@MeasurementStatusDescription</p>
                 </div>
                 <div class="crm-assistant-measurement-panel-actions">
                     <button type="button" class="crm-icon-button" aria-expanded="@(!measurementPanelCollapsed)" aria-controls="assistant-measurement-content" @onclick="ToggleMeasurementPanelAsync" title="@(measurementPanelCollapsed ? "Expand measurement panel" : "Collapse measurement panel")"><CrabIcon Name="@(measurementPanelCollapsed ? "chevron-down" : "chevron-up")" /></button>
@@ -125,6 +125,7 @@
                     else if (measurementArtifact is null)
                     {
                         <p>Context preparation is outside the timer. It uses the normal Assistant path and does not affect the measured CRAB generation time.</p>
+                        <p class="crm-assistant-measurement-chip">Use the measurement controls below; ordinary chat messages are not part of this benchmark condition.</p>
                         <div class="crm-draft-measurement-actions">
                             <button type="button" class="crm-control crm-control-secondary" @onclick="PrepareMeasurementContextAsync" disabled="@(composer.IsBusy || measurementPreparing)">@(measurementPreparing ? "Preparing..." : "Prepare context")</button>
                             <button type="button" class="crm-control" @onclick="GenerateMeasurementDraftAsync" disabled="@(composer.IsBusy || !measurementPrepared || measurementGenerating)">@(measurementGenerating ? "Generating..." : "Generate with CRAB")</button>
@@ -138,7 +139,7 @@
             </div>
             @if (measurementPanelCollapsed)
             {
-                <p class="crm-assistant-measurement-chip">&hellip; @measurementScenario?.ScenarioId &middot; @(measurementArtifact is null ? "Preparing" : "Editing")</p>
+                <p class="crm-assistant-measurement-chip">&hellip; @(measurementScenario?.ScenarioId ?? DraftScenarioId ?? "Unknown condition") &middot; @MeasurementStatusLabel</p>
             }
         </section>
     }
@@ -232,10 +233,10 @@
                           maxlength="2000"
                           placeholder="Ví dụ: Cho tôi xem Nguyễn Văn An."
                           class="crm-assistant-input"
-                          disabled="@composer.IsInputDisabled"
+                          disabled="@(composer.IsInputDisabled || IsMeasurementMode)"
                           aria-describedby="assistant-message-help"></textarea>
                 <button type="submit"
-                        disabled="@composer.IsSendDisabled"
+                        disabled="@(composer.IsSendDisabled || IsMeasurementMode)"
                         aria-label="@composer.SendButtonAriaLabel"
                         class="crm-control crm-control-assistant crm-assistant-send @(composer.IsBusy ? "is-busy" : "")">
                     @if (composer.IsBusy)
@@ -245,7 +246,7 @@
                     @composer.SendButtonLabel
                 </button>
             </div>
-            <p id="assistant-message-help" class="crm-assistant-input-help">Maximum 2,000 characters. Synthetic CRM data only.</p>
+            <p id="assistant-message-help" class="crm-assistant-input-help">@(IsMeasurementMode ? "Measurement mode: use the benchmark controls above." : "Maximum 2,000 characters. Synthetic CRM data only.")</p>
         </div>
     </EditForm>
 </aside>

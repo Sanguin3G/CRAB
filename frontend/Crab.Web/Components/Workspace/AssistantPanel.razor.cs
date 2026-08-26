@@ -1,6 +1,7 @@
 using Crab.Contracts.AI;
 using Crab.Contracts.Customers;
 using Crab.Contracts.Evaluation;
+using Crab.Contracts.Reminders;
 using Crab.Web.ApiClients;
 using Crab.Web.Configuration;
 using Crab.Web.Preferences;
@@ -72,6 +73,11 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool measurementExitConfirmation;
     private string? measurementError;
     private string? appliedInitialPrompt;
+    private IReadOnlyList<ReminderSummary> activeReminders = [];
+    private IReadOnlyDictionary<string, string> reminderCustomerNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private bool remindersLoading;
+    private Guid? completingReminderId;
+    private bool workRailCollapsed;
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
 
@@ -87,19 +93,35 @@ public partial class AssistantPanel : IAsyncDisposable
         get
         {
             var context = ConversationState.Context;
+            var references = new List<string>();
             if (context?.Customer is not null)
             {
-                return $"Customer: {ContextShortLabel(context.Customer)}";
+                references.Add(ContextLabel(context.Customer));
             }
-
-            if (WorkspaceCustomer is not null)
+            else if (WorkspaceCustomer is not null)
             {
-                return $"Customer: {WorkspaceCustomer.FullName}";
+                references.Add($"{WorkspaceCustomer.FullName} · {WorkspaceCustomer.Id}");
             }
 
-            return "No customer selected";
+            if (context?.Opportunity is not null)
+            {
+                references.Add($"OPP · {ContextShortLabel(context.Opportunity)}");
+            }
+
+            if (context?.Campaign is not null)
+            {
+                references.Add($"CMP · {ContextShortLabel(context.Campaign)}");
+            }
+
+            return references.Count > 0 ? string.Join("  ·  ", references) : "No active customer";
         }
     }
+
+    private bool HasWorkspaceContext =>
+        ConversationState.Context is { Customer: not null }
+        or { Opportunity: not null }
+        or { Campaign: not null }
+        || WorkspaceCustomer is not null;
 
     protected override void OnInitialized() => ConversationState.Changed += OnWorkspaceStateChanged;
 
@@ -218,6 +240,7 @@ public partial class AssistantPanel : IAsyncDisposable
         await Preferences.EnsureLoadedAsync();
         ConversationState.Initialize(Preferences.Current);
         preferencesLoaded = true;
+        await RefreshActiveRemindersAsync();
         await InvokeAsync(StateHasChanged);
     }
 
@@ -439,7 +462,126 @@ public partial class AssistantPanel : IAsyncDisposable
         }
     }
 
-    private void OnWorkspaceStateChanged() => _ = InvokeAsync(StateHasChanged);
+    private async void OnWorkspaceStateChanged()
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                await RefreshActiveRemindersAsync();
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task RefreshActiveRemindersAsync()
+    {
+        if (lifetimeCts.IsCancellationRequested)
+        {
+            return;
+        }
+
+        remindersLoading = true;
+        try
+        {
+            activeReminders = await CrabApiClient.GetActiveRemindersAsync(lifetimeCts.Token);
+            reminderCustomerNames = await LoadReminderCustomerNamesAsync(activeReminders, lifetimeCts.Token);
+        }
+        catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+            activeReminders = [];
+            reminderCustomerNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            remindersLoading = false;
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<string, string>> LoadReminderCustomerNamesAsync(
+        IReadOnlyList<ReminderSummary> reminders,
+        CancellationToken cancellationToken)
+    {
+        var ids = reminders
+            .Select(item => item.CustomerId)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Cast<string>()
+            .ToArray();
+
+        var customers = await Task.WhenAll(ids.Select(async id =>
+        {
+            try
+            {
+                var customer = await CrabApiClient.GetCustomerAsync(id, cancellationToken);
+                return (id, name: customer?.FullName);
+            }
+            catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+            {
+                return (id, name: (string?)null);
+            }
+        }));
+
+        return customers
+            .Where(item => !string.IsNullOrWhiteSpace(item.name))
+            .ToDictionary(item => item.id, item => item.name!, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task OpenReminderInAssistantAsync(ReminderSummary reminder)
+    {
+        var customer = !string.IsNullOrWhiteSpace(reminder.CustomerId) && reminderCustomerNames.TryGetValue(reminder.CustomerId, out var name)
+            ? name
+            : reminder.CustomerId ?? "this customer";
+        var prompt = $"Mở hồ sơ khách hàng {customer}. Tôi cần theo dõi: {reminder.Title}";
+        Navigation.NavigateTo($"/assistant?prompt={Uri.EscapeDataString(prompt)}");
+        await Task.CompletedTask;
+    }
+
+    private async Task CompleteReminderFromRailAsync(Guid reminderId)
+    {
+        if (completingReminderId is not null)
+        {
+            return;
+        }
+
+        completingReminderId = reminderId;
+        try
+        {
+            var completed = await CrabApiClient.CompleteReminderAsync(reminderId, lifetimeCts.Token);
+            if (completed is not null)
+            {
+                activeReminders = activeReminders.Where(item => item.Id != reminderId).ToArray();
+            }
+        }
+        catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+        }
+        finally
+        {
+            completingReminderId = null;
+        }
+    }
+
+    private Task OnWorkRailCollapsedChanged(bool collapsed)
+    {
+        workRailCollapsed = collapsed;
+        return Task.CompletedTask;
+    }
+
+    private Task OpenWorkRailAsync()
+    {
+        workRailCollapsed = false;
+        return Task.CompletedTask;
+    }
 
     private void UpdateMessage(ChangeEventArgs eventArgs) =>
         composer.Message = eventArgs.Value?.ToString() ?? string.Empty;

@@ -10,14 +10,11 @@
             title="@TriggerTitle"
             @onclick="OnToggle">
         <span class="crm-rm-avatar" aria-hidden="true">NA</span>
-        @if (!IsCompact)
-        {
-            <span class="crm-rm-copy">
-                <strong>@DemoUserOptions.Value.DisplayName</strong>
-                <span>@DemoUserOptions.Value.Role</span>
-            </span>
-            <CrabIcon Name="chevron-up" CssClass="crm-user-menu-trigger-chevron" />
-        }
+        <span class="crm-rm-copy crm-user-menu-trigger-copy">
+            <strong>@DemoUserOptions.Value.DisplayName</strong>
+            <span>@DemoUserOptions.Value.Role</span>
+        </span>
+        <CrabIcon Name="chevron-up" CssClass="crm-user-menu-trigger-chevron" />
     </button>
 
     @if (IsOpen)

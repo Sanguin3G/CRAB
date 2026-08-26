@@ -1,7 +1,7 @@
 @switch (Artifact)
 {
     case NextBestActionArtifact nextAction:
-        <section class="crm-work-artifact" aria-label="Recommended next action">
+        <section id="assistant-artifact-@nextAction.Id" class="crm-work-artifact" aria-label="Recommended next action">
             <p class="crm-work-artifact-kicker">Recommended next action</p>
             <h3>@nextAction.Title</h3>
             <p>@nextAction.Rationale</p>
@@ -33,7 +33,7 @@
 
     case EmailDraftArtifact emailDraft:
         var emailAction = AssistantState.GetArtifactActionState(emailDraft.Id);
-        <section class="crm-work-artifact" aria-label="Editable email draft">
+        <section id="assistant-artifact-@emailDraft.Id" class="crm-work-artifact" aria-label="Editable email draft">
             <p class="crm-work-artifact-kicker">Email draft</p>
             <p class="crm-work-artifact-note">Review and edit this draft. CRAB sends only the exact content you approve.</p>
             <EditForm Model="emailForm" OnValidSubmit="SendEmailAsync" FormName="approved-email-draft">
@@ -67,7 +67,7 @@
         break;
 
     case CallScriptArtifact callScript:
-        <section class="crm-work-artifact" aria-label="Call script">
+        <section id="assistant-artifact-@callScript.Id" class="crm-work-artifact" aria-label="Call script">
             <p class="crm-work-artifact-kicker">Call script</p>
             <h3>@callScript.Objective</h3>
             <p><strong>Opening:</strong> @callScript.Opening</p>
@@ -81,7 +81,7 @@
 
     case ReminderProposalArtifact reminder:
         var reminderAction = AssistantState.GetArtifactActionState(reminder.Id);
-        <section class="crm-work-artifact" aria-label="Reminder proposal">
+        <section id="assistant-artifact-@reminder.Id" class="crm-work-artifact" aria-label="Reminder proposal">
             <p class="crm-work-artifact-kicker">Reminder proposal</p>
             <h3>@reminder.Title</h3>
             <p class="crm-work-artifact-detail">@reminder.DueAtUtc.ToLocalTime().ToString("dddd, dd MMMM yyyy · HH:mm")</p>

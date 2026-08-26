@@ -1,3 +1,4 @@
+<div class="crm-assistant-frame crm-assistant-frame-@LayoutMode.ToString().ToLowerInvariant() @(workRailCollapsed ? "crm-assistant-frame-work-rail-collapsed" : "")">
 <aside id="assistant"
        aria-labelledby="assistant-heading"
        class="crm-assistant-panel crm-assistant-panel-@LayoutMode.ToString().ToLowerInvariant()"
@@ -16,6 +17,17 @@
         <div class="crm-assistant-header-actions">
             @if (LayoutMode == AssistantLayoutMode.Focus)
             {
+                @if (workRailCollapsed)
+                {
+                    <button type="button"
+                            class="crm-icon-button crm-assistant-work-rail-header-toggle"
+                            aria-label="Open Assistant work rail"
+                            title="Open work rail"
+                            @onclick="OpenWorkRailAsync">
+                        <CrabIcon Name="chevron-right" />
+                        <span>Work rail</span>
+                    </button>
+                }
                 <button type="button"
                         class="crm-icon-button"
                         aria-label="Minimize assistant"
@@ -57,65 +69,31 @@
             </span>
             <button type="button" class="crm-assistant-reset" @onclick="ResetConversationAsync" disabled="@(composer.IsBusy || IsMeasurementMode)">New conversation</button>
         </div>
-        <details class="crm-assistant-workspace-context">
-            <summary>
-                <span>Workspace context</span>
-                <span class="crm-assistant-workspace-context-summary">@WorkspaceContextSummary</span>
-            </summary>
-            <div class="crm-assistant-workspace-context-content">
-                <section class="crm-assistant-context-rail" aria-label="Current CRM conversation context">
-                    <p class="crm-assistant-context-rail-title">Conversation context</p>
-                    @if (ConversationState.Context is { } context &&
-                         (context.Customer is not null || context.Opportunity is not null || context.Campaign is not null))
-                    {
-                        <dl class="crm-assistant-context-rail-list">
-                            @if (context.Customer is not null)
-                            {
-                                <div><dt>Customer</dt><dd>@ContextLabel(context.Customer)</dd></div>
-                            }
-                            @if (context.Opportunity is not null)
-                            {
-                                <div><dt>Opportunity</dt><dd>@ContextLabel(context.Opportunity)</dd></div>
-                            }
-                            @if (context.Campaign is not null)
-                            {
-                                <div><dt>Campaign</dt><dd>@ContextLabel(context.Campaign)</dd></div>
-                            }
-                        </dl>
-                    }
-                    else
-                    {
-                        <p class="crm-assistant-context-rail-empty">No CRM references selected in this conversation.</p>
-                    }
-                </section>
-                @if (WorkspaceCustomer is not null)
-                {
-                    <section class="crm-assistant-customer-brief" aria-label="Workspace customer orientation">
-                        <div>
-                            <span>Workspace customer</span>
-                            <strong>@WorkspaceCustomer.FullName</strong>
-                        </div>
-                        <dl>
-                            <div><dt>Segment</dt><dd>@WorkspaceCustomer.Segment</dd></div>
-                            <div><dt>Products</dt><dd>@WorkspaceCustomer.ProductHoldings.Count</dd></div>
-                            <div><dt>CRM ID</dt><dd>@WorkspaceCustomer.Id</dd></div>
-                        </dl>
-                    </section>
-                }
-                @if (QuickActionPrompts.Count > 0)
-                {
-                    <section class="crm-assistant-quick-actions" aria-label="Contextual quick actions">
-                        <p>Quick actions</p>
-                        <div>
-                            @foreach (var action in QuickActionPrompts)
-                            {
-                                <button type="button" class="crm-assistant-quick-action" @onclick="() => UsePromptAsync(action.Prompt)">@action.Label</button>
-                            }
-                        </div>
-                    </section>
-                }
+        <div class="crm-assistant-context-strip" aria-label="Current conversation context">
+            <div class="crm-assistant-context-strip-copy">
+                <span class="crm-assistant-section-label">Current context</span>
+                <strong>@WorkspaceContextSummary</strong>
             </div>
-        </details>
+            @if (HasWorkspaceContext)
+            {
+                <a class="crm-assistant-context-record-link" href="/workspace">Open record</a>
+            }
+        </div>
+        @if (QuickActionPrompts.Count > 0)
+        {
+            <section class="crm-assistant-quick-actions" aria-label="Contextual quick actions">
+                <div class="crm-assistant-quick-actions-heading">
+                    <span class="crm-assistant-section-label">Quick actions</span>
+                    <span class="crm-assistant-quick-actions-hint">Uses the normal Assistant path</span>
+                </div>
+                <div>
+                    @foreach (var action in QuickActionPrompts)
+                    {
+                        <button type="button" class="crm-assistant-quick-action" @onclick="() => UsePromptAsync(action.Prompt)">@action.Label</button>
+                    }
+                </div>
+            </section>
+        }
     </div>
 
     @if (IsMeasurementMode)
@@ -189,7 +167,7 @@
         {
             @foreach (var message in ConversationState.Messages)
             {
-                <article @key="message.Id" class="crm-assistant-chat-message @(message.IsUser ? "crm-assistant-chat-message-user" : "crm-assistant-chat-message-agent")">
+                <article id="assistant-message-@message.Id" @key="message.Id" class="crm-assistant-chat-message @(message.IsUser ? "crm-assistant-chat-message-user" : "crm-assistant-chat-message-agent")">
                     <p class="crm-assistant-chat-role">@(message.IsUser ? "You" : "CRAB Assistant")</p>
                     @if (message.IsUser)
                     {
@@ -281,3 +259,16 @@
         </div>
     </EditForm>
 </aside>
+@if (LayoutMode == AssistantLayoutMode.Focus)
+{
+    <AssistantWorkRail IsCollapsed="workRailCollapsed"
+                       Messages="ConversationState.Messages"
+                       ActiveReminders="activeReminders"
+                       CustomerNames="reminderCustomerNames"
+                       IsLoadingReminders="remindersLoading"
+                       CompletingReminderId="completingReminderId"
+                       OnOpenReminder="OpenReminderInAssistantAsync"
+                       OnCompleteReminder="CompleteReminderFromRailAsync"
+                       OnCollapsedChanged="OnWorkRailCollapsedChanged" />
+}
+</div>

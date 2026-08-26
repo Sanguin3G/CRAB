@@ -5762,3 +5762,526 @@ a {
         transition: none;
     }
 }
+
+/* Final Day 11 correction: the Focus Assistant is a work surface, not a
+   stack of context cards. Keep the conversation central and let the rail
+   collapse without introducing another state system. */
+.crm-assistant-frame {
+    display: contents;
+    min-inline-size: 0;
+}
+
+.crm-assistant-frame-focus {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: stretch;
+    min-inline-size: 0;
+}
+
+.crm-assistant-frame-focus > .crm-assistant-panel {
+    width: 100%;
+    max-inline-size: none;
+    min-inline-size: 0;
+    margin-inline: 0;
+}
+
+.crm-assistant-frame-focus.crm-assistant-frame-work-rail-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.crm-assistant-context-strip {
+    display: flex;
+    min-inline-size: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--border-soft);
+    padding: 9px 0 0;
+}
+
+.crm-assistant-context-strip-copy {
+    display: grid;
+    min-inline-size: 0;
+    gap: 2px;
+}
+
+.crm-assistant-context-strip-copy strong {
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.crm-assistant-section-label {
+    color: var(--text-subtle);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.crm-assistant-context-record-link,
+.crm-assistant-work-rail-view-all,
+.crm-assistant-work-rail-open {
+    color: var(--assistant-accent-strong);
+    font-size: 10px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.crm-assistant-context-record-link:hover,
+.crm-assistant-work-rail-view-all:hover,
+.crm-assistant-work-rail-open:hover {
+    text-decoration: underline;
+}
+
+.crm-assistant-quick-actions {
+    display: grid;
+    gap: 7px;
+}
+
+.crm-assistant-quick-actions-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.crm-assistant-quick-actions-hint {
+    color: var(--text-subtle);
+    font-size: 9px;
+}
+
+.crm-assistant-work-rail-slot {
+    position: relative;
+    min-inline-size: 0;
+    inline-size: 310px;
+}
+
+.crm-assistant-work-rail {
+    display: flex;
+    min-block-size: min(760px, calc(100dvh - 126px));
+    max-block-size: calc(100dvh - 126px);
+    flex-direction: column;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: var(--surface-primary);
+    box-shadow: var(--shadow-surface);
+    overflow: hidden;
+}
+
+.crm-assistant-work-rail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 14px 11px;
+}
+
+.crm-assistant-work-rail-header > div {
+    display: grid;
+    gap: 3px;
+}
+
+.crm-assistant-work-rail-header strong {
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.crm-assistant-work-rail-collapse {
+    height: 28px;
+    width: 28px;
+}
+
+.crm-assistant-work-rail-header-toggle {
+    width: auto;
+    min-width: 30px;
+    gap: 5px;
+    padding-inline: 8px;
+    color: var(--assistant-accent-strong);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.crm-assistant-work-rail-header-toggle svg {
+    height: 15px;
+    width: 15px;
+}
+
+.crm-assistant-work-rail-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--border-soft);
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--surface-secondary);
+}
+
+.crm-assistant-work-rail-tabs button {
+    display: inline-flex;
+    min-inline-size: 0;
+    min-block-size: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.crm-assistant-work-rail-tabs button:hover,
+.crm-assistant-work-rail-tabs button:focus-visible {
+    color: var(--text-primary);
+    background: var(--surface-primary);
+}
+
+.crm-assistant-work-rail-tabs button.is-selected {
+    border-bottom-color: var(--assistant-accent);
+    color: var(--assistant-accent-strong);
+    background: var(--surface-primary);
+}
+
+.crm-assistant-work-rail-tabs small {
+    display: inline-grid;
+    min-block-size: 16px;
+    min-inline-size: 16px;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--assistant-accent-strong);
+    background: var(--assistant-accent-soft);
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+}
+
+.crm-assistant-work-rail-content {
+    min-block-size: 0;
+    padding: 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.crm-assistant-work-rail-content section {
+    display: grid;
+    gap: 10px;
+}
+
+.crm-assistant-work-rail-kicker {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.crm-assistant-work-rail-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.crm-assistant-work-rail-list {
+    display: grid;
+    gap: 8px;
+}
+
+.crm-assistant-work-rail-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 9px;
+    background: var(--surface-secondary);
+}
+
+.crm-assistant-work-rail-item > div:first-child {
+    display: grid;
+    min-inline-size: 0;
+    gap: 3px;
+}
+
+.crm-assistant-work-rail-item strong {
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.crm-assistant-work-rail-item span,
+.crm-assistant-work-rail-item small {
+    overflow: hidden;
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+}
+
+.crm-assistant-work-rail-item small.is-overdue {
+    color: var(--status-danger);
+    font-weight: 750;
+}
+
+.crm-assistant-work-rail-item-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.crm-assistant-work-rail-done {
+    border: 0;
+    color: var(--status-success);
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.crm-assistant-work-rail-done:disabled {
+    cursor: progress;
+    opacity: .55;
+}
+
+.crm-assistant-work-rail-section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.crm-assistant-work-rail-section-heading > div {
+    display: grid;
+    gap: 3px;
+}
+
+.crm-assistant-work-rail-section-heading strong {
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.crm-assistant-work-rail-evidence {
+    display: grid;
+    gap: 12px;
+}
+
+.crm-assistant-work-rail-evidence > div {
+    display: grid;
+    gap: 3px;
+}
+
+.crm-assistant-work-rail-evidence strong {
+    color: var(--text-primary);
+    font-size: 11px;
+}
+
+.crm-assistant-work-rail-evidence span {
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.crm-work-artifact,
+.crm-assistant-chat-message {
+    scroll-margin-block-start: 16px;
+}
+
+@media (max-width: 1199px) {
+    .crm-assistant-frame-focus {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .crm-assistant-work-rail-slot {
+        inline-size: 0;
+    }
+
+    .crm-assistant-work-rail {
+        position: fixed;
+        z-index: 20;
+        inset-block: 86px 18px;
+        inset-inline-end: 14px;
+        inline-size: min(320px, calc(100dvw - 28px));
+        min-block-size: 0;
+        max-block-size: none;
+        box-shadow: 0 18px 48px rgb(0 0 0 / .22);
+    }
+
+}
+
+/* The saved desktop preference remains Expanded/Compact, but the narrow
+   presentation is intentionally the same top-oriented navigation in either
+   case. */
+@media (max-width: 1023px) {
+    .crm-app-shell .crm-sidebar,
+    .crm-app-shell-compact .crm-sidebar {
+        position: sticky;
+        inset: 0 0 auto;
+        display: grid;
+        width: auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 14px;
+    }
+
+    .crm-sidebar-toggle {
+        display: none;
+    }
+
+    .crm-sidebar-brand {
+        display: flex;
+        min-inline-size: 0;
+        align-items: center;
+    }
+
+    .crm-sidebar-environment,
+    .crm-nav-label {
+        display: none;
+    }
+
+    .crm-sidebar-nav {
+        display: flex;
+        min-inline-size: 0;
+        flex-direction: row;
+        gap: 3px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .crm-sidebar-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .crm-sidebar-section {
+        display: contents;
+    }
+
+    .crm-nav-link {
+        flex: 0 0 auto;
+    }
+
+    .crm-sidebar-bottom {
+        display: flex;
+        align-items: center;
+        border-top: 0;
+        padding-top: 0;
+    }
+
+    .crm-user-menu-anchor {
+        width: auto;
+    }
+
+    .crm-user-menu-trigger,
+    .crm-app-shell-compact .crm-user-menu-trigger {
+        width: auto;
+        min-block-size: 34px;
+        justify-content: center;
+        margin-inline: 0;
+        padding: 2px 5px;
+    }
+
+    .crm-app-shell-compact .crm-sidebar-expandable,
+    .crm-app-shell-compact .crm-user-menu-trigger-copy,
+    .crm-app-shell-compact .crm-user-menu-trigger-chevron {
+        display: initial;
+    }
+
+    /* Narrow navigation is one responsive presentation for both desktop preferences. */
+    .crm-app-shell-compact .crm-sidebar-expandable {
+        display: none;
+    }
+
+    .crm-app-shell-compact .crm-sidebar-environment {
+        display: none;
+    }
+
+    .crm-app-shell-compact .crm-brand-lockup {
+        width: auto;
+        justify-content: flex-start;
+        padding-inline: 5px;
+    }
+
+    .crm-app-shell-compact .crm-nav-link {
+        justify-content: flex-start;
+        padding-inline: 8px;
+    }
+
+    .crm-app-shell-compact .crm-user-menu-trigger-copy {
+        display: grid;
+    }
+
+    .crm-app-shell-compact .crm-user-menu-trigger-chevron {
+        display: block;
+    }
+
+    .crm-user-menu-popover {
+        position: absolute;
+        inset-block-start: calc(100% + 8px);
+        inset-block-end: auto;
+        inset-inline-start: auto;
+        inset-inline-end: 0;
+    }
+
+    .crm-appearance-menu {
+        position: absolute;
+        inset-block-start: calc(100% + 4px);
+        inset-block-end: auto;
+        inset-inline-start: auto;
+        inset-inline-end: 0;
+        width: 190px;
+        margin: 0;
+        box-shadow: 0 18px 44px rgb(0 0 0 / .28);
+    }
+
+    .crm-main-stage,
+    .crm-app-shell-compact .crm-main-stage {
+        margin-inline-start: 0;
+    }
+}
+
+@media (max-width: 720px) {
+    .crm-app-shell .crm-sidebar,
+    .crm-app-shell-compact .crm-sidebar {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .crm-sidebar-nav {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .crm-sidebar .crm-nav-link {
+        min-block-size: 36px;
+        padding-inline: 8px;
+        font-size: 11px;
+    }
+
+    .crm-sidebar .crm-nav-link > svg {
+        height: 16px;
+        width: 16px;
+    }
+
+    .crm-nav-link-badge {
+        display: none;
+    }
+
+    .crm-assistant-work-rail {
+        inset-block: 74px 12px;
+    }
+
+    .crm-assistant-work-rail-header-toggle span {
+        display: none;
+    }
+
+    .crm-assistant-work-rail-header-toggle {
+        width: 30px;
+        padding-inline: 0;
+    }
+}

@@ -7,7 +7,7 @@
         <div>
             <p class="crm-eyebrow">Work</p>
             <h1 id="today-heading" class="crm-page-title">Today / Follow-ups</h1>
-            <p class="crm-page-subtitle">Active RM reminders, ordered by their next due time.</p>
+            <p class="crm-page-subtitle">Review and manage the active RM follow-up list. The Assistant rail is the quick glance; this is the full workspace.</p>
         </div>
         <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync" disabled="@isLoading">
             @(isLoading ? "Refreshing..." : "Refresh follow-ups")
@@ -39,22 +39,39 @@
     else if (reminders is not null)
     {
         <div class="crm-today-summary" aria-label="Follow-up summary">
+            <span><strong>@overdue.Count</strong> overdue</span>
             <span><strong>@dueToday.Count</strong> due today</span>
             <span><strong>@upcoming.Count</strong> upcoming</span>
         </div>
 
-        <TodayFollowUpList Title="Due today"
-                            Description="Follow-ups scheduled for today or earlier."
+        @if (overdue.Count > 0)
+        {
+            <TodayFollowUpList Title="Overdue"
+                            Description="Follow-ups that need attention now."
+                            Items="overdue"
+                            IsCompleting="isCompleting"
+                            OnOpen="OpenInAssistantAsync"
+                            OnComplete="CompleteAsync" />
+        }
+
+        @if (dueToday.Count > 0)
+        {
+            <TodayFollowUpList Title="Today"
+                            Description="Follow-ups scheduled later today."
                             Items="dueToday"
                             IsCompleting="isCompleting"
                             OnOpen="OpenInAssistantAsync"
                             OnComplete="CompleteAsync" />
+        }
 
-        <TodayFollowUpList Title="Upcoming"
+        @if (upcoming.Count > 0)
+        {
+            <TodayFollowUpList Title="Upcoming"
                             Description="Later active follow-ups."
                             Items="upcoming"
                             IsCompleting="isCompleting"
                             OnOpen="OpenInAssistantAsync"
                             OnComplete="CompleteAsync" />
+        }
     }
 </section>

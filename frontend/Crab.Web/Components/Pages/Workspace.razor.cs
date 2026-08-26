@@ -11,6 +11,9 @@ public partial class Workspace
     [Inject]
     private AssistantWorkspaceState AssistantState { get; set; } = null!;
 
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
     private AssistantLayoutMode assistantLayoutMode = AssistantLayoutMode.Docked;
 
     private Task SetActiveCustomerAsync(CustomerDetails? customer)
@@ -21,6 +24,12 @@ public partial class Workspace
 
     private Task SetAssistantLayoutModeAsync(AssistantLayoutMode mode)
     {
+        if (mode == AssistantLayoutMode.Focus)
+        {
+            Navigation.NavigateTo("/assistant");
+            return Task.CompletedTask;
+        }
+
         assistantLayoutMode = mode;
         return Task.CompletedTask;
     }

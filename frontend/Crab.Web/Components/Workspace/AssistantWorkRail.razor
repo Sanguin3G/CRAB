@@ -1,0 +1,135 @@
+@if (!IsCollapsed)
+{
+    <div class="crm-assistant-work-rail-slot">
+        <aside class="crm-assistant-work-rail" aria-label="Assistant work rail">
+            <div class="crm-assistant-work-rail-header">
+                <div>
+                    <span class="crm-assistant-section-label">Work rail</span>
+                    <strong>Current work</strong>
+                </div>
+                <button type="button"
+                        class="crm-icon-button crm-assistant-work-rail-collapse"
+                        aria-label="Collapse work rail"
+                        aria-expanded="true"
+                        title="Collapse work rail"
+                        @onclick="CollapseRail">
+                    <CrabIcon Name="chevron-left" />
+                </button>
+            </div>
+
+            <nav class="crm-assistant-work-rail-tabs" aria-label="Assistant work rail sections" role="tablist">
+                <button type="button" role="tab" aria-selected="@(selectedTab == RailTab.Work)" class="@(selectedTab == RailTab.Work ? "is-selected" : "")" @onclick="() => SelectTab(RailTab.Work)">
+                    <span>Work</span>
+                    @if (WorkCount > 0) { <small>@WorkCount</small> }
+                </button>
+                <button type="button" role="tab" aria-selected="@(selectedTab == RailTab.FollowUps)" class="@(selectedTab == RailTab.FollowUps ? "is-selected" : "")" @onclick="() => SelectTab(RailTab.FollowUps)">
+                    <span>Follow-ups</span>
+                    @if (FollowUpAttentionCount > 0) { <small>@FollowUpAttentionCount</small> }
+                </button>
+                <button type="button" role="tab" aria-selected="@(selectedTab == RailTab.Evidence)" class="@(selectedTab == RailTab.Evidence ? "is-selected" : "")" @onclick="() => SelectTab(RailTab.Evidence)">
+                    <span>Evidence</span>
+                    @if (EvidenceCount > 0) { <small>@EvidenceCount</small> }
+                </button>
+            </nav>
+
+            <div class="crm-assistant-work-rail-content">
+                @if (selectedTab == RailTab.Work)
+                {
+                    <section role="tabpanel" aria-label="Current conversation work">
+                        <p class="crm-assistant-work-rail-kicker">Conversation work</p>
+                        @if (WorkItems.Count == 0)
+                        {
+                            <p class="crm-assistant-work-rail-empty">No work products yet. Generate a next action, email draft, call script, or reminder from the conversation.</p>
+                        }
+                        else
+                        {
+                            <div class="crm-assistant-work-rail-list">
+                                @foreach (var item in WorkItems)
+                                {
+                                    <article @key="item.Artifact.Id" class="crm-assistant-work-rail-item">
+                                        <div>
+                                            <strong>@item.Label</strong>
+                                            <span>@item.Status</span>
+                                        </div>
+                                        <a href="#assistant-artifact-@item.Artifact.Id" class="crm-assistant-work-rail-open">Open</a>
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </section>
+                }
+                else if (selectedTab == RailTab.FollowUps)
+                {
+                    <section role="tabpanel" aria-label="Assistant follow-ups">
+                        <div class="crm-assistant-work-rail-section-heading">
+                            <div>
+                                <p class="crm-assistant-work-rail-kicker">Glance + act</p>
+                                <strong>Follow-ups</strong>
+                            </div>
+                            <a href="/today" class="crm-assistant-work-rail-view-all">View all</a>
+                        </div>
+                        @if (IsLoadingReminders)
+                        {
+                            <p class="crm-assistant-work-rail-empty">Loading active follow-ups...</p>
+                        }
+                        else if (VisibleFollowUps.Count == 0)
+                        {
+                            <p class="crm-assistant-work-rail-empty">No urgent follow-ups in the active list.</p>
+                        }
+                        else
+                        {
+                            <div class="crm-assistant-work-rail-list">
+                                @foreach (var item in VisibleFollowUps)
+                                {
+                                    <article @key="item.Id" class="crm-assistant-work-rail-item crm-assistant-follow-up-item">
+                                        <div>
+                                            <strong>@CustomerName(item)</strong>
+                                            <span>@item.Title</span>
+                                            <small class="@(RelativeTimeClass(item))">@RelativeTime(item)</small>
+                                        </div>
+                                        <div class="crm-assistant-work-rail-item-actions">
+                                            <button type="button" class="crm-assistant-work-rail-open" @onclick="() => OnOpenReminder.InvokeAsync(item)">Open</button>
+                                            <button type="button" class="crm-assistant-work-rail-done" disabled="@(CompletingReminderId == item.Id)" @onclick="() => OnCompleteReminder.InvokeAsync(item.Id)">@(CompletingReminderId == item.Id ? "..." : "Done")</button>
+                                        </div>
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </section>
+                }
+                else
+                {
+                    <section role="tabpanel" aria-label="Assistant evidence">
+                        <p class="crm-assistant-work-rail-kicker">What CRAB used</p>
+                        @if (LatestEvidence is null)
+                        {
+                            <p class="crm-assistant-work-rail-empty">No supporting evidence for the current turn.</p>
+                        }
+                        else
+                        {
+                            <div class="crm-assistant-work-rail-evidence">
+                                @if (LatestEvidence.Evidence is { } evidence)
+                                {
+                                    var mcpTools = evidence.ToolObservations.Where(item => item.Kind == ChatToolKind.McpCrm).ToArray();
+                                    if (mcpTools.Length > 0)
+                                    {
+                                        <div><strong>CRM via MCP</strong><span>@string.Join(" · ", mcpTools.Select(item => item.Name))</span></div>
+                                    }
+                                    if (evidence.KnowledgeSources.Count > 0)
+                                    {
+                                        <div><strong>Knowledge</strong><span>@string.Join(" · ", evidence.KnowledgeSources.Select(item => item.Title))</span></div>
+                                    }
+                                }
+                                @if (LatestEvidence.Sources.Count > 0)
+                                {
+                                    <div><strong>Sources</strong><span>@string.Join(" · ", LatestEvidence.Sources.Select(item => item.Title))</span></div>
+                                }
+                                <a href="#assistant-message-@LatestEvidence.Id" class="crm-assistant-work-rail-open">Go to answer</a>
+                            </div>
+                        }
+                    </section>
+                }
+            </div>
+        </aside>
+    </div>
+}

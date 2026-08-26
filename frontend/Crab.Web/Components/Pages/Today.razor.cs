@@ -19,9 +19,15 @@ public partial class Today : IAsyncDisposable
     private Guid? isCompleting;
     private string? errorMessage;
 
-    private IReadOnlyList<TodayFollowUp> dueToday => ProjectReminders(item => item.DueAtUtc.LocalDateTime.Date <= DateTime.Today);
+    private DateTimeOffset CurrentLocalTime => DateTimeOffset.Now;
 
-    private IReadOnlyList<TodayFollowUp> upcoming => ProjectReminders(item => item.DueAtUtc.LocalDateTime.Date > DateTime.Today);
+    private IReadOnlyList<TodayFollowUp> overdue => ProjectReminders(item => item.DueAtUtc <= CurrentLocalTime.ToUniversalTime());
+
+    private IReadOnlyList<TodayFollowUp> dueToday => ProjectReminders(item =>
+        item.DueAtUtc > CurrentLocalTime.ToUniversalTime() &&
+        item.DueAtUtc.ToLocalTime().Date == CurrentLocalTime.Date);
+
+    private IReadOnlyList<TodayFollowUp> upcoming => ProjectReminders(item => item.DueAtUtc.ToLocalTime().Date > CurrentLocalTime.Date);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 

@@ -1,7 +1,7 @@
 <aside class="crm-sidebar @(NavigationMode == NavigationMode.Compact ? "crm-sidebar-compact" : "")"
        aria-label="CRAB application navigation">
     <div class="crm-sidebar-brand">
-        <a href="/" class="crm-brand-lockup" title="CRAB home">
+        <a href="/" class="crm-brand-lockup" title="CRAB home" aria-label="CRAB home">
             <CrabMark CssClass="crm-brand-mark" Label="CRAB home" />
             <span class="crm-brand-copy crm-sidebar-expandable">
                 <span class="crm-brand-name">CRAB</span>
@@ -25,15 +25,15 @@
     <nav id="crab-primary-navigation" class="crm-sidebar-nav" aria-label="Primary">
         <div class="crm-nav-group">
             <p class="crm-nav-label crm-sidebar-expandable">Work</p>
-            <NavLink href="/" Match="NavLinkMatch.All" class="crm-nav-link" title="Workspace home" @onclick="OnCloseMenu">
+            <NavLink href="/" Match="NavLinkMatch.All" class="crm-nav-link" title="Workspace home" aria-label="Workspace home" @onclick="OnCloseMenu">
                 <CrabIcon Name="home" />
                 <span class="crm-sidebar-expandable">Workspace home</span>
             </NavLink>
-            <NavLink href="/workspace" class="crm-nav-link" title="Customer record" @onclick="OnCloseMenu">
+            <NavLink href="/workspace" class="crm-nav-link" title="Customer record" aria-label="Customer record" @onclick="OnCloseMenu">
                 <CrabIcon Name="customers" />
                 <span class="crm-sidebar-expandable">Customer record</span>
             </NavLink>
-            <NavLink href="/today" class="crm-nav-link" title="Today / Follow-ups" @onclick="OnCloseMenu">
+            <NavLink href="/today" class="crm-nav-link" title="Today / Follow-ups" aria-label="Today / Follow-ups" @onclick="OnCloseMenu">
                 <CrabIcon Name="calendar" />
                 <span class="crm-sidebar-expandable">Today / Follow-ups</span>
             </NavLink>
@@ -41,7 +41,7 @@
 
         <div class="crm-nav-group">
             <p class="crm-nav-label crm-sidebar-expandable">Intelligence</p>
-            <NavLink href="/assistant" Match="NavLinkMatch.All" class="crm-nav-link" title="CRAB Assistant · Ready" @onclick="OnCloseMenu">
+            <NavLink href="/assistant" Match="NavLinkMatch.All" class="crm-nav-link" title="CRAB Assistant · Ready" aria-label="CRAB Assistant · Ready" @onclick="OnCloseMenu">
                 <CrabIcon Name="assistant" />
                 <span class="crm-sidebar-expandable">CRAB Assistant</span>
                 <span class="crm-nav-link-badge crm-sidebar-expandable">Ready</span>
@@ -50,7 +50,7 @@
 
         <div class="crm-nav-group">
             <p class="crm-nav-label crm-sidebar-expandable">Insights</p>
-            <NavLink href="/evaluation" class="crm-nav-link" title="Evaluation" @onclick="OnCloseMenu">
+            <NavLink href="/evaluation" class="crm-nav-link" title="Evaluation" aria-label="Evaluation" @onclick="OnCloseMenu">
                 <CrabIcon Name="check" />
                 <span class="crm-sidebar-expandable">Evaluation</span>
             </NavLink>
@@ -58,11 +58,11 @@
 
         <div class="crm-nav-group">
             <p class="crm-nav-label crm-sidebar-expandable">System</p>
-            <NavLink href="/settings" class="crm-nav-link" title="Settings" @onclick="OnCloseMenu">
+            <NavLink href="/settings" class="crm-nav-link" title="Settings" aria-label="Settings" @onclick="OnCloseMenu">
                 <CrabIcon Name="settings" />
                 <span class="crm-sidebar-expandable">Settings</span>
             </NavLink>
-            <NavLink href="/system-status" class="crm-nav-link" title="System status" @onclick="OnCloseMenu">
+            <NavLink href="/system-status" class="crm-nav-link" title="System status" aria-label="System status" @onclick="OnCloseMenu">
                 <CrabIcon Name="system" />
                 <span class="crm-sidebar-expandable">System status</span>
             </NavLink>

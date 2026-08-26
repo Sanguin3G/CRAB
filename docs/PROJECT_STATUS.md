@@ -2,8 +2,8 @@
 
 ## Last inspected
 
-2026-08-26. This status reflects the verified Day 10 evaluation,
-drafting-measurement, and demo-readiness pass. The repository uses Docker Desktop for local PostgreSQL +
+2026-08-26. This status reflects the verified Day 11 product-refinement and
+feature-freeze pass. The repository uses Docker Desktop for local PostgreSQL +
 pgvector and Mailpit, a small synthetic end-to-end RAG path, a real local MCP
 boundary for assistant CRM capabilities, and human-approved RM productivity
 actions.
@@ -18,12 +18,11 @@ measurement: 82.8% human drafting-time reduction. This is an internal
 single-user demonstration measurement, not formal validation with three
 Relationship Managers.
 
-Day 11 is the final product-refinement pass. It may improve the RM workspace,
-follow-up visibility, evidence presentation, work-artifact usability, and
-browser/demo resilience. It must not redesign MCP, RAG, Agent Framework
-ownership, structured artifacts, reminder persistence, human email approval,
-evaluation, or provider architecture. No scheduler, new communication
-transport, persistence subsystem, or broad refactor is in scope.
+Day 11 final product refinement is complete. The RM workspace now includes a
+Today / Follow-ups projection, compact customer orientation, safe evidence
+disclosure, language-adaptive convenience actions, and a coherent New
+Conversation reset. Product feature freeze is active: Days 12-13 are for
+understanding, rehearsal, and presentation rather than new capability work.
 
 ## Implemented
 
@@ -328,10 +327,36 @@ transport, persistence subsystem, or broad refactor is in scope.
   active-edit reduction, and a 50.6% 60-WPM synthetic comparison; the latter
   two remain secondary diagnostic/supporting metrics.
 
+### Day 11 final product refinement
+
+- Today / Follow-ups at `/today` is a small projection over existing active
+  reminder persistence. It groups due and upcoming reminders, supports the
+  existing deterministic Complete operation, and opens CRAB Assistant with a
+  prefilled natural-language follow-up; it does not add a scheduler,
+  notification worker, recurrence, or new reminder store.
+- The Assistant now presents its actual reference-only conversation context as
+  a compact expandable summary. Current CRM orientation is fetched through the
+  existing Web-to-API projection, while the expanded evidence disclosure shows
+  MCP tool names, knowledge sources, and references only—never CRM payloads or
+  hidden reasoning.
+- Customer/workspace selection, chat-resolved customer orientation, and New
+  Conversation now share one reactive scoped workspace state. New Conversation
+  clears context references, customer orientation, session-local messages, and
+  artifact action state together.
+- Contextual action buttons remain convenience prompts through the established
+  agent path. They use Vietnamese by default and adapt to the RM's current
+  English/Vietnamese input; no alternate business-action path was introduced.
+- Day 11 verification: Tailwind build, solution build (0 warnings/errors),
+  formatting, and 136 deterministic tests (107 API, 18 Mock CRM, 11 Web)
+  passed. Edge verified Today handoff, collapsed/expanded Assistant context,
+  safe evidence, language-adaptive actions, and New Conversation isolation.
+
 ## Next milestone
 
-Day 11 final product refinement is active. Preserve the MCP CRM capability
-boundary, CRM/RAG source-of-truth split, human-approval boundary, evaluation
-architecture, and small-corpus retrieval threshold unless new evidence
-justifies a change. Product feature freeze follows Day 11; Days 12-13 are for
-understanding, rehearsal, and presentation rather than new capability work.
+Day 12 understanding and rehearsal begins under an active **PRODUCT FEATURE
+FREEZE**. Preserve the MCP CRM capability boundary, CRM/RAG source-of-truth
+split, human-approval boundary, evaluation architecture, and small-corpus
+retrieval threshold. Remaining product ideas—including persistent pending
+work, recent-work history, copy/regenerate controls, broader keyboard/scroll
+polish, and richer Assistant evidence views—are intentionally deferred rather
+than expanded during the freeze.

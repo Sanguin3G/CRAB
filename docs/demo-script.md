@@ -20,15 +20,20 @@ Current demo:
    arrives in Mailpit at http://127.0.0.1:8025. The model never sends it.
 5. Prepare a Call Script and a Reminder Proposal. Confirm reminder creation;
    it persists only after the explicit RM action.
-6. Open https://localhost:7201/evaluation. Show `CRAB-EVAL-v1` 26/26 pass
+6. Open **Today / Follow-ups**. Show the newly created reminder, then use
+   **Open in Assistant** to prefill a natural-language follow-up without
+   silently establishing CRM context. Complete it only if the demo flow calls
+   for it.
+7. Open https://localhost:7201/evaluation. Show `CRAB-EVAL-v1` 26/26 pass
    rate, safe MCP/RAG/context provenance, and the current internal
    `CRAB-DRAFT-v1` result. Explain that the drafting result is one internal
    evaluator, not formal three-RM validation.
-7. Ask whether yacht financing is available. Verify the assistant reports that
+8. Ask whether yacht financing is available. Verify the assistant reports that
    the available knowledge does not support an answer rather than inventing a
    product. Send a nonsense message and verify it does not corrupt context.
-8. Start a new conversation and verify CRM entity context is empty and isolated.
-9. If required, show Docker PostgreSQL `ai_audit_events` metadata for LLM and
+9. Start a new conversation and verify the compact context summary, customer
+   orientation, and CRM entity references all clear together.
+10. If required, show Docker PostgreSQL `ai_audit_events` metadata for LLM and
    MCP tool calls. Retrieved content, prompts, raw CRM data, email body,
    embeddings, and secrets must remain absent.
 

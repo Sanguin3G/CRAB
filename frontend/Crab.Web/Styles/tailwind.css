@@ -6250,17 +6250,41 @@ a {
     .crm-app-shell .crm-sidebar,
     .crm-app-shell-compact .crm-sidebar {
         grid-template-columns: auto minmax(0, 1fr) auto;
+        row-gap: 6px;
     }
 
     .crm-sidebar-nav {
-        grid-column: auto;
-        grid-row: auto;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        min-inline-size: 0;
+        padding-block-end: 2px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--crm-accent) 55%, transparent) transparent;
+    }
+
+    .crm-sidebar-nav::-webkit-scrollbar {
+        display: block;
+        height: 4px;
+    }
+
+    .crm-sidebar-nav::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--crm-accent) 55%, transparent);
+    }
+
+    .crm-nav-group {
+        display: contents;
     }
 
     .crm-sidebar .crm-nav-link {
+        flex: 0 0 auto;
         min-block-size: 36px;
         padding-inline: 8px;
         font-size: 11px;
+        white-space: nowrap;
     }
 
     .crm-sidebar .crm-nav-link > svg {

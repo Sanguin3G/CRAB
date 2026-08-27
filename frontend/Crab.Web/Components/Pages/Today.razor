@@ -17,7 +17,7 @@
     @if (isLoading && reminders is null)
     {
         <section class="crm-today-state" aria-live="polite">
-            <p>Loading active follow-ups...</p>
+            <p>Loading follow-ups...</p>
         </section>
     }
     else if (!string.IsNullOrWhiteSpace(errorMessage))
@@ -27,51 +27,189 @@
             <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync">Try again</button>
         </section>
     }
-    else if (reminders is { Count: 0 })
-    {
-        <section class="crm-today-empty">
-            <p class="crm-eyebrow">No follow-ups due today</p>
-            <h2>Your active reminder list is clear.</h2>
-            <p>Create a follow-up from a CRAB Assistant reminder proposal when a customer needs the next touchpoint.</p>
-            <a class="crm-control crm-control-primary" href="/assistant">Open CRAB Assistant</a>
-        </section>
-    }
     else if (reminders is not null)
     {
-        <div class="crm-today-summary" aria-label="Follow-up summary">
-            <span><strong>@overdue.Count</strong> overdue</span>
-            <span><strong>@dueToday.Count</strong> due today</span>
-            <span><strong>@upcoming.Count</strong> upcoming</span>
-        </div>
+        <section class="crm-today-summary" aria-label="Follow-up summary">
+            <a href="/today?filter=overdue" class="crm-today-summary-card @(SelectedFilter == "overdue" ? "is-selected" : "")">
+                <strong>@GlobalOverdueCount</strong>
+                <span>Overdue</span>
+            </a>
+            <a href="/today?filter=today" class="crm-today-summary-card @(SelectedFilter == "today" ? "is-selected" : "")">
+                <strong>@GlobalDueTodayCount</strong>
+                <span>Due today</span>
+            </a>
+            <a href="/today?filter=upcoming" class="crm-today-summary-card @(SelectedFilter == "upcoming" ? "is-selected" : "")">
+                <strong>@GlobalUpcomingCount</strong>
+                <span>Upcoming</span>
+            </a>
+            <a href="/today?filter=completed" class="crm-today-summary-card @(SelectedFilter == "completed" ? "is-selected" : "")">
+                <strong>@CompletedTodayCount</strong>
+                <span>Completed today</span>
+            </a>
+        </section>
 
-        @if (overdue.Count > 0)
+        <section class="crm-today-toolbar" aria-label="Follow-up filters">
+            <nav class="crm-today-filters" aria-label="Follow-up status">
+                <a href="/today" class="@(SelectedFilter == "all" ? "is-selected" : "")" aria-current="@(SelectedFilter == "all" ? "page" : null)">All</a>
+                <a href="/today?filter=overdue" class="@(SelectedFilter == "overdue" ? "is-selected" : "")" aria-current="@(SelectedFilter == "overdue" ? "page" : null)">Overdue</a>
+                <a href="/today?filter=today" class="@(SelectedFilter == "today" ? "is-selected" : "")" aria-current="@(SelectedFilter == "today" ? "page" : null)">Today</a>
+                <a href="/today?filter=upcoming" class="@(SelectedFilter == "upcoming" ? "is-selected" : "")" aria-current="@(SelectedFilter == "upcoming" ? "page" : null)">Upcoming</a>
+                <a href="/today?filter=completed" class="@(SelectedFilter == "completed" ? "is-selected" : "")" aria-current="@(SelectedFilter == "completed" ? "page" : null)">Completed</a>
+            </nav>
+            <label class="crm-today-search">
+                <span>Search follow-ups</span>
+                <input type="search" @bind="SearchText" @bind:event="oninput" placeholder="Customer, title, or ID" />
+            </label>
+        </section>
+
+        @if (editingReminder is not null)
+        {
+            <section class="crm-today-editor" aria-labelledby="today-editor-heading">
+                <div class="crm-today-editor-heading">
+                    <div>
+                        <p class="crm-eyebrow">Manage follow-up</p>
+                        <h2 id="today-editor-heading">Edit reminder</h2>
+                    </div>
+                    <button type="button" class="crm-icon-button" aria-label="Close edit form" title="Close edit form" @onclick="CancelEdit">×</button>
+                </div>
+                <form class="crm-today-edit-form" @onsubmit="SaveEditAsync" @onsubmit:preventDefault="true">
+                    <label>
+                        <span>Title</span>
+                        <input required maxlength="300" @bind="editTitle" />
+                    </label>
+                    <div class="crm-today-edit-date-row">
+                        <label>
+                            <span>Due date</span>
+                            <input type="date" required @bind="editDate" />
+                        </label>
+                        <label>
+                            <span>Due time</span>
+                            <input type="time" required @bind="editTime" />
+                        </label>
+                    </div>
+                    <label>
+                        <span>Note</span>
+                        <textarea maxlength="2000" rows="3" @bind="editNote"></textarea>
+                    </label>
+                    <div class="crm-today-preset-actions" aria-label="Reschedule shortcuts">
+                        <span>Reschedule</span>
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="() => SetEditPreset(0, Math.Min(CurrentLocalTime.Hour + 1, 23))">Later today</button>
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="() => SetEditPreset(1, 9)">Tomorrow morning</button>
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="SetNextBusinessDayPreset">Next business day</button>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(editErrorMessage))
+                    {
+                        <p class="crm-today-form-error" role="alert">@editErrorMessage</p>
+                    }
+                    @if (confirmPastDueSave)
+                    {
+                        <div class="crm-today-past-due-actions" role="group" aria-label="Past due time confirmation">
+                            <span>Choose another time or save this follow-up as overdue.</span>
+                            <button type="button" class="crm-control crm-control-secondary" @onclick="() => confirmPastDueSave = false">Choose another time</button>
+                            <button type="button" class="crm-control crm-control-primary" @onclick="() => SaveEditAsync(allowPastDue: true)">Save as overdue</button>
+                        </div>
+                    }
+                    <div class="crm-today-editor-actions">
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="CancelEdit">Cancel</button>
+                        <button type="submit" class="crm-control crm-control-primary" disabled="@isSavingEdit">@(isSavingEdit ? "Saving..." : "Save changes")</button>
+                    </div>
+                </form>
+            </section>
+        }
+
+        @if ((SelectedFilter is "all" or "overdue") && Overdue.Count > 0)
         {
             <TodayFollowUpList Title="Overdue"
-                            Description="Follow-ups that need attention now."
-                            Items="overdue"
-                            IsCompleting="isCompleting"
-                            OnOpen="OpenInAssistantAsync"
-                            OnComplete="CompleteAsync" />
+                               Description="Follow-ups that need attention now."
+                               Items="Overdue.Select(item => new TodayFollowUp(item, CustomerName(item))).ToArray()"
+                               PendingCompletionId="pendingCompletionId"
+                               IsCompleting="isCompleting"
+                               EditingId="editingReminder?.Id"
+                               OnOpenAssistant="OpenInAssistantAsync"
+                               OnEdit="BeginEdit"
+                               OnRequestComplete="RequestCompleteAsync"
+                               OnCancelComplete="CancelCompleteAsync"
+                               OnConfirmComplete="ConfirmCompleteAsync" />
         }
-
-        @if (dueToday.Count > 0)
+        @if ((SelectedFilter is "all" or "today") && DueToday.Count > 0)
         {
             <TodayFollowUpList Title="Today"
-                            Description="Follow-ups scheduled later today."
-                            Items="dueToday"
-                            IsCompleting="isCompleting"
-                            OnOpen="OpenInAssistantAsync"
-                            OnComplete="CompleteAsync" />
+                               Description="Follow-ups scheduled later today."
+                               Items="DueToday.Select(item => new TodayFollowUp(item, CustomerName(item))).ToArray()"
+                               PendingCompletionId="pendingCompletionId"
+                               IsCompleting="isCompleting"
+                               EditingId="editingReminder?.Id"
+                               OnOpenAssistant="OpenInAssistantAsync"
+                               OnEdit="BeginEdit"
+                               OnRequestComplete="RequestCompleteAsync"
+                               OnCancelComplete="CancelCompleteAsync"
+                               OnConfirmComplete="ConfirmCompleteAsync" />
         }
-
-        @if (upcoming.Count > 0)
+        @if ((SelectedFilter is "all" or "upcoming") && Upcoming.Count > 0)
         {
             <TodayFollowUpList Title="Upcoming"
-                            Description="Later active follow-ups."
-                            Items="upcoming"
-                            IsCompleting="isCompleting"
-                            OnOpen="OpenInAssistantAsync"
-                            OnComplete="CompleteAsync" />
+                               Description="Later active follow-ups."
+                               Items="Upcoming.Select(item => new TodayFollowUp(item, CustomerName(item))).ToArray()"
+                               PendingCompletionId="pendingCompletionId"
+                               IsCompleting="isCompleting"
+                               EditingId="editingReminder?.Id"
+                               OnOpenAssistant="OpenInAssistantAsync"
+                               OnEdit="BeginEdit"
+                               OnRequestComplete="RequestCompleteAsync"
+                               OnCancelComplete="CancelCompleteAsync"
+                               OnConfirmComplete="ConfirmCompleteAsync" />
+        }
+
+        @if ((SelectedFilter == "completed" || (SelectedFilter == "all" && ActiveMatching.Count == 0)) && CompletedMatching.Count > 0)
+        {
+            <section class="crm-today-section crm-today-completed" aria-labelledby="today-completed-heading">
+                <div class="crm-today-section-heading">
+                    <div>
+                        <p class="crm-eyebrow">History</p>
+                        <h2 id="today-completed-heading">Completed follow-ups</h2>
+                    </div>
+                    <span class="crm-today-count">@CompletedMatching.Count</span>
+                </div>
+                <ul class="crm-today-list">
+                    @foreach (var item in CompletedMatching)
+                    {
+                        <li id="today-reminder-@item.Id.ToString("D")" @key="item.Id" class="crm-today-reminder is-completed">
+                            <time datetime="@item.CompletedAtUtc?.ToString("O")" class="crm-today-time">@(item.CompletedAtUtc?.ToLocalTime().ToString("HH:mm") ?? "—")</time>
+                            <div class="crm-today-reminder-copy">
+                                <strong>@CustomerName(item)</strong>
+                                <span>@item.Title</span>
+                                <small>Completed @(item.CompletedAtUtc?.ToLocalTime().ToString("dd MMM yyyy · HH:mm") ?? "")</small>
+                            </div>
+                            <div class="crm-today-reminder-actions">
+                                @if (!string.IsNullOrWhiteSpace(item.CustomerId))
+                                {
+                                    <a class="crm-control crm-control-secondary" href="/workspace?customerId=@Uri.EscapeDataString(item.CustomerId)">Open customer</a>
+                                }
+                                @if (pendingReopenId == item.Id)
+                                {
+                                    <span class="crm-today-confirm-label">Reopen this follow-up?</span>
+                                    <button type="button" class="crm-control crm-control-secondary" @onclick="CancelReopenAsync">Keep completed</button>
+                                    <button type="button" class="crm-control crm-control-primary" disabled="@(isCompleting == item.Id)" @onclick="() => ConfirmReopenAsync(item)">@(isCompleting == item.Id ? "Reopening..." : "Reopen")</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="crm-control crm-control-secondary" @onclick="() => RequestReopenAsync(item)">Reopen</button>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (VisibleReminders.Count == 0)
+        {
+            <section class="crm-today-empty">
+                <p class="crm-eyebrow">Nothing matches this view</p>
+                <h2>@(SelectedFilter == "completed" ? "No completed follow-ups yet." : "No active follow-ups here.")</h2>
+                <p>Try another filter or search, or create a follow-up from a confirmed CRAB Assistant reminder proposal.</p>
+                <a class="crm-control crm-control-primary" href="/assistant">Open CRAB Assistant</a>
+            </section>
         }
     }
 </section>

@@ -13,19 +13,46 @@
         <ul class="crm-today-list">
             @foreach (var item in Items)
             {
-                <li @key="item.Reminder.Id" class="crm-today-reminder">
-                    <time datetime="@item.Reminder.DueAtUtc.ToString("O")" class="crm-today-time">@item.Reminder.DueAtUtc.ToLocalTime().ToString("HH:mm")</time>
+                var reminder = item.Reminder;
+                var isPending = PendingCompletionId == reminder.Id;
+                <li id="today-reminder-@reminder.Id.ToString("D")" @key="reminder.Id" class="crm-today-reminder @(EditingId == reminder.Id ? "is-editing" : "")">
+                    <time datetime="@reminder.DueAtUtc.ToString("O")" class="crm-today-time @DueClass(reminder)">@DueLabel(reminder)</time>
                     <div class="crm-today-reminder-copy">
                         <strong>@item.CustomerName</strong>
-                        <span>@item.Reminder.Title</span>
-                        @if (!string.IsNullOrWhiteSpace(item.Reminder.OpportunityId))
+                        <span>@reminder.Title</span>
+                        <small>Due @reminder.DueAtUtc.ToLocalTime().ToString("dd MMM yyyy · HH:mm")</small>
+                        @if (!string.IsNullOrWhiteSpace(reminder.OpportunityId))
                         {
-                            <small>Opportunity @item.Reminder.OpportunityId</small>
+                            <small>Opportunity @reminder.OpportunityId</small>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(reminder.Note))
+                        {
+                            <small class="crm-today-note">@reminder.Note</small>
                         }
                     </div>
                     <div class="crm-today-reminder-actions">
-                        <button type="button" class="crm-control crm-control-secondary" @onclick="() => OnOpen.InvokeAsync(item.Reminder)">Open in Assistant</button>
-                        <button type="button" class="crm-control" disabled="@(IsCompleting == item.Reminder.Id)" @onclick="() => OnComplete.InvokeAsync(item.Reminder)">@(IsCompleting == item.Reminder.Id ? "Completing..." : "Complete")</button>
+                        @if (!string.IsNullOrWhiteSpace(reminder.CustomerId))
+                        {
+                            <a class="crm-control crm-control-secondary" href="/workspace?customerId=@Uri.EscapeDataString(reminder.CustomerId)">Open customer</a>
+                        }
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="() => OnOpenAssistant.InvokeAsync(reminder)">Ask CRAB</button>
+                        @if (isPending)
+                        {
+                            <span class="crm-today-confirm-copy">
+                                <strong>@(IsEarly(reminder) ? "Mark this follow-up as done early?" : "Mark this follow-up as done?")</strong>
+                                @if (IsEarly(reminder))
+                                {
+                                    <small>Scheduled @reminder.DueAtUtc.ToLocalTime().ToString("dd MMM yyyy · HH:mm")</small>
+                                }
+                            </span>
+                            <button type="button" class="crm-control crm-control-secondary" @onclick="() => OnCancelComplete.InvokeAsync()">Keep</button>
+                            <button type="button" class="crm-control crm-control-primary" disabled="@(IsCompleting == reminder.Id)" @onclick="() => OnConfirmComplete.InvokeAsync(reminder)">@(IsCompleting == reminder.Id ? "Saving..." : "Confirm")</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="crm-control crm-control-secondary" @onclick="() => OnEdit.InvokeAsync(reminder)">Edit</button>
+                            <button type="button" class="crm-control crm-control-primary" disabled="@(IsCompleting == reminder.Id)" @onclick="() => OnRequestComplete.InvokeAsync(reminder)">Mark done</button>
+                        }
                     </div>
                 </li>
             }
@@ -44,13 +71,44 @@
     public IReadOnlyList<TodayFollowUp> Items { get; set; } = [];
 
     [Parameter]
+    public Guid? PendingCompletionId { get; set; }
+
+    [Parameter]
     public Guid? IsCompleting { get; set; }
 
     [Parameter]
-    public EventCallback<ReminderSummary> OnOpen { get; set; }
+    public Guid? EditingId { get; set; }
 
     [Parameter]
-    public EventCallback<ReminderSummary> OnComplete { get; set; }
+    public EventCallback<ReminderSummary> OnOpenAssistant { get; set; }
+
+    [Parameter]
+    public EventCallback<ReminderSummary> OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback<ReminderSummary> OnRequestComplete { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelComplete { get; set; }
+
+    [Parameter]
+    public EventCallback<ReminderSummary> OnConfirmComplete { get; set; }
 
     private string headingId => $"today-{Title.Replace(" ", "-", StringComparison.Ordinal).ToLowerInvariant()}";
+
+    private static string DueLabel(ReminderSummary reminder)
+    {
+        var delta = reminder.DueAtUtc - DateTimeOffset.UtcNow;
+        if (delta <= TimeSpan.Zero)
+        {
+            return "Overdue";
+        }
+
+        return reminder.DueAtUtc.ToLocalTime().ToString("HH:mm");
+    }
+
+    private static string DueClass(ReminderSummary reminder) =>
+        reminder.DueAtUtc <= DateTimeOffset.UtcNow ? "is-overdue" : string.Empty;
+
+    private static bool IsEarly(ReminderSummary reminder) => reminder.DueAtUtc > DateTimeOffset.UtcNow;
 }

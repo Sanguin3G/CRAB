@@ -10,7 +10,16 @@ public interface IReminderService
 
     Task<IReadOnlyList<ReminderSummary>> ListActiveAsync(CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<ReminderSummary>> ListAsync(CancellationToken cancellationToken = default);
+
     Task<ReminderSummary?> CompleteAsync(Guid reminderId, CancellationToken cancellationToken = default);
+
+    Task<ReminderSummary?> ReopenAsync(Guid reminderId, CancellationToken cancellationToken = default);
+
+    Task<ReminderSummary?> UpdateAsync(
+        Guid reminderId,
+        ReminderUpdateCommand command,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record ReminderCreateCommand(
@@ -19,6 +28,11 @@ public sealed record ReminderCreateCommand(
     string? CustomerId,
     string? OpportunityId,
     string? CampaignId,
+    string Title,
+    DateTimeOffset DueAtUtc,
+    string? Note);
+
+public sealed record ReminderUpdateCommand(
     string Title,
     DateTimeOffset DueAtUtc,
     string? Note);

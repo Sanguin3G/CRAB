@@ -6,6 +6,7 @@ using Crab.Api.Knowledge;
 using Crab.Api.Evaluation;
 using Crab.Api.Middleware;
 using Crab.Api.Reminders;
+using Crab.Api.Insights;
 using Crab.Api.Productivity;
 using System.Text.Json.Serialization;
 using Crab.Api.Persistence;
@@ -88,6 +89,7 @@ if (aiPostgresIsConfigured)
     builder.Services.AddSingleton<IAiAuditStore, PostgresAiAuditStore>();
 
     builder.Services.AddSingleton<IKnowledgeDocumentStore, KnowledgeDocumentStore>();
+    builder.Services.AddSingleton<IKnowledgeCatalog, KnowledgeCatalogService>();
     builder.Services.AddSingleton<IKnowledgeSearch, PgvectorKnowledgeSearch>();
     builder.Services.AddScoped<KnowledgeIngestionService>();
     builder.Services.AddSingleton<IReminderService, ReminderService>();
@@ -100,6 +102,7 @@ else
 {
     builder.Services.AddSingleton<IAiAuditStore, NullAiAuditStore>();
     builder.Services.AddSingleton<IKnowledgeSearch, UnavailableKnowledgeSearch>();
+    builder.Services.AddSingleton<IKnowledgeCatalog, UnavailableKnowledgeCatalog>();
     builder.Services.AddSingleton<IReminderService, UnavailableReminderService>();
     builder.Services.AddSingleton<IApprovedEmailActionStore, UnavailableApprovedEmailActionStore>();
     builder.Services.AddSingleton<IDraftMeasurementService, UnavailableDraftMeasurementService>();
@@ -109,6 +112,7 @@ builder.Services.AddSingleton<IGeminiChatClientFactory, GeminiChatClientFactory>
 builder.Services.AddSingleton<IEvaluationReportReader, FileEvaluationReportReader>();
 builder.Services.AddSingleton<ICrabAgentService, CrabAgentService>();
 builder.Services.AddSingleton<CrmContextSnapshotService>();
+builder.Services.AddSingleton<RelationshipInsightsService>();
 builder.Services.AddSingleton<KnowledgeManifestLoader>();
 builder.Services.AddSingleton<KnowledgePathResolver>();
 builder.Services.AddSingleton<MarkdownKnowledgeChunker>();

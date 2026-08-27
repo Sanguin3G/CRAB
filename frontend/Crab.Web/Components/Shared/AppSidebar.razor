@@ -46,10 +46,18 @@
                 <span class="crm-sidebar-expandable">CRAB Assistant</span>
                 <span class="crm-nav-link-badge crm-sidebar-expandable">Ready</span>
             </NavLink>
+            <NavLink href="/knowledge" class="crm-nav-link" title="Knowledge Center" aria-label="Knowledge Center" @onclick="OnCloseMenu">
+                <CrabIcon Name="book" />
+                <span class="crm-sidebar-expandable">Knowledge Center</span>
+            </NavLink>
         </div>
 
         <div class="crm-nav-group">
             <p class="crm-nav-label crm-sidebar-expandable">Insights</p>
+            <NavLink href="/relationship-insights" class="crm-nav-link" title="Relationship Insights" aria-label="Relationship Insights" @onclick="OnCloseMenu">
+                <CrabIcon Name="chart" />
+                <span class="crm-sidebar-expandable">Relationship Insights</span>
+            </NavLink>
             <NavLink href="/evaluation" class="crm-nav-link" title="Evaluation" aria-label="Evaluation" @onclick="OnCloseMenu">
                 <CrabIcon Name="check" />
                 <span class="crm-sidebar-expandable">Evaluation</span>

@@ -9,6 +9,8 @@ using Crab.Contracts.Campaigns;
 using Crab.Contracts.Email;
 using Crab.Contracts.Reminders;
 using Crab.Contracts.Evaluation;
+using Crab.Contracts.Insights;
+using Crab.Contracts.Knowledge;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crab.Web.ApiClients;
@@ -258,6 +260,40 @@ public sealed class CrabApiClient(HttpClient httpClient)
             "/api/reminders/active",
             cancellationToken);
 
+    public async Task<IReadOnlyList<ReminderSummary>> GetRemindersAsync(
+        CancellationToken cancellationToken = default) =>
+        await GetRequiredAsync<IReadOnlyList<ReminderSummary>>(
+            "/api/reminders",
+            cancellationToken);
+
+    public Task<RelationshipInsightsSummary> GetRelationshipInsightsAsync(
+        CancellationToken cancellationToken = default) =>
+        GetRequiredAsync<RelationshipInsightsSummary>(
+            "/api/relationship-insights",
+            cancellationToken);
+
+    public Task<IReadOnlyList<KnowledgeDocumentCatalogItem>> GetKnowledgeAsync(
+        string? query = null,
+        string? category = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryParameters = new List<KeyValuePair<string, string?>>();
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            queryParameters.Add(new("query", query.Trim()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            queryParameters.Add(new("category", category.Trim()));
+        }
+
+        var requestUri = queryParameters.Count == 0
+            ? "/api/knowledge"
+            : QueryHelpers.AddQueryString("/api/knowledge", queryParameters);
+        return GetRequiredAsync<IReadOnlyList<KnowledgeDocumentCatalogItem>>(requestUri, cancellationToken);
+    }
+
     public async Task<ReminderSummary?> CompleteReminderAsync(
         Guid reminderId,
         CancellationToken cancellationToken = default)
@@ -265,6 +301,46 @@ public sealed class CrabApiClient(HttpClient httpClient)
         using var response = await httpClient.PostAsync(
             $"/api/reminders/{reminderId}/complete",
             content: null,
+            cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<ReminderSummary>(response, cancellationToken);
+    }
+
+    public async Task<ReminderSummary?> ReopenReminderAsync(
+        Guid reminderId,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsync(
+            $"/api/reminders/{reminderId}/reopen",
+            content: null,
+            cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<ReminderSummary>(response, cancellationToken);
+    }
+
+    public async Task<ReminderSummary?> UpdateReminderAsync(
+        Guid reminderId,
+        string title,
+        DateTimeOffset dueAtUtc,
+        string? note,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PutAsJsonAsync(
+            $"/api/reminders/{reminderId}",
+            new { Title = title, DueAtUtc = dueAtUtc, Note = note },
+            JsonOptions,
             cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)

@@ -7,6 +7,10 @@ internal sealed class AssistantScrollInterop(IJSRuntime js) : IAsyncDisposable
 {
     private const string ModulePath = "./Components/Workspace/AssistantPanel.razor.js";
     private const string ScrollMethod = "scrollIntoView";
+    private const string ScrollToIdMethod = "scrollToId";
+    private const string IsNearBottomMethod = "isNearBottom";
+    private const string ObserveConversationMethod = "observeConversationScroll";
+    private const string ScrollToLatestMethod = "scrollToLatest";
     private const string CopyMethod = "copyText";
     private const string ObserveWorkRailMethod = "observeWorkRailPresentation";
     private const string WorkRailDrawerMethod = "isWorkRailDrawer";
@@ -21,6 +25,27 @@ internal sealed class AssistantScrollInterop(IJSRuntime js) : IAsyncDisposable
     {
         var currentModule = await GetModuleAsync();
         await currentModule.InvokeVoidAsync(ScrollMethod, element);
+    }
+
+    public async ValueTask<bool> ScrollToIdAsync(string id)
+    {
+        var currentModule = await GetModuleAsync();
+        return await currentModule.InvokeAsync<bool>(ScrollToIdMethod, id);
+    }
+
+    public async ValueTask<bool> InitializeConversationScrollAsync(
+        DotNetObjectReference<AssistantPanel> component,
+        ElementReference element)
+    {
+        var currentModule = await GetModuleAsync();
+        await currentModule.InvokeVoidAsync(ObserveConversationMethod, component, element);
+        return await currentModule.InvokeAsync<bool>(IsNearBottomMethod, element);
+    }
+
+    public async ValueTask ScrollToLatestAsync(ElementReference element)
+    {
+        var currentModule = await GetModuleAsync();
+        await currentModule.InvokeVoidAsync(ScrollToLatestMethod, element);
     }
 
     public async ValueTask<bool> CopyTextAsync(string text)

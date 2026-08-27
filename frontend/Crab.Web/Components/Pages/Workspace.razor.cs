@@ -19,9 +19,9 @@ public partial class Workspace
 
     private AssistantLayoutMode assistantLayoutMode = AssistantLayoutMode.Docked;
 
-    private Task SetActiveCustomerAsync(CustomerDetails? customer)
+    private Task SetWorkspaceCustomerAsync(CustomerDetails? customer)
     {
-        AssistantState.SetActiveCustomer(customer);
+        AssistantState.SetWorkspaceCustomer(customer);
         return Task.CompletedTask;
     }
 

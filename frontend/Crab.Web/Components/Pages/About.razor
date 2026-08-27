@@ -1,0 +1,78 @@
+@page "/about"
+
+<PageTitle>CRAB · About</PageTitle>
+
+<section class="crm-page-shell crm-about-page" aria-labelledby="about-heading">
+    <header class="crm-about-hero">
+        <div>
+            <p class="crm-eyebrow">About CRAB</p>
+            <h1 id="about-heading" class="crm-page-title">Customer Relationship Assistant for Banking</h1>
+            <p class="crm-page-subtitle">CRAB helps relationship managers understand customer context, prepare useful work, and keep follow-ups visible—while leaving consequential decisions and actions with the RM.</p>
+        </div>
+        <div class="crm-about-hero-actions">
+            <a href="/assistant" class="crm-control crm-control-primary">Open CRAB Assistant</a>
+            <a href="https://github.com/Sanguin3G/CRAB" class="crm-control crm-control-secondary" target="_blank" rel="noreferrer">View project on GitHub ↗</a>
+        </div>
+    </header>
+
+    <div class="crm-about-grid">
+        <section class="crm-about-card crm-about-card-wide" aria-labelledby="about-helps-heading">
+            <p class="crm-eyebrow">How CRAB helps</p>
+            <h2 id="about-helps-heading">A focused RM workstation</h2>
+            <div class="crm-about-help-list">
+                <article><strong>Understand customers</strong><span>Review current synthetic CRM facts, opportunities, interactions, and campaigns through the normal application path.</span></article>
+                <article><strong>Prepare relationship work</strong><span>Turn a grounded conversation into a Next Best Action, editable email draft, call script, or follow-up proposal.</span></article>
+                <article><strong>Use approved guidance</strong><span>Ask CRAB to ground product and consultation questions in the approved demonstration knowledge library.</span></article>
+                <article><strong>Stay on top of follow-ups</strong><span>Use the concise Assistant rail for a glance, then manage the full workload in Today / Follow-ups.</span></article>
+            </div>
+        </section>
+
+        <section class="crm-about-card" aria-labelledby="about-sources-heading">
+            <p class="crm-eyebrow">Where answers come from</p>
+            <h2 id="about-sources-heading">Clear sources, not hidden guesses</h2>
+            <dl class="crm-about-definition-list">
+                <div><dt>Current customer information</dt><dd>Connected local CRM simulation.</dd></div>
+                <div><dt>Approved guidance</dt><dd>CRAB’s synthetic knowledge library.</dd></div>
+                <div><dt>Conversation context</dt><dd>Customer, opportunity, and campaign references during the current workspace session.</dd></div>
+            </dl>
+        </section>
+
+        <section class="crm-about-card" aria-labelledby="about-control-heading">
+            <p class="crm-eyebrow">You stay in control</p>
+            <h2 id="about-control-heading">Human approval remains explicit</h2>
+            <ul class="crm-about-list">
+                <li>Email: CRAB drafts, the RM edits, then explicitly selects Approve &amp; Send.</li>
+                <li>Follow-ups: CRAB may propose details, but the RM explicitly creates the persisted reminder.</li>
+                <li>The Assistant reads CRM facts; it does not modify CRM records.</li>
+            </ul>
+        </section>
+
+        <section class="crm-about-card" aria-labelledby="about-demo-heading">
+            <p class="crm-eyebrow">Demo environment</p>
+            <h2 id="about-demo-heading">Built for a local demonstration</h2>
+            <ul class="crm-about-list">
+                <li>All customer records and guidance are synthetic.</li>
+                <li>The workspace access screen is a presentation lock, not production authentication.</li>
+                <li>Mailpit is used only for local demonstration email delivery.</li>
+                <li>Current conversations are temporary—not permanent prototype chat history.</li>
+            </ul>
+        </section>
+
+        <section class="crm-about-card crm-about-card-wide" aria-labelledby="about-boundaries-heading">
+            <p class="crm-eyebrow">What CRAB does not do</p>
+            <h2 id="about-boundaries-heading">Useful support, clear boundaries</h2>
+            <div class="crm-about-boundaries">
+                <span>Does not autonomously send customer communication.</span>
+                <span>Does not make a final suitability decision.</span>
+                <span>Does not replace approved policy or professional judgment.</span>
+                <span>Does not permanently store prototype chats.</span>
+            </div>
+            <p class="crm-about-session-note">An in-progress conversation survives navigation and reload during the active browser workspace session. It clears with New Conversation, sign-out, a browser-session end, or an application restart.</p>
+        </section>
+    </div>
+
+    <nav class="crm-about-links" aria-label="About CRAB links">
+        <a href="/evaluation">View Evaluation</a>
+        <a href="/knowledge">Open Knowledge Center</a>
+    </nav>
+</section>

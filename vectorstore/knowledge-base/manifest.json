@@ -30,6 +30,37 @@
       "title": "Demo RM Product Consultation Guidance",
       "category": "rm-guidance",
       "version": "1.0"
+    },
+    {
+      "sourceKey": "sme-business-protection-demo-v1",
+      "path": "products/sme-business-protection-demo.md",
+      "title": "Demo SME Business Protection Guidance",
+      "category": "insurance",
+      "productCode": "INS-002",
+      "version": "1.0"
+    },
+    {
+      "sourceKey": "savings-goal-planning-guidance-demo-v1",
+      "path": "guidance/savings-goal-planning-guidance.md",
+      "title": "Demo Savings and Goal Planning Guidance",
+      "category": "savings",
+      "productCode": "SAV-001",
+      "version": "1.0"
+    },
+    {
+      "sourceKey": "lending-consultation-guidance-demo-v1",
+      "path": "guidance/lending-consultation-guidance.md",
+      "title": "Demo Lending Consultation Guidance",
+      "category": "lending",
+      "productCode": "LOAN-001",
+      "version": "1.0"
+    },
+    {
+      "sourceKey": "campaign-communication-guidance-demo-v1",
+      "path": "guidance/campaign-communication-guidance.md",
+      "title": "Demo Campaign Follow-up and Customer Communication Guidance",
+      "category": "communication",
+      "version": "1.0"
     }
   ]
 }

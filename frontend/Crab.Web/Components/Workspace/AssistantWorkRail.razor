@@ -89,7 +89,16 @@
                                         </div>
                                         <div class="crm-assistant-work-rail-item-actions">
                                             <button type="button" class="crm-assistant-work-rail-open" @onclick="() => OnOpenReminder.InvokeAsync(item)">Open</button>
-                                            <button type="button" class="crm-assistant-work-rail-done" disabled="@(CompletingReminderId == item.Id)" @onclick="() => OnCompleteReminder.InvokeAsync(item.Id)">@(CompletingReminderId == item.Id ? "..." : "Done")</button>
+                                            @if (PendingCompletionId == item.Id)
+                                            {
+                                                <span class="crm-assistant-work-rail-confirm-label">Mark done?</span>
+                                                <button type="button" class="crm-assistant-work-rail-keep" @onclick="() => OnCancelComplete.InvokeAsync()">Keep</button>
+                                                <button type="button" class="crm-assistant-work-rail-done" disabled="@(CompletingReminderId == item.Id)" @onclick="() => OnConfirmComplete.InvokeAsync(item.Id)">@(CompletingReminderId == item.Id ? "..." : "Confirm")</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="crm-assistant-work-rail-done" disabled="@(CompletingReminderId == item.Id)" @onclick="() => OnRequestComplete.InvokeAsync(item.Id)">@(CompletingReminderId == item.Id ? "..." : "Mark done")</button>
+                                            }
                                         </div>
                                     </article>
                                 }

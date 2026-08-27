@@ -26,10 +26,19 @@ public partial class AssistantWorkRail
     public Guid? CompletingReminderId { get; set; }
 
     [Parameter]
+    public Guid? PendingCompletionId { get; set; }
+
+    [Parameter]
     public EventCallback<ReminderSummary> OnOpenReminder { get; set; }
 
     [Parameter]
-    public EventCallback<Guid> OnCompleteReminder { get; set; }
+    public EventCallback<Guid> OnRequestComplete { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnConfirmComplete { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelComplete { get; set; }
 
     [Parameter]
     public EventCallback<Guid> OnOpenArtifact { get; set; }

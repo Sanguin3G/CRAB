@@ -98,6 +98,7 @@ public partial class MainLayout : IAsyncDisposable
     {
         conversationStore.Remove(assistantState.ConversationId);
         assistantState.StartNewConversation(preferences.Current);
+        assistantState.ClearWorkspaceCustomer();
         await conversationSessionInterop.ClearAsync();
         await demoWorkspaceSession.SignOutAsync();
         await CloseMenusAsync();

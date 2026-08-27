@@ -81,6 +81,7 @@ public partial class AssistantPanel : IAsyncDisposable
     private IReadOnlyDictionary<string, string> reminderCustomerNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private bool remindersLoading;
     private Guid? completingReminderId;
+    private Guid? pendingRailCompletionId;
     private bool workRailCollapsed;
     private readonly Dictionary<Guid, ElementReference> messageElementReferences = [];
     private AssistantScrollInterop? scrollInterop;
@@ -94,10 +95,13 @@ public partial class AssistantPanel : IAsyncDisposable
     private DotNetObjectReference<AssistantPanel>? componentReference;
     private string? railNavigationMessage;
     private bool workRailCollapsedByUser;
+    private ElementReference messagesElement;
+    private bool showJumpToLatest;
+    private bool messagesChanged;
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
 
-    private CustomerDetails? WorkspaceCustomer => ConversationState.ActiveCustomer;
+    private WorkspaceCustomerReference? WorkspaceCustomer => ConversationState.WorkspaceCustomer;
 
     private string? WorkspaceRecordCustomerId =>
         ConversationState.Context?.Customer?.Id ?? WorkspaceCustomer?.Id;
@@ -123,7 +127,7 @@ public partial class AssistantPanel : IAsyncDisposable
             }
             else if (WorkspaceCustomer is not null)
             {
-                references.Add($"{WorkspaceCustomer.FullName} · {WorkspaceCustomer.Id}");
+                references.Add($"Workspace selection: {WorkspaceCustomer.FullName} · {WorkspaceCustomer.Id}");
             }
 
             if (context?.Opportunity is not null)
@@ -275,24 +279,40 @@ public partial class AssistantPanel : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
-        {
-            return;
-        }
-
-        if (LayoutMode == AssistantLayoutMode.Focus)
+        if (firstRender)
         {
             scrollInterop = new AssistantScrollInterop(Js);
             componentReference = DotNetObjectReference.Create(this);
-            workRailCollapsed = await scrollInterop.InitializeWorkRailPresentationAsync(componentReference);
+            var nearBottom = await scrollInterop.InitializeConversationScrollAsync(componentReference, messagesElement);
+            showJumpToLatest = !nearBottom;
+
+            if (LayoutMode == AssistantLayoutMode.Focus)
+            {
+                workRailCollapsed = await scrollInterop.InitializeWorkRailPresentationAsync(componentReference);
+            }
+
+            await Preferences.EnsureLoadedAsync();
+            ConversationState.Initialize(Preferences.Current);
+            await RestoreConversationAsync();
+            preferencesLoaded = true;
+            await RefreshActiveRemindersAsync();
+            await InvokeAsync(StateHasChanged);
         }
 
-        await Preferences.EnsureLoadedAsync();
-        ConversationState.Initialize(Preferences.Current);
-        await RestoreConversationAsync();
-        preferencesLoaded = true;
-        await RefreshActiveRemindersAsync();
-        await InvokeAsync(StateHasChanged);
+        if (messagesChanged)
+        {
+            messagesChanged = false;
+            if (!showJumpToLatest)
+            {
+                try
+                {
+                    await scrollInterop!.ScrollToLatestAsync(messagesElement);
+                }
+                catch (JSDisconnectedException)
+                {
+                }
+            }
+        }
     }
 
     private async Task SubmitAsync()
@@ -356,10 +376,12 @@ public partial class AssistantPanel : IAsyncDisposable
 
             ConversationState.SetConversationId(response.ConversationId);
             ConversationState.AddAgentMessage(response);
-            await RefreshWorkspaceCustomerAsync(response);
             retryMessage = null;
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
+        {
+        }
+        catch (JSDisconnectedException)
         {
         }
         catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
@@ -529,30 +551,6 @@ public partial class AssistantPanel : IAsyncDisposable
         return InvokeAsync(StateHasChanged);
     }
 
-    private async Task RefreshWorkspaceCustomerAsync(ChatResponse response)
-    {
-        var customerId = response.Context?.Customer?.Id;
-        if (string.IsNullOrWhiteSpace(customerId) ||
-            string.Equals(ConversationState.ActiveCustomer?.Id, customerId, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        try
-        {
-            var customer = await CrabApiClient.GetCustomerAsync(customerId, lifetimeCts.Token);
-            if (customer is not null)
-            {
-                ConversationState.SetActiveCustomer(customer);
-            }
-        }
-        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
-        {
-            // A valid MCP-backed answer and its references are still shown if this
-            // optional current-facts orientation projection is temporarily unavailable.
-        }
-    }
-
     private async void OnWorkspaceStateChanged()
     {
         try
@@ -564,6 +562,7 @@ public partial class AssistantPanel : IAsyncDisposable
                 await ConversationSessionInterop.SaveAsync(conversationId);
             }
 
+            messagesChanged = true;
             await InvokeAsync(async () =>
             {
                 await RefreshActiveRemindersAsync();
@@ -571,6 +570,9 @@ public partial class AssistantPanel : IAsyncDisposable
             });
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
+        {
+        }
+        catch (JSDisconnectedException)
         {
         }
     }
@@ -631,22 +633,31 @@ public partial class AssistantPanel : IAsyncDisposable
             .ToDictionary(item => item.id, item => item.name!, StringComparer.OrdinalIgnoreCase);
     }
 
-    private async Task OpenReminderInAssistantAsync(ReminderSummary reminder)
+    private Task OpenReminderFromRailAsync(ReminderSummary reminder)
     {
-        var customer = !string.IsNullOrWhiteSpace(reminder.CustomerId) && reminderCustomerNames.TryGetValue(reminder.CustomerId, out var name)
-            ? name
-            : reminder.CustomerId ?? "this customer";
-        var customerReference = string.IsNullOrWhiteSpace(reminder.CustomerId)
-            ? customer
-            : $"{customer} ({reminder.CustomerId})";
-        var prompt = $"M\u1edf h\u1ed3 s\u01a1 kh\u00e1ch h\u00e0ng {customerReference}. T\u00f4i c\u1ea7n theo d\u00f5i: {reminder.Title}";
-        Navigation.NavigateTo($"/assistant?prompt={Uri.EscapeDataString(prompt)}");
-        await Task.CompletedTask;
+        Navigation.NavigateTo($"/today?reminderId={reminder.Id:D}");
+        return Task.CompletedTask;
+    }
+
+    private Task RequestCompleteReminderFromRailAsync(Guid reminderId)
+    {
+        if (completingReminderId is null)
+        {
+            pendingRailCompletionId = reminderId;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task CancelCompleteReminderFromRailAsync()
+    {
+        pendingRailCompletionId = null;
+        return Task.CompletedTask;
     }
 
     private async Task CompleteReminderFromRailAsync(Guid reminderId)
     {
-        if (completingReminderId is not null)
+        if (completingReminderId is not null || pendingRailCompletionId != reminderId)
         {
             return;
         }
@@ -669,6 +680,7 @@ public partial class AssistantPanel : IAsyncDisposable
         finally
         {
             completingReminderId = null;
+            pendingRailCompletionId = null;
         }
     }
 
@@ -696,6 +708,16 @@ public partial class AssistantPanel : IAsyncDisposable
         });
     }
 
+    [JSInvokable]
+    public async Task OnConversationScrollPositionChanged(bool nearBottom)
+    {
+        await InvokeAsync(() =>
+        {
+            showJumpToLatest = !nearBottom;
+            StateHasChanged();
+        });
+    }
+
     private void UpdateMessage(ChangeEventArgs eventArgs) =>
         composer.Message = eventArgs.Value?.ToString() ?? string.Empty;
 
@@ -707,9 +729,25 @@ public partial class AssistantPanel : IAsyncDisposable
         }
     }
 
-    private Task OpenArtifactAsync(Guid artifactId) =>
-        ScrollToMessageAsync(ConversationState.Messages.LastOrDefault(message =>
+    private async Task OpenArtifactAsync(Guid artifactId)
+    {
+        railNavigationMessage = null;
+        try
+        {
+            scrollInterop ??= new AssistantScrollInterop(Js);
+            if (await scrollInterop.ScrollToIdAsync($"assistant-artifact-{artifactId:D}"))
+            {
+                return;
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        await ScrollToMessageAsync(ConversationState.Messages.LastOrDefault(message =>
             !message.IsUser && message.Artifacts.Any(artifact => artifact.Id == artifactId))?.Id);
+    }
 
     private async Task CopyMessageAsync(AssistantMessage message)
     {
@@ -744,6 +782,19 @@ public partial class AssistantPanel : IAsyncDisposable
         {
             scrollInterop ??= new AssistantScrollInterop(Js);
             await scrollInterop.ScrollIntoViewAsync(element);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task JumpToLatestAsync()
+    {
+        try
+        {
+            scrollInterop ??= new AssistantScrollInterop(Js);
+            await scrollInterop.ScrollToLatestAsync(messagesElement);
+            showJumpToLatest = false;
         }
         catch (JSDisconnectedException)
         {

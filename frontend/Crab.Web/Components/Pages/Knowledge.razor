@@ -1,0 +1,95 @@
+@page "/knowledge"
+
+<PageTitle>CRAB · Knowledge Center</PageTitle>
+
+<section class="crm-page-shell crm-knowledge-page" aria-labelledby="knowledge-heading">
+    <header class="crm-page-heading crm-knowledge-heading">
+        <div>
+            <p class="crm-eyebrow">Intelligence</p>
+            <h1 id="knowledge-heading" class="crm-page-title">Knowledge Center</h1>
+            <p class="crm-page-subtitle">Approved guidance available to CRAB through the same knowledge corpus used for grounded answers.</p>
+        </div>
+        <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync" disabled="@isLoading">
+            @(isLoading ? "Refreshing..." : "Refresh catalog")
+        </button>
+    </header>
+
+    <p class="crm-knowledge-disclosure">All guidance shown here is synthetic demonstration content. It supports this local prototype and does not represent real Bank A policy.</p>
+
+    <section class="crm-knowledge-toolbar" aria-label="Knowledge filters">
+        <form @onsubmit="ApplySearchAsync" @onsubmit:preventDefault="true" class="crm-knowledge-search">
+            <label>
+                <span>Search approved guidance</span>
+                <input type="search" @bind="searchText" placeholder="Title, category, or topic" />
+            </label>
+            <button type="submit" class="crm-control crm-control-primary" disabled="@isLoading">Search</button>
+        </form>
+        <nav class="crm-knowledge-filters" aria-label="Knowledge categories">
+            <button type="button" class="@(selectedCategory.Length == 0 ? "is-selected" : "")" aria-pressed="@(selectedCategory.Length == 0)" @onclick="() => SelectCategoryAsync(string.Empty)">All</button>
+            @foreach (var category in Categories)
+            {
+                <button type="button" class="@(string.Equals(selectedCategory, category, StringComparison.OrdinalIgnoreCase) ? "is-selected" : "")" aria-pressed="@(string.Equals(selectedCategory, category, StringComparison.OrdinalIgnoreCase))" @onclick="() => SelectCategoryAsync(category)">@CategoryLabel(category)</button>
+            }
+        </nav>
+    </section>
+
+    @if (isLoading && documents is null)
+    {
+        <section class="crm-page-state" aria-live="polite"><p>Loading approved guidance...</p></section>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <section class="crm-page-state crm-page-state-error" role="alert">
+            <p>@errorMessage</p>
+            <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync">Try again</button>
+        </section>
+    }
+    else if (documents is { Count: 0 })
+    {
+        <section class="crm-page-state"><p>No approved documents match this search.</p></section>
+    }
+    else if (documents is not null)
+    {
+        <div class="crm-knowledge-list">
+            @foreach (var document in documents)
+            {
+                <article @key="document.Id" class="crm-knowledge-card">
+                    <div class="crm-knowledge-card-header">
+                        <div>
+                            <p class="crm-eyebrow">@CategoryLabel(document.Category)</p>
+                            <h2>@document.Title</h2>
+                            <p>@ConcisePreview(document.Title, document.Preview)</p>
+                        </div>
+                        <span class="crm-knowledge-version">@(document.Version is null ? "Current" : $"v{document.Version}")</span>
+                    </div>
+                    <div class="crm-knowledge-meta">
+                        <span>@document.SourceReference</span>
+                        <span>@document.ChunkCount sections</span>
+                    </div>
+                    <div class="crm-knowledge-actions">
+                        <button type="button" class="crm-control crm-control-secondary" @onclick="() => ToggleDetails(document.Id)">@(expandedDocumentId == document.Id ? "Hide details" : "Details")</button>
+                        <button type="button" class="crm-control crm-control-primary" @onclick="() => AskCrab(document)">Ask CRAB</button>
+                    </div>
+                    @if (expandedDocumentId == document.Id)
+                    {
+                        <div class="crm-knowledge-details" aria-label="@document.Title details">
+                            <dl>
+                                <div><dt>Source key</dt><dd>@document.SourceKey</dd></div>
+                                @if (!string.IsNullOrWhiteSpace(document.Category))
+                                {
+                                    <div><dt>Category</dt><dd>@CategoryLabel(document.Category)</dd></div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(document.ProductCode))
+                                {
+                                    <div><dt>Product</dt><dd>@document.ProductCode</dd></div>
+                                }
+                                <div><dt>Sections</dt><dd>@document.ChunkCount</dd></div>
+                                <div><dt>Updated</dt><dd>@document.UpdatedAtUtc.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
+                            </dl>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>

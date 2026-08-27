@@ -18,7 +18,12 @@ public sealed class AssistantWorkspaceState
 
     public ReasoningPreference ConversationReasoning { get; private set; } = ReasoningPreference.Automatic;
 
-    public CustomerDetails? ActiveCustomer { get; private set; }
+    /// <summary>
+    /// The record explicitly selected in Customer Workspace. This is UI state,
+    /// not agent conversation context, and exists so convenience prompts can
+    /// name the selected customer without silently assigning CRM references.
+    /// </summary>
+    public WorkspaceCustomerReference? WorkspaceCustomer { get; private set; }
 
     /// <summary>
     /// Server-projected references from the current CRAB conversation. This is
@@ -53,7 +58,6 @@ public sealed class AssistantWorkspaceState
         Messages.Clear();
         ArtifactActions.Clear();
         Context = null;
-        ActiveCustomer = null;
         ConversationProfile = preferences.DefaultModel;
         ConversationReasoning = preferences.Reasoning;
         IsInitialized = true;
@@ -66,6 +70,7 @@ public sealed class AssistantWorkspaceState
             ConversationProfile,
             ConversationReasoning,
             Context,
+            WorkspaceCustomer,
             Messages.ToArray(),
             ArtifactActions.ToDictionary());
 
@@ -75,7 +80,7 @@ public sealed class AssistantWorkspaceState
         ConversationProfile = snapshot.ConversationProfile;
         ConversationReasoning = snapshot.ConversationReasoning;
         Context = snapshot.Context;
-        ActiveCustomer = null;
+        WorkspaceCustomer = snapshot.WorkspaceCustomer;
         Messages.Clear();
         Messages.AddRange(snapshot.Messages);
         ArtifactActions.Clear();
@@ -94,9 +99,22 @@ public sealed class AssistantWorkspaceState
         NotifyChanged();
     }
 
-    public void SetActiveCustomer(CustomerDetails? customer)
+    public void SetWorkspaceCustomer(CustomerDetails? customer)
     {
-        ActiveCustomer = customer;
+        WorkspaceCustomer = customer is null
+            ? null
+            : new WorkspaceCustomerReference(customer.Id, customer.FullName);
+        NotifyChanged();
+    }
+
+    public void ClearWorkspaceCustomer()
+    {
+        if (WorkspaceCustomer is null)
+        {
+            return;
+        }
+
+        WorkspaceCustomer = null;
         NotifyChanged();
     }
 
@@ -145,8 +163,11 @@ public sealed record AssistantWorkspaceSnapshot(
     CrabModelProfile ConversationProfile,
     ReasoningPreference ConversationReasoning,
     CrmContextSnapshot? Context,
+    WorkspaceCustomerReference? WorkspaceCustomer,
     IReadOnlyList<AssistantMessage> Messages,
     IReadOnlyDictionary<Guid, AssistantArtifactActionState> ArtifactActions);
+
+public sealed record WorkspaceCustomerReference(string Id, string FullName);
 
 public sealed record AssistantMessage(
     Guid Id,

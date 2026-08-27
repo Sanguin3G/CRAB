@@ -62,6 +62,14 @@
                 <span>Settings</span>
             </NavLink>
 
+            <NavLink href="/about"
+                     class="crm-user-menu-item"
+                     role="menuitem"
+                     @onclick="OnCloseMenu">
+                <CrabIcon Name="assistant" />
+                <span>About CRAB</span>
+            </NavLink>
+
             <div class="crm-menu-divider" role="separator"></div>
 
             <button type="button" class="crm-user-menu-item" role="menuitem" @onclick="OnSignOut">

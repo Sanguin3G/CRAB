@@ -80,7 +80,7 @@ public sealed class AssistantWorkspaceStateTests
     }
 
     [Fact]
-    public void New_conversation_clears_workspace_customer_and_agent_evidence()
+    public void New_conversation_clears_agent_evidence_but_retains_explicit_workspace_selection()
     {
         var state = new AssistantWorkspaceState();
         var customer = new Crab.Contracts.Customers.CustomerDetails(
@@ -97,7 +97,7 @@ public sealed class AssistantWorkspaceStateTests
             [],
             new CrmContextSnapshot(new CrmContextReference("CUS-009", "Demo customer"), null, null));
 
-        state.SetActiveCustomer(customer);
+        state.SetWorkspaceCustomer(customer);
         state.AddAgentMessage(new ChatResponse(
             Guid.NewGuid(),
             "Grounded answer",
@@ -110,7 +110,7 @@ public sealed class AssistantWorkspaceStateTests
 
         state.StartNewConversation(new UserPreferences());
 
-        Assert.Null(state.ActiveCustomer);
+        Assert.Equal(new WorkspaceCustomerReference("CUS-009", "Demo customer"), state.WorkspaceCustomer);
         Assert.Empty(state.Messages);
     }
 
@@ -121,7 +121,27 @@ public sealed class AssistantWorkspaceStateTests
         var notifications = 0;
         state.Changed += () => notifications++;
 
-        state.SetActiveCustomer(new Crab.Contracts.Customers.CustomerDetails(
+        var customer = new Crab.Contracts.Customers.CustomerDetails(
+            "CUS-009",
+            "Demo customer",
+            "Priority",
+            "d***@example.com",
+            "***",
+            "rm-demo-01",
+            [],
+            []);
+        state.SetWorkspaceCustomer(customer);
+        state.StartNewConversation(new UserPreferences());
+
+        Assert.Equal(2, notifications);
+        Assert.Equal(new WorkspaceCustomerReference("CUS-009", "Demo customer"), state.WorkspaceCustomer);
+    }
+
+    [Fact]
+    public void Snapshot_restore_retains_only_the_workspace_customer_reference()
+    {
+        var state = new AssistantWorkspaceState();
+        state.SetWorkspaceCustomer(new Crab.Contracts.Customers.CustomerDetails(
             "CUS-009",
             "Demo customer",
             "Priority",
@@ -130,9 +150,11 @@ public sealed class AssistantWorkspaceStateTests
             "rm-demo-01",
             [],
             []));
-        state.StartNewConversation(new UserPreferences());
+        state.SetConversationId(Guid.NewGuid());
 
-        Assert.Equal(2, notifications);
-        Assert.Null(state.ActiveCustomer);
+        var restored = new AssistantWorkspaceState();
+        restored.RestoreSnapshot(state.CaptureSnapshot());
+
+        Assert.Equal(new WorkspaceCustomerReference("CUS-009", "Demo customer"), restored.WorkspaceCustomer);
     }
 }

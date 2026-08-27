@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Crab.Api.AI;
+using Crab.Api.Controllers;
 using Crab.Api.Integrations.Email;
 using Crab.Api.Productivity;
 using Crab.Api.Reminders;
@@ -136,6 +137,70 @@ public sealed class ProductivityApiTests
         Assert.Equal("Call Nguyá»…n VÄƒn An", command.Title);
     }
 
+    [Fact]
+    public async Task Reminder_list_and_reopen_use_the_management_endpoints()
+    {
+        var reminderId = Guid.NewGuid();
+        var reminder = new ReminderSummary(
+            reminderId,
+            "rm-demo-01",
+            "CUS-001",
+            "OPP-002",
+            null,
+            "Protection follow-up",
+            "Confirm current coverage.",
+            new DateTimeOffset(2030, 1, 2, 2, 0, 0, TimeSpan.Zero),
+            ReminderStatus.Completed,
+            new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2030, 1, 2, 1, 0, 0, TimeSpan.Zero));
+        var reminders = new RecordingReminderService { Reminders = [reminder] };
+        using var factory = CreateFactory(reminderService: reminders);
+        using var client = factory.CreateClient();
+
+        using var listResponse = await client.GetAsync("/api/reminders");
+        using var reopenResponse = await client.PostAsync($"/api/reminders/{reminderId}/reopen", content: null);
+
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, reopenResponse.StatusCode);
+        var listed = await listResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal(1, listed.GetArrayLength());
+        Assert.Equal(reminderId, Assert.Single(reminders.Reopened));
+    }
+
+    [Fact]
+    public async Task Reminder_update_validates_and_delegates_editable_fields_only()
+    {
+        var reminderId = Guid.NewGuid();
+        var updated = new ReminderSummary(
+            reminderId,
+            "rm-demo-01",
+            "CUS-001",
+            "OPP-002",
+            null,
+            "Updated follow-up",
+            "Updated note",
+            new DateTimeOffset(2030, 1, 3, 2, 0, 0, TimeSpan.Zero),
+            ReminderStatus.Active,
+            new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            null);
+        var reminders = new RecordingReminderService { UpdateResult = updated };
+        using var factory = CreateFactory(reminderService: reminders);
+        using var client = factory.CreateClient();
+
+        using var response = await client.PutAsJsonAsync($"/api/reminders/{reminderId}", new RemindersController.UpdateReminderRequest
+        {
+            Title = "Updated follow-up",
+            DueAtUtc = updated.DueAtUtc,
+            Note = "Updated note"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var command = Assert.Single(reminders.Updated).Command;
+        Assert.Equal("Updated follow-up", command.Title);
+        Assert.Equal(updated.DueAtUtc, command.DueAtUtc);
+        Assert.Equal("Updated note", command.Note);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(
         RecordingEmailSender? emailSender = null,
         RecordingReminderService? reminderService = null,
@@ -188,6 +253,14 @@ public sealed class ProductivityApiTests
     {
         public List<ReminderCreateCommand> Created { get; } = [];
 
+        public IReadOnlyList<ReminderSummary> Reminders { get; init; } = [];
+
+        public List<Guid> Reopened { get; } = [];
+
+        public List<(Guid ReminderId, ReminderUpdateCommand Command)> Updated { get; } = [];
+
+        public ReminderSummary? UpdateResult { get; init; }
+
         public Task<ReminderSummary> CreateAsync(ReminderCreateCommand command, CancellationToken cancellationToken = default)
         {
             Created.Add(command);
@@ -209,8 +282,23 @@ public sealed class ProductivityApiTests
         public Task<IReadOnlyList<ReminderSummary>> ListActiveAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ReminderSummary>>([]);
 
+        public Task<IReadOnlyList<ReminderSummary>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Reminders);
+
         public Task<ReminderSummary?> CompleteAsync(Guid reminderId, CancellationToken cancellationToken = default) =>
             Task.FromResult<ReminderSummary?>(null);
+
+        public Task<ReminderSummary?> ReopenAsync(Guid reminderId, CancellationToken cancellationToken = default)
+        {
+            Reopened.Add(reminderId);
+            return Task.FromResult(Reminders.SingleOrDefault(item => item.Id == reminderId));
+        }
+
+        public Task<ReminderSummary?> UpdateAsync(Guid reminderId, ReminderUpdateCommand command, CancellationToken cancellationToken = default)
+        {
+            Updated.Add((reminderId, command));
+            return Task.FromResult(UpdateResult);
+        }
     }
 
     private sealed class RecordingEmailActionStore : IApprovedEmailActionStore

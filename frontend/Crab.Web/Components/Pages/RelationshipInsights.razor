@@ -1,0 +1,127 @@
+@page "/relationship-insights"
+
+<PageTitle>CRAB · Relationship Insights</PageTitle>
+
+<section class="crm-page-shell crm-insights-page" aria-labelledby="relationship-insights-heading">
+    <header class="crm-page-heading crm-insights-heading">
+        <div>
+            <p class="crm-eyebrow">Insights</p>
+            <h1 id="relationship-insights-heading" class="crm-page-title">Relationship Insights</h1>
+            <p class="crm-page-subtitle">A deterministic portfolio view built from current CRM facts and persisted follow-ups.</p>
+        </div>
+        <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync" disabled="@isLoading">
+            @(isLoading ? "Refreshing..." : "Refresh insights")
+        </button>
+    </header>
+
+    @if (summary is not null)
+    {
+        <p class="crm-insights-provenance">CRM facts · Persisted CRAB follow-ups · Updated @lastUpdated.ToLocalTime().ToString("HH:mm")</p>
+    }
+
+    @if (isLoading && summary is null)
+    {
+        <section class="crm-page-state" aria-live="polite"><p>Loading portfolio facts...</p></section>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <section class="crm-page-state crm-page-state-error" role="alert">
+            <p>@errorMessage</p>
+            <button type="button" class="crm-control crm-control-secondary" @onclick="LoadAsync">Try again</button>
+        </section>
+    }
+    else if (summary is not null)
+    {
+        <div class="crm-insights-metrics" aria-label="Portfolio summary">
+            <article><span>Customers</span><strong>@summary.CustomerCount</strong><small>current CRM records</small></article>
+            <article><span>Opportunities</span><strong>@summary.OpportunityCount</strong><small>current CRM records</small></article>
+            <a href="/today" aria-label="Open active follow-ups"><span>Active follow-ups</span><strong>@summary.ActiveFollowUpCount</strong><small>@summary.OverdueFollowUpCount overdue</small></a>
+            <article><span>Customers with maturing products</span><strong>@summary.MaturingCustomerCount</strong><small>within 30 days</small></article>
+        </div>
+
+        <div class="crm-insights-grid">
+            <section class="crm-insights-card" aria-labelledby="pipeline-heading">
+                <div class="crm-insights-card-heading">
+                    <div><p class="crm-eyebrow">Opportunity pipeline</p><h2 id="pipeline-heading">Current opportunities by stage</h2></div>
+                    <span class="crm-insights-card-note">@summary.OpportunityCount total</span>
+                </div>
+                @if (summary.OpportunitiesByStage.Count == 0)
+                {
+                    <p class="crm-muted-copy">No open opportunities are available in the current CRM data.</p>
+                }
+                else
+                {
+                    <div class="crm-insights-bars">
+                        @foreach (var item in summary.OpportunitiesByStage)
+                        {
+                            <div class="crm-insights-bar-row">
+                                <span>@item.Label</span>
+                                <div class="crm-insights-bar-track"><span style="width: @((item.Count * 100 / MaxCount(summary.OpportunitiesByStage)) + "%")"></span></div>
+                                <strong>@item.Count</strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="crm-insights-card" aria-labelledby="follow-up-health-heading">
+                <div class="crm-insights-card-heading">
+                    <div><p class="crm-eyebrow">Follow-up health</p><h2 id="follow-up-health-heading">Commitments by urgency</h2></div>
+                    <a href="/today" class="crm-assistant-work-rail-view-all">Manage all</a>
+                </div>
+                <div class="crm-insights-health-list">
+                    <a href="/today?filter=overdue"><span class="crm-insights-health-dot is-danger"></span><span>Overdue</span><strong>@summary.OverdueFollowUpCount</strong></a>
+                    <a href="/today?filter=today"><span class="crm-insights-health-dot is-warning"></span><span>Due today</span><strong>@summary.DueTodayFollowUpCount</strong></a>
+                    <a href="/today?filter=upcoming"><span class="crm-insights-health-dot is-info"></span><span>Upcoming</span><strong>@summary.UpcomingFollowUpCount</strong></a>
+                </div>
+            </section>
+
+            <section class="crm-insights-card" aria-labelledby="products-heading">
+                <div class="crm-insights-card-heading">
+                    <div><p class="crm-eyebrow">Product mix</p><h2 id="products-heading">Current opportunities by product</h2></div>
+                </div>
+                @if (summary.OpportunitiesByProduct.Count == 0)
+                {
+                    <p class="crm-muted-copy">No product opportunities are available.</p>
+                }
+                else
+                {
+                    <div class="crm-insights-bars">
+                        @foreach (var item in summary.OpportunitiesByProduct)
+                        {
+                            <div class="crm-insights-bar-row">
+                                <span>@item.Label</span>
+                                <div class="crm-insights-bar-track"><span style="width: @((item.Count * 100 / MaxCount(summary.OpportunitiesByProduct)) + "%")"></span></div>
+                                <strong>@item.Count</strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="crm-insights-card crm-insights-activity" aria-labelledby="activity-heading">
+                <div class="crm-insights-card-heading">
+                    <div><p class="crm-eyebrow">Recent relationship activity</p><h2 id="activity-heading">Latest CRM interactions</h2></div>
+                </div>
+                @if (summary.RecentActivity.Count == 0)
+                {
+                    <p class="crm-muted-copy">No recent interactions are available.</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var activity in summary.RecentActivity)
+                        {
+                            <li>
+                                <time datetime="@activity.OccurredAt.ToString("O")">@activity.OccurredAt.ToLocalTime().ToString("dd MMM")</time>
+                                <div><a href="/workspace?customerId=@Uri.EscapeDataString(activity.CustomerId)">@activity.CustomerName</a><span>@activity.Subject · @activity.Channel</span></div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+
+        <p class="crm-insights-footnote">These are application-calculated CRM and reminder aggregates. CRAB does not use Gemini to calculate portfolio statistics or invent relationship scores.</p>
+    }
+</section>

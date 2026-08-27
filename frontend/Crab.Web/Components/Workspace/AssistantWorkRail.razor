@@ -51,7 +51,7 @@
                                             <strong>@item.Label</strong>
                                             <span>@item.Status</span>
                                         </div>
-                                        <a href="#assistant-artifact-@item.Artifact.Id" class="crm-assistant-work-rail-open">Open</a>
+                                        <button type="button" class="crm-assistant-work-rail-open" @onclick="() => OnOpenArtifact.InvokeAsync(item.Artifact.Id)">Open</button>
                                     </article>
                                 }
                             </div>
@@ -124,7 +124,7 @@
                                 {
                                     <div><strong>Sources</strong><span>@string.Join(" · ", LatestEvidence.Sources.Select(item => item.Title))</span></div>
                                 }
-                                <a href="#assistant-message-@LatestEvidence.Id" class="crm-assistant-work-rail-open">Go to answer</a>
+                                <button type="button" class="crm-assistant-work-rail-open" @onclick="() => OnOpenEvidence.InvokeAsync(LatestEvidence.Id)">Go to answer</button>
                             </div>
                         }
                     </section>

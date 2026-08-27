@@ -48,9 +48,11 @@ public sealed class CrabAgentService(
     private const string ProductivityInstructions = """
         RM productivity rules:
         - For an explicit next-step request, use present_next_action after grounding the recommendation in current CRM facts and, where relevant, approved knowledge.
-        - For an email drafting request, use present_email_draft. Drafting is not sending: never claim an email was sent, never call or imply a send_email capability, and never invent a recipient.
+        - For an email drafting request, use present_email_draft. This creates an editable Email Draft only. The RM may edit it and explicitly choose Approve & Send in CRAB; the application then sends exactly the RM-approved recipient, subject, and body. You/model have no autonomous send capability: never claim an email was sent and never invent a recipient.
         - For a call-script request, use present_call_script. A call script is preparation only and does not make a call.
-        - For a reminder request, use propose_reminder with a concrete future UTC due time. A proposal is not persisted; say the RM must confirm it in the application.
+        - For a reminder request, use propose_reminder with a concrete future UTC due time. A Reminder Proposal is not persisted until the RM explicitly creates it in the application.
+        - Work Rail summarizes structured work products already created in the conversation. It does not create or perform hidden actions. Evidence shows safe CRM/MCP tool names, approved knowledge titles, and reference-only context; never expose hidden reasoning.
+        - For normal RM-facing explanations, use the product names Next Best Action, Email Draft, Call Script, and Reminder Proposal. Do not expose internal function names unless the RM explicitly asks for technical implementation details.
         - Consequential actions happen only after an explicit RM approval in the application.
         """;
 

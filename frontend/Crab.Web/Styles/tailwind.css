@@ -5839,6 +5839,19 @@ a {
     text-decoration: underline;
 }
 
+button.crm-assistant-work-rail-open {
+    cursor: pointer;
+    border: 0;
+    padding: 0;
+}
+
+.crm-assistant-rail-navigation-message {
+    color: var(--text-muted);
+    margin: 0;
+    padding: 0 16px 8px;
+    font-size: 11px;
+}
+
 .crm-assistant-quick-actions {
     display: grid;
     gap: 7px;

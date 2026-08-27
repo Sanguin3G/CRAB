@@ -14,6 +14,9 @@ public partial class Workspace
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
+    [SupplyParameterFromQuery(Name = "customerId")]
+    public string? CustomerId { get; set; }
+
     private AssistantLayoutMode assistantLayoutMode = AssistantLayoutMode.Docked;
 
     private Task SetActiveCustomerAsync(CustomerDetails? customer)

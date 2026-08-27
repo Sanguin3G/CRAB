@@ -32,6 +32,12 @@ public partial class AssistantWorkRail
     public EventCallback<Guid> OnCompleteReminder { get; set; }
 
     [Parameter]
+    public EventCallback<Guid> OnOpenArtifact { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnOpenEvidence { get; set; }
+
+    [Parameter]
     public EventCallback<bool> OnCollapsedChanged { get; set; }
 
     private RailTab selectedTab = RailTab.Work;

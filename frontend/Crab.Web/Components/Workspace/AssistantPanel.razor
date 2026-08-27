@@ -76,7 +76,7 @@
             </div>
             @if (HasWorkspaceContext)
             {
-                <a class="crm-assistant-context-record-link" href="/workspace">Open record</a>
+                <a class="crm-assistant-context-record-link" href="@WorkspaceRecordHref">Open record</a>
             }
         </div>
         @if (QuickActionPrompts.Count > 0)
@@ -167,7 +167,7 @@
         {
             @foreach (var message in ConversationState.Messages)
             {
-                <article id="assistant-message-@message.Id" @key="message.Id" class="crm-assistant-chat-message @(message.IsUser ? "crm-assistant-chat-message-user" : "crm-assistant-chat-message-agent")">
+                <article id="assistant-message-@message.Id" @ref="messageElementReferences[message.Id]" @key="message.Id" class="crm-assistant-chat-message @(message.IsUser ? "crm-assistant-chat-message-user" : "crm-assistant-chat-message-agent")">
                     <p class="crm-assistant-chat-role">@(message.IsUser ? "You" : "CRAB Assistant")</p>
                     @if (message.IsUser)
                     {
@@ -231,6 +231,11 @@
         </div>
     }
 
+    @if (!string.IsNullOrWhiteSpace(railNavigationMessage))
+    {
+        <p class="crm-assistant-rail-navigation-message" role="status">@railNavigationMessage</p>
+    }
+
     <EditForm Model="composer" OnSubmit="SubmitAsync" FormName="assistant-chat">
         <div class="crm-assistant-composer" aria-busy="@composer.IsBusy">
             <label for="assistant-message" class="crm-assistant-label">Message</label>
@@ -238,6 +243,7 @@
                 <textarea id="assistant-message"
                           value="@composer.Message"
                           @oninput="UpdateMessage"
+                          @onkeydown="HandleComposerKeyDownAsync"
                           rows="3"
                           maxlength="2000"
                           placeholder="Ví dụ: Cho tôi xem Nguyễn Văn An."
@@ -255,7 +261,7 @@
                     @composer.SendButtonLabel
                 </button>
             </div>
-            <p id="assistant-message-help" class="crm-assistant-input-help">@(IsMeasurementMode ? "Measurement mode: use the benchmark controls above." : "Maximum 2,000 characters. Synthetic CRM data only.")</p>
+            <p id="assistant-message-help" class="crm-assistant-input-help">@(IsMeasurementMode ? "Measurement mode: use the benchmark controls above." : "Ctrl/⌘ + Enter to send · Maximum 2,000 characters. Synthetic CRM data only.")</p>
         </div>
     </EditForm>
 </aside>
@@ -269,6 +275,8 @@
                        CompletingReminderId="completingReminderId"
                        OnOpenReminder="OpenReminderInAssistantAsync"
                        OnCompleteReminder="CompleteReminderFromRailAsync"
+                       OnOpenArtifact="OpenArtifactAsync"
+                       OnOpenEvidence="OpenEvidenceAsync"
                        OnCollapsedChanged="OnWorkRailCollapsedChanged" />
 }
 </div>

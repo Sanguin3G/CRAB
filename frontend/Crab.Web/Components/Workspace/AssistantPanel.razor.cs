@@ -8,6 +8,7 @@ using Crab.Web.Preferences;
 using Crab.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using System.Diagnostics;
 
 namespace Crab.Web.Components.Workspace;
@@ -38,6 +39,9 @@ public partial class AssistantPanel : IAsyncDisposable
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private IJSRuntime Js { get; set; } = null!;
 
     [Parameter]
     public AssistantLayoutMode LayoutMode { get; set; } = AssistantLayoutMode.Docked;
@@ -78,10 +82,22 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool remindersLoading;
     private Guid? completingReminderId;
     private bool workRailCollapsed;
+    private readonly Dictionary<Guid, ElementReference> messageElementReferences = [];
+    private AssistantScrollInterop? scrollInterop;
+    private DotNetObjectReference<AssistantPanel>? componentReference;
+    private string? railNavigationMessage;
+    private bool workRailCollapsedByUser;
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
 
     private CustomerDetails? WorkspaceCustomer => ConversationState.ActiveCustomer;
+
+    private string? WorkspaceRecordCustomerId =>
+        ConversationState.Context?.Customer?.Id ?? WorkspaceCustomer?.Id;
+
+    private string WorkspaceRecordHref => string.IsNullOrWhiteSpace(WorkspaceRecordCustomerId)
+        ? "/workspace"
+        : $"/workspace?customerId={Uri.EscapeDataString(WorkspaceRecordCustomerId)}";
 
     private RmLanguage PreferredLanguage => IsVietnamese(CurrentRmLanguageText) ? RmLanguage.Vietnamese : RmLanguage.English;
 
@@ -151,18 +167,38 @@ public partial class AssistantPanel : IAsyncDisposable
 
             if (context?.Customer is not null || WorkspaceCustomer is not null)
             {
+                var usesConversationCustomer = context?.Customer is not null;
+                var workspaceCustomer = WorkspaceCustomer;
                 return PreferredLanguage == RmLanguage.Vietnamese
                     ?
                     [
-                        new("Cơ hội", "Hiển thị các cơ hội hiện tại của khách hàng này."),
-                        new("Tương tác", "Hiển thị các tương tác gần đây của khách hàng này."),
-                        new("Chiến dịch", "Hiển thị mức độ tham gia chiến dịch của khách hàng này.")
+                        new("Cơ hội", usesConversationCustomer
+                            ? "Hiển thị các cơ hội hiện tại của khách hàng này."
+                            : $"Hiển thị các cơ hội hiện tại của khách hàng {workspaceCustomer!.FullName} ({workspaceCustomer.Id})."),
+                        new("Tương tác", usesConversationCustomer
+                            ? "Hiển thị các tương tác gần đây của khách hàng này."
+                            : $"Hiển thị các tương tác gần đây của khách hàng {workspaceCustomer!.FullName} ({workspaceCustomer.Id})."),
+                        new("Chiến dịch", usesConversationCustomer
+                            ? "Hiển thị mức độ tham gia chiến dịch của khách hàng này."
+                            : $"Hiển thị mức độ tham gia chiến dịch của khách hàng {workspaceCustomer!.FullName} ({workspaceCustomer.Id})."),
+                        new("Bước tiếp theo", usesConversationCustomer
+                            ? "Đề xuất Bước tiếp theo có căn cứ cho khách hàng này."
+                            : $"Đề xuất Bước tiếp theo có căn cứ cho khách hàng {workspaceCustomer!.FullName} ({workspaceCustomer.Id}).")
                     ]
                     :
                     [
-                        new("Opportunities", "Show this customer's current opportunities."),
-                        new("Interactions", "Show this customer's recent interactions."),
-                        new("Campaigns", "Show this customer's campaign participation.")
+                        new("Opportunities", usesConversationCustomer
+                            ? "Show this customer's current opportunities."
+                            : $"Show the current opportunities for {workspaceCustomer!.FullName} ({workspaceCustomer.Id})."),
+                        new("Interactions", usesConversationCustomer
+                            ? "Show this customer's recent interactions."
+                            : $"Show the recent interactions for {workspaceCustomer!.FullName} ({workspaceCustomer.Id})."),
+                        new("Campaigns", usesConversationCustomer
+                            ? "Show this customer's campaign participation."
+                            : $"Show the campaign participation for {workspaceCustomer!.FullName} ({workspaceCustomer.Id})."),
+                        new("Next Best Action", usesConversationCustomer
+                            ? "What is the grounded Next Best Action for this customer?"
+                            : $"What is the grounded Next Best Action for {workspaceCustomer!.FullName} ({workspaceCustomer.Id})?")
                     ];
             }
 
@@ -235,6 +271,13 @@ public partial class AssistantPanel : IAsyncDisposable
         if (!firstRender)
         {
             return;
+        }
+
+        if (LayoutMode == AssistantLayoutMode.Focus)
+        {
+            scrollInterop = new AssistantScrollInterop(Js);
+            componentReference = DotNetObjectReference.Create(this);
+            workRailCollapsed = await scrollInterop.InitializeWorkRailPresentationAsync(componentReference);
         }
 
         await Preferences.EnsureLoadedAsync();
@@ -574,17 +617,64 @@ public partial class AssistantPanel : IAsyncDisposable
     private Task OnWorkRailCollapsedChanged(bool collapsed)
     {
         workRailCollapsed = collapsed;
+        workRailCollapsedByUser = collapsed;
         return Task.CompletedTask;
     }
 
     private Task OpenWorkRailAsync()
     {
         workRailCollapsed = false;
+        workRailCollapsedByUser = false;
         return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public async Task OnWorkRailViewportChanged(bool useDrawer)
+    {
+        await InvokeAsync(() =>
+        {
+            workRailCollapsed = useDrawer || workRailCollapsedByUser;
+            StateHasChanged();
+        });
     }
 
     private void UpdateMessage(ChangeEventArgs eventArgs) =>
         composer.Message = eventArgs.Value?.ToString() ?? string.Empty;
+
+    private async Task HandleComposerKeyDownAsync(KeyboardEventArgs eventArgs)
+    {
+        if (eventArgs.Key == "Enter" && (eventArgs.CtrlKey || eventArgs.MetaKey) && !eventArgs.IsComposing)
+        {
+            await SubmitAsync();
+        }
+    }
+
+    private Task OpenArtifactAsync(Guid artifactId) =>
+        ScrollToMessageAsync(ConversationState.Messages.LastOrDefault(message =>
+            !message.IsUser && message.Artifacts.Any(artifact => artifact.Id == artifactId))?.Id);
+
+    private Task OpenEvidenceAsync(Guid messageId) =>
+        ScrollToMessageAsync(ConversationState.Messages.LastOrDefault(message =>
+            !message.IsUser && message.Id == messageId)?.Id);
+
+    private async Task ScrollToMessageAsync(Guid? messageId)
+    {
+        railNavigationMessage = null;
+        if (messageId is not Guid id || !messageElementReferences.TryGetValue(id, out var element))
+        {
+            railNavigationMessage = "This item is no longer in the current conversation.";
+            return;
+        }
+
+        try
+        {
+            scrollInterop ??= new AssistantScrollInterop(Js);
+            await scrollInterop.ScrollIntoViewAsync(element);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
 
     private Task ResetConversationAsync()
     {
@@ -650,12 +740,17 @@ public partial class AssistantPanel : IAsyncDisposable
         ? "Pending"
         : $"{milliseconds.Value / 1000d:0.0}s";
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         ConversationState.Changed -= OnWorkspaceStateChanged;
         lifetimeCts.Cancel();
         lifetimeCts.Dispose();
-        return ValueTask.CompletedTask;
+        if (scrollInterop is not null)
+        {
+            await scrollInterop.DisposeAsync();
+        }
+
+        componentReference?.Dispose();
     }
 
     private sealed record AssistantQuickAction(string Label, string Prompt);

@@ -14,6 +14,9 @@ public partial class CustomerPanel : IAsyncDisposable
     [Parameter]
     public EventCallback<CustomerDetails?> OnCustomerChanged { get; set; }
 
+    [Parameter]
+    public string? InitialCustomerId { get; set; }
+
     private readonly CancellationTokenSource lifetimeCts = new();
     private readonly CustomerSearchModel searchModel = new();
     private static readonly IReadOnlyList<(string Key, string Label)> tabs =
@@ -48,6 +51,20 @@ public partial class CustomerPanel : IAsyncDisposable
     private bool isLoadingInteractions;
     private bool isLoadingOpportunities;
     private bool isLoadingCampaigns;
+    private string? loadedInitialCustomerId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var customerId = InitialCustomerId?.Trim();
+        if (string.IsNullOrWhiteSpace(customerId) ||
+            string.Equals(customerId, loadedInitialCustomerId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        loadedInitialCustomerId = customerId;
+        await LoadCustomerAsync(customerId);
+    }
 
     private Task SearchAsync(EditContext _) => ExecuteSearchAsync();
 
@@ -103,13 +120,18 @@ public partial class CustomerPanel : IAsyncDisposable
 
     private async Task SelectCustomerAsync(CustomerSummary summary)
     {
+        await LoadCustomerAsync(summary.Id);
+    }
+
+    private async Task LoadCustomerAsync(string customerId)
+    {
         CancelCustomerRequest();
         CancelRelatedRequests();
         var request = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCts.Token);
         customerRequestCts = request;
         var cancellationToken = request.Token;
 
-        selectedCustomerId = summary.Id;
+        selectedCustomerId = customerId;
         selectedCustomer = null;
         selectedTab = "overview";
         interactions = [];
@@ -126,7 +148,7 @@ public partial class CustomerPanel : IAsyncDisposable
 
         try
         {
-            selectedCustomer = await CrabApiClient.GetCustomerAsync(summary.Id, cancellationToken);
+            selectedCustomer = await CrabApiClient.GetCustomerAsync(customerId, cancellationToken);
 
             await OnCustomerChanged.InvokeAsync(selectedCustomer);
 

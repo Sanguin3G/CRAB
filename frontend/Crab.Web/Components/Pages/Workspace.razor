@@ -21,7 +21,7 @@
     </header>
 
     <div class="crm-workspace-grid">
-        <CustomerPanel OnCustomerChanged="SetActiveCustomerAsync" />
+        <CustomerPanel InitialCustomerId="@CustomerId" OnCustomerChanged="SetActiveCustomerAsync" />
         <AssistantPanel LayoutMode="assistantLayoutMode"
                         OnLayoutModeChanged="SetAssistantLayoutModeAsync" />
     </div>

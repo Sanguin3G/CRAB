@@ -156,6 +156,21 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
+    public async Task Agent_instructions_describe_human_approved_email_and_reminder_workflows()
+    {
+        var chatClient = new FakeChatClient();
+        var service = CreateService(chatClient);
+
+        await service.SendAsync(new ChatRequest { Message = "How does the Work Rail work?" });
+
+        var instructions = chatClient.LastOptions!.Instructions;
+
+        Assert.Contains("Approve & Send", instructions, StringComparison.Ordinal);
+        Assert.Contains("Reminder Proposal", instructions, StringComparison.Ordinal);
+        Assert.Contains("Do not expose internal function names", instructions, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Customer_read_tools_use_mcp_client_and_active_customer_context()
     {
         var crmClient = new FakeCrmClient();

@@ -33,9 +33,25 @@ public partial class UserMenu
     [Parameter]
     public EventCallback OnCloseMenu { get; set; }
 
+    [Parameter]
+    public EventCallback OnSignOut { get; set; }
+
     private string TriggerTitle => IsCompact
-        ? $"{DemoUserOptions.Value.DisplayName} · {DemoUserOptions.Value.Role}"
+        ? $"{DemoWorkspaceSession.DisplayName} - {DemoWorkspaceSession.Role}"
         : "Open user menu";
+
+    private string AvatarInitials
+    {
+        get
+        {
+            var initials = DemoWorkspaceSession.DisplayName
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(part => char.ToUpperInvariant(part[0]))
+                .Take(2)
+                .ToArray();
+            return initials.Length == 0 ? "RM" : new string(initials);
+        }
+    }
 
     private Task HandleKeyDown(KeyboardEventArgs args) =>
         args.Key == "Escape"

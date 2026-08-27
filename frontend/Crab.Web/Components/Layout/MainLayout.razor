@@ -1,20 +1,32 @@
 @inherits LayoutComponentBase
 
-<div class="crm-app-shell @(navigationMode == NavigationMode.Compact ? "crm-app-shell-compact" : "")">
-    <AppSidebar NavigationMode="navigationMode"
-                UserMenuOpen="userMenuOpen"
-                AppearanceMenuOpen="appearanceMenuOpen"
-                SelectedTheme="preferences.Current.Theme"
-                OnToggleNavigation="ToggleNavigationAsync"
-                OnToggleUserMenu="ToggleUserMenuAsync"
-                OnToggleAppearanceMenu="ToggleAppearanceMenuAsync"
-                OnThemeSelected="SelectThemeAsync"
-                OnCloseAppearanceMenu="CloseAppearanceMenuAsync"
-                OnCloseMenu="CloseMenusAsync" />
-    <div class="crm-main-stage" @onclick="CloseMenusAsync">
-        <main class="crm-main">
-            @Body
-        </main>
-        <footer class="crm-footer">CRAB · Synthetic CRM workstation</footer>
+@if (!isSessionReady)
+{
+    <main class="crm-demo-session-loading" aria-live="polite">Loading demo workspace...</main>
+}
+else if (!demoWorkspaceSession.IsOpen)
+{
+    <DemoWorkspaceLogin OnEnter="EnterDemoWorkspaceAsync" />
+}
+else
+{
+    <div class="crm-app-shell @(navigationMode == NavigationMode.Compact ? "crm-app-shell-compact" : "")">
+        <AppSidebar NavigationMode="navigationMode"
+                    UserMenuOpen="userMenuOpen"
+                    AppearanceMenuOpen="appearanceMenuOpen"
+                    SelectedTheme="preferences.Current.Theme"
+                    OnToggleNavigation="ToggleNavigationAsync"
+                    OnToggleUserMenu="ToggleUserMenuAsync"
+                    OnToggleAppearanceMenu="ToggleAppearanceMenuAsync"
+                    OnThemeSelected="SelectThemeAsync"
+                    OnSignOut="SignOutAsync"
+                    OnCloseAppearanceMenu="CloseAppearanceMenuAsync"
+                    OnCloseMenu="CloseMenusAsync" />
+        <div class="crm-main-stage" @onclick="CloseMenusAsync">
+            <main class="crm-main">
+                @Body
+            </main>
+            <footer class="crm-footer">CRAB - Synthetic CRM workstation</footer>
+        </div>
     </div>
-</div>
+}

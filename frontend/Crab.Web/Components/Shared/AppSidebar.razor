@@ -77,6 +77,7 @@
                   OnToggle="OnToggleUserMenu"
                   OnToggleAppearance="OnToggleAppearanceMenu"
                   OnThemeSelected="OnThemeSelected"
+                  OnSignOut="OnSignOut"
                   OnCloseAppearance="OnCloseAppearanceMenu"
                   OnCloseMenu="OnCloseMenu" />
     </div>
@@ -106,6 +107,9 @@
 
     [Parameter]
     public EventCallback<ThemePreference> OnThemeSelected { get; set; }
+
+    [Parameter]
+    public EventCallback OnSignOut { get; set; }
 
     [Parameter]
     public EventCallback OnCloseAppearanceMenu { get; set; }

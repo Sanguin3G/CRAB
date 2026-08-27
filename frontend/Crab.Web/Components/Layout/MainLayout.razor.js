@@ -1,5 +1,6 @@
 const preferenceKey = "crab.user-preferences.v1";
 const legacyThemeKey = "crab-theme";
+const demoWorkspaceSessionKey = "crab.demo-workspace-session.v1";
 
 let systemMediaQuery;
 let systemThemeHandler;
@@ -90,4 +91,32 @@ export function savePreferences(theme, defaultModel, reasoning) {
     }
 
     applyTheme(preferences.theme);
+}
+
+export function loadDemoWorkspaceSession() {
+    try {
+        const raw = window.sessionStorage.getItem(demoWorkspaceSessionKey);
+        if (!raw) {
+            return { isOpen: false, displayName: "" };
+        }
+
+        const stored = JSON.parse(raw);
+        return {
+            isOpen: stored?.isOpen === true,
+            displayName: typeof stored?.displayName === "string" ? stored.displayName : ""
+        };
+    } catch (error) {
+        return { isOpen: false, displayName: "" };
+    }
+}
+
+export function saveDemoWorkspaceSession(isOpen, displayName) {
+    try {
+        window.sessionStorage.setItem(demoWorkspaceSessionKey, JSON.stringify({
+            isOpen: isOpen === true,
+            displayName: typeof displayName === "string" ? displayName : ""
+        }));
+    } catch (error) {
+        // The session remains available for the current circuit if browser storage is unavailable.
+    }
 }

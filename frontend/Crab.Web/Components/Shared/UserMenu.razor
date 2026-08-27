@@ -1,4 +1,4 @@
-@inject IOptions<DemoUserOptions> DemoUserOptions
+@inject DemoWorkspaceSession DemoWorkspaceSession
 
 <div class="crm-user-menu-anchor">
     <button type="button"
@@ -9,10 +9,10 @@
             aria-label="Open user menu"
             title="@TriggerTitle"
             @onclick="OnToggle">
-        <span class="crm-rm-avatar" aria-hidden="true">NA</span>
+        <span class="crm-rm-avatar" aria-hidden="true">@AvatarInitials</span>
         <span class="crm-rm-copy crm-user-menu-trigger-copy">
-            <strong>@DemoUserOptions.Value.DisplayName</strong>
-            <span>@DemoUserOptions.Value.Role</span>
+            <strong>@DemoWorkspaceSession.DisplayName</strong>
+            <span>@DemoWorkspaceSession.Role</span>
         </span>
         <CrabIcon Name="chevron-up" CssClass="crm-user-menu-trigger-chevron" />
     </button>
@@ -26,10 +26,10 @@
              @onclick:stopPropagation="true"
              @onkeydown="HandleKeyDown">
             <div class="crm-user-menu-identity">
-                <span class="crm-rm-avatar" aria-hidden="true">NA</span>
+                <span class="crm-rm-avatar" aria-hidden="true">@AvatarInitials</span>
                 <span class="crm-rm-copy">
-                    <strong>@DemoUserOptions.Value.DisplayName</strong>
-                    <span>@DemoUserOptions.Value.Role</span>
+                    <strong>@DemoWorkspaceSession.DisplayName</strong>
+                    <span>@DemoWorkspaceSession.Role</span>
                     <small>Demo identity</small>
                 </span>
             </div>
@@ -61,6 +61,13 @@
                 <CrabIcon Name="settings" />
                 <span>Settings</span>
             </NavLink>
+
+            <div class="crm-menu-divider" role="separator"></div>
+
+            <button type="button" class="crm-user-menu-item" role="menuitem" @onclick="OnSignOut">
+                <CrabIcon Name="close" />
+                <span>Sign out of demo</span>
+            </button>
         </div>
     }
 </div>

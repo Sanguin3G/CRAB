@@ -1,0 +1,65 @@
+@inject DemoWorkspaceSession DemoWorkspaceSession
+
+<main class="crm-demo-login" aria-labelledby="demo-login-heading">
+    <section class="crm-demo-login-card">
+        <div class="crm-demo-login-brand">
+            <CrabMark CssClass="crm-demo-login-mark" Label="CRAB" />
+            <div>
+                <p class="crm-eyebrow">Customer Relationship Assistant for Banking</p>
+                <h1 id="demo-login-heading">Relationship Manager Workspace</h1>
+            </div>
+        </div>
+
+        <p class="crm-demo-login-intro">Open the local demonstration workspace. This is a presentation lock and identity display, not enterprise authentication.</p>
+
+        <form class="crm-demo-login-form" @onsubmit="EnterAsync" @onsubmit:preventDefault="true">
+            <label for="demo-rm-name">Relationship Manager</label>
+            <input id="demo-rm-name"
+                   class="crm-input"
+                   @bind="displayName"
+                   maxlength="80"
+                   autocomplete="name" />
+            <button type="submit" class="crm-control crm-control-primary" disabled="@isEntering">
+                @(isEntering ? "Opening workspace..." : "Enter demo workspace")
+            </button>
+        </form>
+
+        <div class="crm-demo-login-divider"><span>or</span></div>
+
+        <fieldset class="crm-demo-login-standard" disabled>
+            <legend>Standard sign-in</legend>
+            <label>Email<input class="crm-input" type="email" placeholder="name@bank.example" /></label>
+            <label>Password<input class="crm-input" type="password" placeholder="Unavailable in this demo" /></label>
+            <button type="button" class="crm-control crm-control-secondary">Sign in</button>
+        </fieldset>
+        <p class="crm-demo-login-note">Enterprise sign-in is not connected in this prototype.</p>
+    </section>
+</main>
+
+@code {
+    [Parameter]
+    public EventCallback<string> OnEnter { get; set; }
+
+    private string displayName = string.Empty;
+    private bool isEntering;
+
+    protected override void OnInitialized() => displayName = DemoWorkspaceSession.DisplayName;
+
+    private async Task EnterAsync()
+    {
+        if (isEntering)
+        {
+            return;
+        }
+
+        isEntering = true;
+        try
+        {
+            await OnEnter.InvokeAsync(displayName);
+        }
+        finally
+        {
+            isEntering = false;
+        }
+    }
+}

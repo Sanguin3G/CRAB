@@ -30,6 +30,8 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<UserPreferencesInterop>();
 builder.Services.AddScoped<UserPreferencesService>();
+builder.Services.AddScoped<DemoWorkspaceSessionInterop>();
+builder.Services.AddScoped<DemoWorkspaceSession>();
 builder.Services.AddScoped<AssistantWorkspaceState>();
 
 builder.Services.AddHttpClient<CrabApiClient>(client =>

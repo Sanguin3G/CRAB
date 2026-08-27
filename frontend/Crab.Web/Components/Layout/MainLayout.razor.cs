@@ -8,9 +8,18 @@ public partial class MainLayout : IAsyncDisposable
     [Inject]
     private UserPreferencesService preferences { get; set; } = null!;
 
+    [Inject]
+    private DemoWorkspaceSession demoWorkspaceSession { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager navigation { get; set; } = null!;
+
     private NavigationMode navigationMode = NavigationMode.Expanded;
     private bool userMenuOpen;
     private bool appearanceMenuOpen;
+    private bool isSessionReady;
+
+    protected override void OnInitialized() => demoWorkspaceSession.Changed += HandleDemoSessionChanged;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -19,7 +28,8 @@ public partial class MainLayout : IAsyncDisposable
             return;
         }
 
-        await preferences.EnsureLoadedAsync();
+        await Task.WhenAll(preferences.EnsureLoadedAsync(), demoWorkspaceSession.EnsureLoadedAsync());
+        isSessionReady = true;
         await InvokeAsync(StateHasChanged);
     }
 
@@ -68,5 +78,25 @@ public partial class MainLayout : IAsyncDisposable
         await CloseMenusAsync();
     }
 
-    public ValueTask DisposeAsync() => preferences.DisposeAsync();
+    private async Task EnterDemoWorkspaceAsync(string displayName)
+    {
+        await demoWorkspaceSession.OpenAsync(displayName);
+        navigation.NavigateTo("/");
+    }
+
+    private async Task SignOutAsync()
+    {
+        await demoWorkspaceSession.SignOutAsync();
+        await CloseMenusAsync();
+        navigation.NavigateTo("/login");
+    }
+
+    private void HandleDemoSessionChanged(object? sender, EventArgs args) => _ = InvokeAsync(StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        demoWorkspaceSession.Changed -= HandleDemoSessionChanged;
+        await preferences.DisposeAsync();
+        await demoWorkspaceSession.DisposeAsync();
+    }
 }

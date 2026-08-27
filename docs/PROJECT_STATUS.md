@@ -397,6 +397,9 @@ architecture.
   18 Mock CRM, 12 Web) after the Day 11.5 changes. Edge smoke coverage also
   verified the entity-bound Quick Action, CRM response, F5 restoration,
   Work/Evidence in-place navigation, responsive rail, and mobile navigation.
+- Assistant answers and structured work products now expose local Copy actions
+  for the current rendered content, including edited email fields; these do
+  not alter the human approval boundary for sending or creating reminders.
 - The final `CRAB-EVAL-v1` run completed on 2026-08-27 with 24/26 scored cases
   passed (92.3%), 10/10 context continuity, and 8/9 Vietnamese robustness.
   The two misses were non-DemoCritical RAG source-match cases; the targeted

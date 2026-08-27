@@ -92,6 +92,7 @@ public partial class AssistantPanel : IAsyncDisposable
     private EphemeralAssistantConversationStore ConversationSessionStore { get; set; } = null!;
 
     private Guid? copiedMessageId;
+    private Guid? copiedArtifactId;
     private DotNetObjectReference<AssistantPanel>? componentReference;
     private string? railNavigationMessage;
     private bool workRailCollapsedByUser;
@@ -757,6 +758,22 @@ public partial class AssistantPanel : IAsyncDisposable
             if (await scrollInterop.CopyTextAsync(message.Text))
             {
                 copiedMessageId = message.Id;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task CopyArtifactAsync(ArtifactCopyRequest request)
+    {
+        try
+        {
+            scrollInterop ??= new AssistantScrollInterop(Js);
+            if (await scrollInterop.CopyTextAsync(request.Text))
+            {
+                copiedArtifactId = request.ArtifactId;
                 await InvokeAsync(StateHasChanged);
             }
         }

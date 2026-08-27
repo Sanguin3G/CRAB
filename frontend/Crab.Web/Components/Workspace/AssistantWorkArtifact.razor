@@ -27,6 +27,7 @@
                 <button type="button" class="crm-control crm-control-secondary" @onclick="RequestCallScriptAsync">Prepare call script</button>
                 <button type="button" class="crm-control crm-control-secondary" @onclick="RequestEmailDraftAsync">Draft email</button>
                 <button type="button" class="crm-control crm-control-secondary" @onclick="RequestReminderAsync">Create reminder</button>
+                <button type="button" class="crm-control crm-control-secondary" @onclick="() => CopyArtifactAsync(CopyText(nextAction))">@(IsCopied ? "Copied" : "Copy")</button>
             </div>
         </section>
         break;
@@ -63,6 +64,9 @@
                     @(isSendingEmail ? "Sending…" : emailAction.IsEmailSent ? "Sent" : "Approve & Send")
                 </button>
             </EditForm>
+            <div class="crm-work-artifact-quick-actions" aria-label="Email draft actions">
+                <button type="button" class="crm-control crm-control-secondary" @onclick="() => CopyArtifactAsync(CopyText(emailDraft))">@(IsCopied ? "Copied" : "Copy email")</button>
+            </div>
         </section>
         break;
 
@@ -76,6 +80,9 @@
             <ArtifactList Title="Guardrails" Items="callScript.Guardrails" />
             <p><strong>Closing:</strong> @callScript.Closing</p>
             <button type="button" class="crm-control crm-control-secondary crm-work-artifact-action" @onclick="RequestCallScriptReminderAsync">Create follow-up reminder</button>
+            <div class="crm-work-artifact-quick-actions" aria-label="Call script actions">
+                <button type="button" class="crm-control crm-control-secondary" @onclick="() => CopyArtifactAsync(CopyText(callScript))">@(IsCopied ? "Copied" : "Copy script")</button>
+            </div>
         </section>
         break;
 
@@ -100,6 +107,9 @@
             <button type="button" class="crm-control crm-work-artifact-action" @onclick="CreateReminderAsync" disabled="@(isCreatingReminder || reminderAction.IsReminderCreated)">
                 @(isCreatingReminder ? "Creating…" : reminderAction.IsReminderCreated ? "Reminder created" : "Create reminder")
             </button>
+            <div class="crm-work-artifact-quick-actions" aria-label="Reminder proposal actions">
+                <button type="button" class="crm-control crm-control-secondary" @onclick="() => CopyArtifactAsync(CopyText(reminder))">@(IsCopied ? "Copied" : "Copy")</button>
+            </div>
         </section>
         break;
 }

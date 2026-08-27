@@ -30,6 +30,9 @@ The current implementation includes:
 - a compact, collapsible Assistant workspace-context surface that preserves
   the chat canvas while keeping the actual conversation references, current
   CRM orientation, and contextual actions inspectable;
+- Copy actions for assistant answers and structured Next Best Action, email,
+  call-script, and reminder work products; copying remains separate from
+  consequential Approve & Send and Create reminder actions;
 - a Focus Assistant right work rail for current artifacts, prioritized
   follow-ups, and safe evidence; collapsing it gives the conversation the
   reclaimed width, while Docked Assistant stays compact and rail-free;

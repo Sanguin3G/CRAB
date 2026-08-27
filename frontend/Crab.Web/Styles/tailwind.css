@@ -586,6 +586,10 @@
     margin-top: 12px;
 }
 
+.crm-work-artifact-quick-actions .crm-control {
+    margin-top: 0;
+}
+
 @media (max-width: 720px) {
     .crm-today-reminder {
         grid-template-columns: minmax(0, 1fr);

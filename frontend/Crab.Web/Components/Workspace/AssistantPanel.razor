@@ -211,7 +211,7 @@
                         {
                             @if (!IsMeasurementArtifact(artifact))
                             {
-                                <AssistantWorkArtifact @key="artifact.Id" Artifact="artifact" ConversationId="conversationId" OnPromptRequested="UsePromptAsync" />
+                                <AssistantWorkArtifact @key="artifact.Id" Artifact="artifact" ConversationId="conversationId" OnPromptRequested="UsePromptAsync" OnCopyRequested="CopyArtifactAsync" CopiedArtifactId="copiedArtifactId" />
                             }
                         }
                     }

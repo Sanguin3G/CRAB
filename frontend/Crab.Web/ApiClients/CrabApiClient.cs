@@ -149,6 +149,19 @@ public sealed class CrabApiClient(HttpClient httpClient)
         return await ReadJsonAsync<ChatResponse>(response, cancellationToken);
     }
 
+    public async Task<bool> HasConversationSessionAsync(Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.GetAsync($"/api/chat/sessions/{conversationId:D}", cancellationToken);
+        return response.StatusCode switch
+        {
+            System.Net.HttpStatusCode.NoContent => true,
+            System.Net.HttpStatusCode.NotFound => false,
+            _ => throw new CrabApiClientException(
+                (int)response.StatusCode,
+                $"Conversation session probe failed with status {(int)response.StatusCode}.")
+        };
+    }
+
     public async Task<EvaluationReport> GetEvaluationReportAsync(
         CancellationToken cancellationToken = default)
     {

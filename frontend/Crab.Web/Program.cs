@@ -33,6 +33,8 @@ builder.Services.AddScoped<UserPreferencesService>();
 builder.Services.AddScoped<DemoWorkspaceSessionInterop>();
 builder.Services.AddScoped<DemoWorkspaceSession>();
 builder.Services.AddScoped<AssistantWorkspaceState>();
+builder.Services.AddScoped<AssistantConversationSessionInterop>();
+builder.Services.AddSingleton<EphemeralAssistantConversationStore>();
 
 builder.Services.AddHttpClient<CrabApiClient>(client =>
 {

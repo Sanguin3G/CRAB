@@ -60,6 +60,34 @@ public sealed class AssistantWorkspaceState
         NotifyChanged();
     }
 
+    public AssistantWorkspaceSnapshot CaptureSnapshot() =>
+        new(
+            ConversationId,
+            ConversationProfile,
+            ConversationReasoning,
+            Context,
+            Messages.ToArray(),
+            ArtifactActions.ToDictionary());
+
+    public void RestoreSnapshot(AssistantWorkspaceSnapshot snapshot)
+    {
+        ConversationId = snapshot.ConversationId;
+        ConversationProfile = snapshot.ConversationProfile;
+        ConversationReasoning = snapshot.ConversationReasoning;
+        Context = snapshot.Context;
+        ActiveCustomer = null;
+        Messages.Clear();
+        Messages.AddRange(snapshot.Messages);
+        ArtifactActions.Clear();
+        foreach (var (artifactId, actionState) in snapshot.ArtifactActions)
+        {
+            ArtifactActions[artifactId] = actionState;
+        }
+
+        IsInitialized = true;
+        NotifyChanged();
+    }
+
     public void SetConversationId(Guid conversationId)
     {
         ConversationId = conversationId;
@@ -111,6 +139,14 @@ public sealed record AssistantArtifactActionState(DateTimeOffset? EmailSentAtUtc
 
     public bool IsReminderCreated => ReminderId is not null;
 }
+
+public sealed record AssistantWorkspaceSnapshot(
+    Guid? ConversationId,
+    CrabModelProfile ConversationProfile,
+    ReasoningPreference ConversationReasoning,
+    CrmContextSnapshot? Context,
+    IReadOnlyList<AssistantMessage> Messages,
+    IReadOnlyDictionary<Guid, AssistantArtifactActionState> ArtifactActions);
 
 public sealed record AssistantMessage(
     Guid Id,

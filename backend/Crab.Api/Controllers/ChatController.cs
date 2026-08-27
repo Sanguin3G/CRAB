@@ -34,4 +34,14 @@ public sealed class ChatController(ICrabAgentService agentService) : ControllerB
 
         return Ok(await agentService.SendAsync(request!, cancellationToken));
     }
+
+    [HttpGet("sessions/{conversationId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> HasSession(Guid conversationId)
+    {
+        return await agentService.HasConversationAsync(conversationId)
+            ? NoContent()
+            : NotFound();
+    }
 }

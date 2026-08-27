@@ -213,6 +213,9 @@ public sealed class CrabAgentService(
         }
     }
 
+    public Task<bool> HasConversationAsync(Guid conversationId) =>
+        Task.FromResult(conversationId != Guid.Empty && sessions.ContainsKey(conversationId));
+
     private AIAgent CreateAgent(
         IChatClient chatClient,
         Guid conversationId,

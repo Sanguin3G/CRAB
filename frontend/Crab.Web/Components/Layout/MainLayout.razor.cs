@@ -1,4 +1,5 @@
 using Crab.Web.Preferences;
+using Crab.Web.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace Crab.Web.Components.Layout;
@@ -13,6 +14,15 @@ public partial class MainLayout : IAsyncDisposable
 
     [Inject]
     private NavigationManager navigation { get; set; } = null!;
+
+    [Inject]
+    private AssistantWorkspaceState assistantState { get; set; } = null!;
+
+    [Inject]
+    private EphemeralAssistantConversationStore conversationStore { get; set; } = null!;
+
+    [Inject]
+    private AssistantConversationSessionInterop conversationSessionInterop { get; set; } = null!;
 
     private NavigationMode navigationMode = NavigationMode.Expanded;
     private bool userMenuOpen;
@@ -86,6 +96,9 @@ public partial class MainLayout : IAsyncDisposable
 
     private async Task SignOutAsync()
     {
+        conversationStore.Remove(assistantState.ConversationId);
+        assistantState.StartNewConversation(preferences.Current);
+        await conversationSessionInterop.ClearAsync();
         await demoWorkspaceSession.SignOutAsync();
         await CloseMenusAsync();
         navigation.NavigateTo("/login");
@@ -98,5 +111,6 @@ public partial class MainLayout : IAsyncDisposable
         demoWorkspaceSession.Changed -= HandleDemoSessionChanged;
         await preferences.DisposeAsync();
         await demoWorkspaceSession.DisposeAsync();
+        await conversationSessionInterop.DisposeAsync();
     }
 }

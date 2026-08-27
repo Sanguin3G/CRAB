@@ -84,6 +84,12 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool workRailCollapsed;
     private readonly Dictionary<Guid, ElementReference> messageElementReferences = [];
     private AssistantScrollInterop? scrollInterop;
+    [Inject]
+    private AssistantConversationSessionInterop ConversationSessionInterop { get; set; } = null!;
+
+    [Inject]
+    private EphemeralAssistantConversationStore ConversationSessionStore { get; set; } = null!;
+
     private Guid? copiedMessageId;
     private DotNetObjectReference<AssistantPanel>? componentReference;
     private string? railNavigationMessage;
@@ -283,6 +289,7 @@ public partial class AssistantPanel : IAsyncDisposable
 
         await Preferences.EnsureLoadedAsync();
         ConversationState.Initialize(Preferences.Current);
+        await RestoreConversationAsync();
         preferencesLoaded = true;
         await RefreshActiveRemindersAsync();
         await InvokeAsync(StateHasChanged);
@@ -365,6 +372,46 @@ public partial class AssistantPanel : IAsyncDisposable
             composer.CompleteSend();
             await InvokeAsync(StateHasChanged);
         }
+    }
+
+    private async Task RestoreConversationAsync()
+    {
+        if (ConversationState.Messages.Count > 0)
+        {
+            return;
+        }
+
+        var conversationId = await ConversationSessionInterop.LoadAsync();
+        if (conversationId is not Guid id || !ConversationSessionStore.TryGet(id, out var snapshot) || snapshot is null)
+        {
+            if (conversationId is not null)
+            {
+                await ConversationSessionInterop.ClearAsync();
+            }
+
+            return;
+        }
+
+        bool sessionStillExists;
+        try
+        {
+            sessionStillExists = await CrabApiClient.HasConversationSessionAsync(id, lifetimeCts.Token);
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+            // A stale or unreachable API session must not leave the UI attached to
+            // an empty/new agent session. Treat it as expired and start cleanly.
+            sessionStillExists = false;
+        }
+
+        if (!sessionStillExists)
+        {
+            ConversationSessionStore.Remove(id);
+            await ConversationSessionInterop.ClearAsync();
+            return;
+        }
+
+        ConversationState.RestoreSnapshot(snapshot);
     }
 
     private async Task PrepareMeasurementContextAsync()
@@ -510,6 +557,13 @@ public partial class AssistantPanel : IAsyncDisposable
     {
         try
         {
+            var snapshot = ConversationState.CaptureSnapshot();
+            ConversationSessionStore.Save(snapshot);
+            if (snapshot.ConversationId is Guid conversationId)
+            {
+                await ConversationSessionInterop.SaveAsync(conversationId);
+            }
+
             await InvokeAsync(async () =>
             {
                 await RefreshActiveRemindersAsync();
@@ -696,18 +750,21 @@ public partial class AssistantPanel : IAsyncDisposable
         }
     }
 
-    private Task ResetConversationAsync()
+    private async Task ResetConversationAsync()
     {
         if (composer.IsBusy)
         {
-            return Task.CompletedTask;
+            return;
         }
 
+        var previousConversationId = ConversationState.ConversationId;
         ConversationState.StartNewConversation(Preferences.Current);
+        ConversationSessionStore.Remove(previousConversationId);
+        await ConversationSessionInterop.ClearAsync();
         composer.Message = string.Empty;
         errorMessage = null;
         retryMessage = null;
-        return InvokeAsync(StateHasChanged);
+        await InvokeAsync(StateHasChanged);
     }
 
     private static string ProfileLabel(CrabModelProfile profile) => CrabModelProfileCatalog.Label(profile);

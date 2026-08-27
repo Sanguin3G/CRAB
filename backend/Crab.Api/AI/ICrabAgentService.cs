@@ -11,4 +11,6 @@ public interface ICrabAgentService
     Task<CrmConversationContext?> GetConversationContextAsync(
         Guid conversationId,
         CancellationToken cancellationToken = default);
+
+    Task<bool> HasConversationAsync(Guid conversationId);
 }

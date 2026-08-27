@@ -1,6 +1,7 @@
 const preferenceKey = "crab.user-preferences.v1";
 const legacyThemeKey = "crab-theme";
 const demoWorkspaceSessionKey = "crab.demo-workspace-session.v1";
+const assistantConversationSessionKey = "crab.assistant-session.v1";
 
 let systemMediaQuery;
 let systemThemeHandler;
@@ -118,5 +119,29 @@ export function saveDemoWorkspaceSession(isOpen, displayName) {
         }));
     } catch (error) {
         // The session remains available for the current circuit if browser storage is unavailable.
+    }
+}
+
+export function loadAssistantConversationSession() {
+    try {
+        return window.sessionStorage.getItem(assistantConversationSessionKey);
+    } catch (error) {
+        return null;
+    }
+}
+
+export function saveAssistantConversationSession(conversationId) {
+    try {
+        window.sessionStorage.setItem(assistantConversationSessionKey, conversationId);
+    } catch (error) {
+        // The current circuit remains usable when browser storage is unavailable.
+    }
+}
+
+export function clearAssistantConversationSession() {
+    try {
+        window.sessionStorage.removeItem(assistantConversationSessionKey);
+    } catch (error) {
+        // Nothing else is required when browser storage is unavailable.
     }
 }

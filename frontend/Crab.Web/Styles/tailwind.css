@@ -5845,6 +5845,186 @@ button.crm-assistant-work-rail-open {
     padding: 0;
 }
 
+.crm-home-page {
+    display: grid;
+    gap: 18px;
+}
+
+.crm-home-heading {
+    align-items: center;
+}
+
+.crm-home-state,
+.crm-home-focus,
+.crm-home-quick-start {
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: var(--surface-primary);
+    box-shadow: var(--shadow-surface);
+}
+
+.crm-home-state {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px;
+    color: var(--text-muted);
+}
+
+.crm-home-state p,
+.crm-home-empty,
+.crm-home-quick-start p {
+    margin: 0;
+}
+
+.crm-home-state-error {
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--border-soft));
+}
+
+.crm-home-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.crm-home-metric {
+    display: grid;
+    gap: 3px;
+    min-block-size: 118px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: var(--surface-primary);
+    box-shadow: var(--shadow-surface);
+    padding: 15px 16px;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.crm-home-metric:hover {
+    border-color: color-mix(in srgb, var(--crm-accent) 50%, var(--border-soft));
+}
+
+.crm-home-metric-overdue {
+    border-color: color-mix(in srgb, var(--danger) 34%, var(--border-soft));
+}
+
+.crm-home-metric span,
+.crm-home-metric small {
+    font-size: 11px;
+}
+
+.crm-home-metric strong {
+    color: var(--text-primary);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.crm-home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(270px, .72fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.crm-home-focus,
+.crm-home-quick-start {
+    padding: 17px;
+}
+
+.crm-home-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.crm-home-section-heading h2,
+.crm-home-quick-start h2 {
+    margin: 4px 0 0;
+    color: var(--text-primary);
+    font-size: 16px;
+}
+
+.crm-home-focus-list {
+    display: grid;
+    margin-top: 14px;
+}
+
+.crm-home-focus-item {
+    display: grid;
+    grid-template-columns: minmax(88px, .6fr) minmax(0, 1.4fr) auto;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--border-soft);
+    padding: 12px 0;
+}
+
+.crm-home-focus-item time {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.crm-home-focus-item > div:not(.crm-home-focus-actions) {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.crm-home-focus-item strong,
+.crm-home-focus-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crm-home-focus-item strong {
+    color: var(--text-primary);
+    font-size: 12px;
+}
+
+.crm-home-focus-item span {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.crm-home-focus-actions,
+.crm-home-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.crm-home-empty {
+    padding-top: 18px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.crm-home-quick-start {
+    display: grid;
+    gap: 12px;
+}
+
+.crm-home-quick-start p {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.crm-home-quick-actions {
+    align-items: stretch;
+}
+
+.crm-home-quick-actions .crm-control {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+}
+
 .crm-assistant-rail-navigation-message {
     color: var(--text-muted);
     margin: 0;
@@ -6270,6 +6450,31 @@ button.crm-assistant-work-rail-open {
 }
 
 @media (max-width: 720px) {
+    .crm-home-heading,
+    .crm-home-state,
+    .crm-home-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .crm-home-summary,
+    .crm-home-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .crm-home-metric {
+        min-block-size: 84px;
+    }
+
+    .crm-home-focus-item {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .crm-home-focus-actions {
+        padding-top: 4px;
+    }
+
     .crm-app-shell .crm-sidebar,
     .crm-app-shell-compact .crm-sidebar {
         grid-template-columns: minmax(0, 1fr) auto;

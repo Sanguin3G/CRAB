@@ -581,7 +581,10 @@ public partial class AssistantPanel : IAsyncDisposable
         var customer = !string.IsNullOrWhiteSpace(reminder.CustomerId) && reminderCustomerNames.TryGetValue(reminder.CustomerId, out var name)
             ? name
             : reminder.CustomerId ?? "this customer";
-        var prompt = $"Mở hồ sơ khách hàng {customer}. Tôi cần theo dõi: {reminder.Title}";
+        var customerReference = string.IsNullOrWhiteSpace(reminder.CustomerId)
+            ? customer
+            : $"{customer} ({reminder.CustomerId})";
+        var prompt = $"M\u1edf h\u1ed3 s\u01a1 kh\u00e1ch h\u00e0ng {customerReference}. T\u00f4i c\u1ea7n theo d\u00f5i: {reminder.Title}";
         Navigation.NavigateTo($"/assistant?prompt={Uri.EscapeDataString(prompt)}");
         await Task.CompletedTask;
     }

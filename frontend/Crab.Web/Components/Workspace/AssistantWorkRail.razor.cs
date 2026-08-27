@@ -105,7 +105,7 @@ public partial class AssistantWorkRail
             return overdue.TotalHours >= 1 ? $"{overdue.Hours + (overdue.Days * 24)}h overdue" : $"{Math.Max(1, overdue.Minutes)}m overdue";
         }
 
-        return delta.TotalHours < 24 ? $"Due in {Math.Max(1, delta.Minutes)}m" : $"{reminder.DueAtUtc.ToLocalTime():dd MMM · HH:mm}";
+        return delta.TotalHours < 24 ? $"Due in {Math.Max(1, delta.Minutes)}m" : $"{reminder.DueAtUtc.ToLocalTime():dd MMM - HH:mm}";
     }
 
     private static string RelativeTimeClass(ReminderSummary reminder) =>

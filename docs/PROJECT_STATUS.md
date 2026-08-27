@@ -2,7 +2,7 @@
 
 ## Last inspected
 
-2026-08-27. This status reflects the verified Day 11 refinement and the
+2026-08-28. This status reflects the verified Day 11 refinement and the
 bounded Day 11.5 integration-hardening pass. The repository uses Docker Desktop for local PostgreSQL +
 pgvector and Mailpit, a small synthetic end-to-end RAG path, a real local MCP
 boundary for assistant CRM capabilities, and human-approved RM productivity
@@ -25,9 +25,9 @@ Conversation reset. Focus Assistant now uses a real adaptive Work / Follow-ups
 / Evidence rail; collapsing it removes its grid column so the conversation
 reclaims the space. Docked Assistant remains rail-free, and narrow navigation
 uses one coherent top-bar presentation regardless of the saved desktop mode.
-Day 11.5 is limited to fixing verified integration defects, adding deterministic
-RM read surfaces, and reconciling documentation before the final feature freeze
-is restored. It does not change
+Day 11.5 completed the verified integration fixes, deterministic RM read
+surfaces, and documentation reconciliation before the final feature freeze was
+restored. It did not change
 the MCP, RAG, structured-artifact, reminder, email-approval, or evaluation
 architecture.
 
@@ -417,8 +417,10 @@ architecture.
   baseline remain preserved. Observed simple median/P95 latency was
   4.032s/13.071s and complex median/P95 was 5.191s/12.347s.
 
-## Next milestone
+## Current boundary
 
-Day 11.5 completion is followed by the **PRODUCT FEATURE FREEZE**. Preserve
-the MCP CRM capability boundary, CRM/RAG source-of-truth split, human-approval
-boundary, evaluation architecture, and small-corpus retrieval threshold.
+**PRODUCT FEATURE FREEZE ACTIVE.** Preserve the MCP CRM capability boundary,
+CRM/RAG source-of-truth split, human-approval boundary, evaluation
+architecture, and small-corpus retrieval policy. Day 12–13 are for
+understanding, rehearsal, and presentation; only a critical demo-blocking bug
+or factual documentation correction may reopen implementation.

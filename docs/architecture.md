@@ -90,9 +90,10 @@ Responsibilities and boundaries:
 - Reminders are CRAB productivity data, not CRM records and not MCP tools.
   A model proposal is shown with a resolved UTC timestamp; an explicit UI
   confirmation creates an `rm_reminders` row owned by the single demo RM.
-  The row also stores its conversation/artifact identity and returns the
-  original reminder for a repeated confirmation. The service supports
-  active-list and complete operations for a future action surface.
+  The row stores its conversation/artifact identity and returns the original
+  reminder for a repeated confirmation. The service supports active/completed
+  state, `CompletedAt`, edit, reschedule, and confirmed reopen; it has no
+  scheduler, recurrence, or notification worker.
 - `Economy` maps to `gemini-3.5-flash-lite`; `Demo` maps to `gemini-3.6-flash`.
 - Sessions are process-local `AgentSession` instances for the demo; there is
   no Redis or permanent chat history.
@@ -155,25 +156,15 @@ It is a development substitute, not a real Bank A CRM integration.
   idempotency, retrieval policy, source mapping, and grounding rules. Libraries
   own vector plumbing, provider calls, and generic Agent Framework mechanics.
 
-## Future architecture additions
+## Deferred production architecture
 
-The current Day 8 demo has a local MCP CRM capability boundary. The remaining
-dashed components below are not implemented:
-
-```mermaid
-flowchart LR
-    API[Crab.Api]
-    API -. planned .-> CRM[Bank A CRM Sandbox provider]
-    API --> RAG[RAG retriever and embeddings]
-    API -. planned .-> LLM[LLM gateway]
-    RAG --> PGV[(PostgreSQL + pgvector)]
-    API -. planned .-> REDIS[Redis context store]
-```
-
-Planned work must not be represented as a current dependency. A future real
-CRM adapter may implement `ICrmClient` after its API contract,
-authentication, and approved display fields are verified. The local SQLite
-database is not the final Bank A CRM database.
+The current implementation already includes the local MCP boundary, Gemini
+chat/embedding providers, and PostgreSQL + pgvector retrieval shown above.
+They are not planned components. Deferred work is deliberately limited to a
+real CRM adapter behind `ICrmClient`, production authentication/security and
+knowledge governance, and any separately approved durable-conversation design.
+The local SQLite database remains a synthetic development substitute, not the
+final Bank A CRM database.
 
 ## Current design decisions
 

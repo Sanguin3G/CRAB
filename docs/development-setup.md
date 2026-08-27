@@ -248,8 +248,9 @@ The AI audit path is:
 Crab.Api -> Npgsql -> 127.0.0.1:5433 -> Docker PostgreSQL + pgvector
 ```
 
-The assistant path reaches CRM facts only through `ICrmClient`. Agent sessions
-are in-memory and are lost when the API process restarts.
+The assistant reaches CRM facts through the MCP server, which then uses
+`ICrmClient`. Agent sessions are in-memory and are lost when the API process
+restarts.
 
 The productivity path is intentionally separate from MCP:
 

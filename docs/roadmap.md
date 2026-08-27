@@ -1,17 +1,26 @@
-# Roadmap
+# Post-freeze outlook
 
-## Delivered through Day 7
+## Delivered in the prototype
 
-1. Synthetic mock CRM, customer workspace, and supported CRM read intents.
-2. Agent Framework/Gemini assistant with session-scoped CRM entity context.
-3. Docker PostgreSQL + pgvector, metadata-only AI audit, and a small synthetic
-   RAG path with deterministic ingestion, exact retrieval, and source metadata.
-4. Assistant lifecycle hardening and grounded-source presentation.
+- synthetic CRM workspace, local MCP-backed assistant, and controlled
+  reference-only conversation context;
+- synthetic RAG knowledge, grounded-source presentation, human-approved email,
+  and persisted RM follow-ups;
+- evaluation/drafting evidence, responsive RM workstation surfaces, and an
+  explicit demo workspace session.
 
-## Next milestones
+See `docs/PROJECT_STATUS.md` for the verified implementation and
+`docs/evaluation.md` for measured evidence.
 
-1. Retrieval evaluation and source-approval boundaries for the demo knowledge
-   pack.
-2. Real CRM API connectivity behind the existing provider boundary.
-3. Durable context/history, production security, and operational controls.
-4. Broader hardening and demo preparation.
+## Deferred beyond the prototype
+
+1. A verified Bank A CRM adapter behind `ICrmClient`.
+2. Production identity, security, retention, and knowledge-governance
+   controls.
+3. A separately designed durable conversation service, if a future product
+   requires history beyond the current process-local demo session.
+4. Broader retrieval evaluation and formal multi-RM validation of drafting
+   productivity.
+
+These are post-project considerations, not active product work. The feature
+freeze remains in effect.

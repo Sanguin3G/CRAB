@@ -1,3 +1,8 @@
+> Historical source brief. This Vietnamese brief records the original
+> challenge framing and targets; it is not current implementation or
+> measurement truth. See `PROJECT_STATUS.md` and `evaluation.md` for the
+> shipped prototype and verified results.
+
 ### Executive Summary
 
 **Vấn đề:** Relationship Manager (RM) của Bank A đang lãng phí 2-3 giờ/ngày (tương đương 25-37% thời gian làm việc) cho các tác vụ thủ công trong CRM như tra cứu thông tin và soạn thảo giao tiếp. Điều này làm giảm hiệu suất bán hàng và khả năng xây dựng mối quan hệ sâu sắc với khách hàng.

@@ -26,9 +26,9 @@ Current demo:
 7. Prepare a Call Script and a Reminder Proposal. Confirm reminder creation;
    it persists only after the explicit RM action.
 8. Open **Today / Follow-ups**. Show the newly created reminder, then use
-   **Open in Assistant** to prefill a natural-language follow-up without
-   silently establishing CRM context. Complete it only if the demo flow calls
-   for it.
+   **Ask CRAB** to prefill a natural-language follow-up without silently
+   establishing CRM context. Use **Mark done** only if the demo flow calls for
+   it and show its confirmation first.
    When demonstrating Quick Actions from Customer Workspace before the chat
    has identified a customer, show that the composed request includes the
    selected display name and CUS ID rather than assuming hidden context.
@@ -36,7 +36,7 @@ Current demo:
    branches: the former is deterministic CRM/reminder aggregation and the
    latter is a safe view of approved synthetic guidance. Then open
    https://localhost:7201/evaluation. Show the current `CRAB-EVAL-v1` result
-   (24/26 on the final full observation; the targeted DemoCritical profile is
+   (25/26 on the final full observation; the targeted DemoCritical profile is
    8/8), safe MCP/RAG/context provenance, and the current internal
    `CRAB-DRAFT-v1` result. Explain that the drafting result is one internal
    evaluator, not formal three-RM validation.

@@ -1,5 +1,9 @@
 # Tài liệu tham khảo cho Training
 
+> Historical training reading list. These links informed the original learning
+> plan; they are not an implementation dependency list or a substitute for the
+> canonical repository documentation.
+
 Gom theo từng chủ đề, bám theo trình tự trong `TRAINING_PLAN.md`.
 
 ## 1. Backend Framework (chọn 1 trong 3)

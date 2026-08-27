@@ -1,4 +1,4 @@
-# Phase 0 scope
+# Historical Phase 0 scope
 
 ## Included in Phase 0
 
@@ -38,7 +38,8 @@
 
 ## Current implementation note
 
-This file records the original Phase 0 boundary. Later milestone work has
+This file records the original Phase 0 boundary, not the current product
+scope. Later milestone work has
 implemented the CRM foundation, the Agent Framework/Gemini assistant, and an
 optional PostgreSQL-backed AI audit store. Day 7 also implemented synthetic
 knowledge ingestion, Gemini embeddings, PostgreSQL + pgvector retrieval,

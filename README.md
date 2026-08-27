@@ -5,11 +5,11 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 ## Current phase
 
 Day 11.5 integration hardening is complete and the final product feature freeze
-is active. The current live `CRAB-EVAL-v1` observation passed 24 of 26 scored
-cases (92.3%); the targeted DemoCritical profile passed 8 of 8. Context
+is active. The current live `CRAB-EVAL-v1` observation passed 25 of 26 scored
+cases (96.2%); the targeted DemoCritical profile passed 8 of 8. Context
 continuity was 10/10 and Vietnamese robustness was 8/9 in the full run. The
-previous Day 10 observation passed 26/26 and remains an immutable historical
-baseline. One four-scenario
+previous 24/26 Day 11.5 observation and Day 10's 26/26 observation remain
+immutable historical snapshots. One four-scenario
 internal `CRAB-DRAFT-v1` observation measured an 82.8% weighted human
 drafting-time reduction. This is an internal single-user demonstration result;
 formal three-RM validation remains pilot work.
@@ -43,8 +43,10 @@ The current implementation includes:
 - deterministic customer-record handoffs through `/workspace?customerId=...`,
   plus route-free Work Rail/Evidence links that return to the existing
   conversation item;
-- a Today / Follow-ups workspace at `/today`, projected from persisted active
-  reminders with deterministic Complete and safe Open in Assistant handoff;
+- a Today / Follow-ups workspace at `/today`, projected from persisted
+  reminders with global workload counts, filtering, safe edit/reschedule,
+  confirmation-required **Mark done**, history, and explicit **Ask CRAB**
+  handoff;
 - a richer `/today` management workspace with real workload counts, filters,
   search, edit/reschedule, confirmation-required completion, history, and
   reopen;
@@ -116,7 +118,8 @@ See TRAINING_PLAN.md, DAILY_SCHEDULE.md, references.md, and docs/repo-structure.
 - [Evaluation and demo operations](docs/evaluation.md)
 - [Human-approved communication decision](docs/decisions/0006-human-approved-outbound-communication.md)
 - [Demo script](docs/demo-script.md)
-- [Roadmap](docs/roadmap.md)
+- [Post-freeze outlook](docs/roadmap.md)
+- [Repository structure](docs/repo-structure.md)
 - [CRM API notes](docs/crm-api-notes.md)
 - [Architecture decisions](docs/decisions/)
 - [Codex orchestration workflow](docs/codex-workflow.md)
@@ -272,11 +275,12 @@ test(customers): cover CRM search and maturity filtering
 docs: update CRM API notes
 ```
 
-## Future phases
+## Deferred beyond the prototype
 
-1. Retrieval evaluation and source-approval boundaries for the synthetic RAG demo
-2. Real CRM API connectivity and provider replacement
-3. Durable history and production security
-4. Broader evaluation, hardening, and demo preparation
+1. Real CRM API connectivity and provider replacement.
+2. Production authentication, security controls, retention, and approved
+   knowledge governance.
+3. Durable conversation history and broader multi-RM validation/retrieval
+   evaluation.
 
 See docs/architecture.md, docs/development-setup.md, docs/scope.md, docs/crm-api-notes.md, docs/integration-proposal.md, and docs/demo-script.md.

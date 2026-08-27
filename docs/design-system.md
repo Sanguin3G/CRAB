@@ -43,5 +43,6 @@ a global transform. Supporting text, hit areas, tabs, data rows, and small
 controls are enlarged selectively while useful content density is preserved.
 
 The desktop application rail is intentionally spacious at approximately
-255px. Narrow layouts retain the compact responsive rail behavior rather than
-allowing the wider desktop rail to create horizontal overflow.
+255px. Narrow layouts use the canonical top navigation rather than inheriting
+either desktop rail mode, preventing horizontal overflow and keeping the user
+menu available at the top end of the shell.

@@ -1,10 +1,10 @@
 # Integration proposal
 
 Status: Reference proposal — external CRM integration remains planned. The
-current synthetic CRM, agent/audit runtime, local pgvector infrastructure,
-small Day 7 RAG path, and local CRM MCP capability boundary are implemented.
-The historical decisions are recorded in ADRs 0002 through 0005 and
-`docs/rag-prep.md`.
+current synthetic CRM, agent/audit runtime, pgvector knowledge path, and local
+CRM MCP capability boundary are implemented. Current implementation truth
+belongs to `docs/PROJECT_STATUS.md`; the historical decisions are recorded in
+ADRs 0002 through 0005 and `docs/rag-prep.md`.
 
 ## CRM Sandbox integration
 
@@ -34,7 +34,7 @@ It identifies source metadata in grounded answers and reports no evidence for
 unsupported knowledge questions. Production approval of knowledge sources and
 real external retrieval remain future requirements.
 
-## LLM gateway
+## Future provider boundary
 
 The current implementation keeps the agent application service in
 `Crab.Api`, uses Microsoft Agent Framework with Gemini through

@@ -1,8 +1,10 @@
 # Kế hoạch Đào tạo & Output — 1 Tháng
-## Dự án: CRM AI Co-Pilot cho Bank A
 
-> Historical training baseline. For implemented functionality and current
-> milestone status, see `docs/PROJECT_STATUS.md`.
+> Historical training plan. It records the original one-month learning path;
+> it is not a statement of the shipped CRAB scope or current implementation.
+> See `docs/PROJECT_STATUS.md` for verified product truth.
+
+## Dự án: CRM AI Co-Pilot cho Bank A
 
 Stack đề xuất: **Java (Spring Boot) / .NET (ASP.NET Core) / Python (FastAPI)** — chọn 1, các bước dưới đây không đổi. Backend gồm Orchestrator, MCP (Context Manager), LLM Gateway, CRM Connector và **RAG Engine tự xây** (không dùng nền tảng RAG có sẵn như Dify). **PostgreSQL** (kèm extension `pgvector` cho vector search) + Redis cho lưu trữ/session, frontend chat tối giản (React hoặc HTML+JS).
 

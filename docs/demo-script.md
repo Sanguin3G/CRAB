@@ -24,6 +24,9 @@ Current demo:
    **Open in Assistant** to prefill a natural-language follow-up without
    silently establishing CRM context. Complete it only if the demo flow calls
    for it.
+   When demonstrating Quick Actions from Customer Workspace before the chat
+   has identified a customer, show that the composed request includes the
+   selected display name and CUS ID rather than assuming hidden context.
 7. Open https://localhost:7201/evaluation. Show `CRAB-EVAL-v1` 26/26 pass
    rate, safe MCP/RAG/context provenance, and the current internal
    `CRAB-DRAFT-v1` result. Explain that the drafting result is one internal
@@ -35,6 +38,9 @@ Current demo:
    orientation, and CRM entity references all clear together.
    In Focus Assistant, show that the Work / Follow-ups / Evidence rail can be
    collapsed and reopened; the conversation should reclaim the rail width.
+   **Open** and **Go to answer** return to the existing artifact/response in
+   the same Assistant route. At medium/narrow width the rail opens only from
+   its explicit drawer control.
 10. If required, show Docker PostgreSQL `ai_audit_events` metadata for LLM and
    MCP tool calls. Retrieved content, prompts, raw CRM data, email body,
    embeddings, and secrets must remain absent.

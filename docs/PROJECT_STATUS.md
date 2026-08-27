@@ -2,8 +2,8 @@
 
 ## Last inspected
 
-2026-08-26. This status reflects the verified Day 11 product-refinement and
-feature-freeze pass. The repository uses Docker Desktop for local PostgreSQL +
+2026-08-27. This status reflects the verified Day 11 refinement and the
+in-progress, bounded Day 11.5 integration-hardening pass. The repository uses Docker Desktop for local PostgreSQL +
 pgvector and Mailpit, a small synthetic end-to-end RAG path, a real local MCP
 boundary for assistant CRM capabilities, and human-approved RM productivity
 actions.
@@ -25,8 +25,10 @@ Conversation reset. Focus Assistant now uses a real adaptive Work / Follow-ups
 / Evidence rail; collapsing it removes its grid column so the conversation
 reclaims the space. Docked Assistant remains rail-free, and narrow navigation
 uses one coherent top-bar presentation regardless of the saved desktop mode.
-Product feature freeze is active: Days 12-13 are for understanding,
-rehearsal, and presentation rather than new capability work.
+Day 11.5 is limited to fixing verified integration defects and reconciling
+documentation before the final feature freeze is restored. It does not change
+the MCP, RAG, structured-artifact, reminder, email-approval, or evaluation
+architecture.
 
 ## Implemented
 
@@ -298,15 +300,12 @@ rehearsal, and presentation rather than new capability work.
 - Day 10 drafting measurement: `CRAB-DRAFT-v1` is a reviewable four-scenario
   benchmark with participant attribution, full-scenario coverage validation,
   weighted aggregate reduction logic, report-detail support, and an
-  Evaluation-launched smart timer. The timer captures wall-clock and safe
-  aggregate interaction evidence in the browser, while the API validates and
-  publishes only complete measurements onto the latest completed report
-  without a Gemini rerun. The current report keeps human drafting reduction as
-  `Not measured` because no real internal manual, generation, and edit timings
-  were supplied; no participant data was fabricated. A separate deterministic
-  60-WPM synthetic typing baseline is published as a supporting reference only,
-  never as human productivity evidence or a reduction claim. Formal three-RM
-  validation remains future pilot work.
+  Evaluation-launched smart timer. The current published run records 528.7
+  seconds of manual wall-clock drafting and 90.7 seconds of CRAB generation
+  plus human editing: 82.8% weighted human drafting-time reduction. It is an
+  internal single-user demonstration measurement, not formal three-RM
+  validation. The 60-WPM synthetic typing baseline remains a secondary,
+  reproducible engineering comparison rather than human productivity evidence.
 - Day 10 demo-check: pass — Docker PostgreSQL and Mailpit, pgvector and four
   documents/18 chunks, SMTP/UI reachability, Mock CRM, MCP health and five
   tools, API, CUS-001, and the latest DemoCritical result all passed.
@@ -359,12 +358,28 @@ rehearsal, and presentation rather than new capability work.
   passed. Edge verified Today handoff, collapsed/expanded Assistant context,
   safe evidence, language-adaptive actions, and New Conversation isolation.
 
+### Day 11.5 integration hardening (in progress)
+
+- Customer-relative Quick Actions now retain the deliberate separation between
+  Workspace selection and server-owned conversation context. When the
+  conversation is new, their normal-language prompt explicitly carries the
+  selected customer's display name and CRM ID rather than silently assigning
+  conversation context.
+- Assistant Context **Open record** uses `/workspace?customerId=...`; Customer
+  Workspace then fetches and opens current CRM facts for that exact record.
+  Work Rail **Open** and Evidence **Go to answer** now scroll to existing
+  conversation targets without route navigation, API calls, or model calls.
+- The Assistant describes the real human-approved Email Draft and Reminder
+  Proposal flows without presenting internal function names to an RM. The
+  composer supports Ctrl/Command+Enter to send while Enter remains a newline.
+- At medium/narrow widths the Work Rail begins collapsed behind an explicit
+  drawer control so it cannot cover the conversation; wide Focus mode retains
+  the persistent right rail. Verification currently passes 137 deterministic
+  tests (108 API, 18 Mock CRM, 11 Web).
+
 ## Next milestone
 
-Day 12 understanding and rehearsal begins under an active **PRODUCT FEATURE
-FREEZE**. Preserve the MCP CRM capability boundary, CRM/RAG source-of-truth
-split, human-approval boundary, evaluation architecture, and small-corpus
-retrieval threshold. Remaining product ideas—including persistent pending
-work, recent-work history, copy/regenerate controls, broader keyboard/scroll
-polish, and richer Assistant evidence views—are intentionally deferred rather
-than expanded during the freeze.
+Complete the bounded Day 11.5 integration hardening before restoring the
+**PRODUCT FEATURE FREEZE**. Preserve the MCP CRM capability boundary, CRM/RAG
+source-of-truth split, human-approval boundary, evaluation architecture, and
+small-corpus retrieval threshold.

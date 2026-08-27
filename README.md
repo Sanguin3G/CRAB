@@ -4,8 +4,8 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 11 final product refinement is complete and the product feature freeze is
-active. The current live
+Day 11 refinement is complete; a bounded Day 11.5 integration-hardening pass
+is in progress before the final product feature freeze is restored. The current live
 `CRAB-EVAL-v1` observation passed 26 of 26 cases, and one four-scenario
 internal `CRAB-DRAFT-v1` observation measured an 82.8% weighted human
 drafting-time reduction. This is an internal single-user demonstration result;
@@ -31,7 +31,12 @@ The current implementation includes:
   follow-ups, and safe evidence; collapsing it gives the conversation the
   reclaimed width, while Docked Assistant stays compact and rail-free;
 - contextual Assistant quick actions that follow the RM's Vietnamese or
-  English working language without bypassing the normal agent path;
+  English working language without bypassing the normal agent path; when only
+  Workspace selection is known, their prompt includes the selected name and
+  CRM ID rather than assuming conversation context;
+- deterministic customer-record handoffs through `/workspace?customerId=...`,
+  plus route-free Work Rail/Evidence links that return to the existing
+  conversation item;
 - a Today / Follow-ups workspace at `/today`, projected from persisted active
   reminders with deterministic Complete and safe Open in Assistant handoff;
 - AI defaults under Settings, with Economy and Demo model profiles plus typed

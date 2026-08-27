@@ -168,6 +168,9 @@ public sealed class CrabAgentServiceTests
         Assert.Contains("Approve & Send", instructions, StringComparison.Ordinal);
         Assert.Contains("Reminder Proposal", instructions, StringComparison.Ordinal);
         Assert.Contains("Do not expose internal function names", instructions, StringComparison.Ordinal);
+        Assert.Contains("retrieval-oriented concepts", instructions, StringComparison.Ordinal);
+        Assert.Contains("unfiltered result with multiple opportunities", instructions, StringComparison.Ordinal);
+        Assert.Contains("none independently proves suitability", instructions, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -237,6 +240,38 @@ public sealed class CrabAgentServiceTests
 
         Assert.Contains("OPP-002", insuranceResult);
         Assert.Equal("OPP-002", GetContext(session).ActiveOpportunityId);
+    }
+
+    [Fact]
+    public async Task Opportunity_product_filter_with_no_matches_does_not_set_active_opportunity()
+    {
+        var crmClient = new FakeCrmClient
+        {
+            Opportunities =
+            [
+                new CustomerOpportunity("OPP-001", "Term deposit renewal", "TermDeposit", "Qualified", 350000000m, "VND", new DateOnly(2026, 9, 3), "Compare renewal terms.")
+            ]
+        };
+        var agent = new ChatClientAgent(
+            new FakeChatClient(),
+            "test agent",
+            "test_agent",
+            "test",
+            [],
+            LoggerFactory.Create(_ => { }),
+            new ServiceCollection().BuildServiceProvider());
+        var session = await agent.CreateSessionAsync();
+        var tools = new CrmAgentTools(
+            crmClient,
+            session,
+            Guid.NewGuid(),
+            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+
+        await tools.SearchCustomerAsync("Nguyá»…n VÄƒn An");
+        var result = await tools.GetCustomerOpportunitiesAsync(productType: "Insurance");
+
+        Assert.Contains("No opportunity matching", result);
+        Assert.Null(GetContext(session).ActiveOpportunityId);
     }
 
     [Fact]

@@ -94,8 +94,8 @@ public sealed class PgvectorKnowledgeSearch(
             FROM "knowledge_chunks" AS c
             INNER JOIN "knowledge_documents" AS d ON d."Id" = c."DocumentId"
             WHERE c."Embedding" <=> {queryEmbedding} <= {maxDistance}
-              AND ({category}::text IS NULL OR d."Category" = {category}::text)
-              AND ({productCode}::text IS NULL OR d."ProductCode" = {productCode}::text)
+              AND ({category}::text IS NULL OR LOWER(d."Category") = LOWER({category}::text))
+              AND ({productCode}::text IS NULL OR LOWER(d."ProductCode") = LOWER({productCode}::text))
             ORDER BY c."Embedding" <=> {queryEmbedding}
             LIMIT {topK}
             """).ToListAsync(cancellationToken);

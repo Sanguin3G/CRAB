@@ -3,7 +3,7 @@
 ## Last inspected
 
 2026-08-27. This status reflects the verified Day 11 refinement and the
-in-progress, bounded Day 11.5 integration-hardening pass. The repository uses Docker Desktop for local PostgreSQL +
+bounded Day 11.5 integration-hardening pass. The repository uses Docker Desktop for local PostgreSQL +
 pgvector and Mailpit, a small synthetic end-to-end RAG path, a real local MCP
 boundary for assistant CRM capabilities, and human-approved RM productivity
 actions.
@@ -25,8 +25,9 @@ Conversation reset. Focus Assistant now uses a real adaptive Work / Follow-ups
 / Evidence rail; collapsing it removes its grid column so the conversation
 reclaims the space. Docked Assistant remains rail-free, and narrow navigation
 uses one coherent top-bar presentation regardless of the saved desktop mode.
-Day 11.5 is limited to fixing verified integration defects and reconciling
-documentation before the final feature freeze is restored. It does not change
+Day 11.5 is limited to fixing verified integration defects, adding deterministic
+RM read surfaces, and reconciling documentation before the final feature freeze
+is restored. It does not change
 the MCP, RAG, structured-artifact, reminder, email-approval, or evaluation
 architecture.
 
@@ -67,7 +68,7 @@ architecture.
 
 - `docs/rag-prep.md` records the implementation decisions and verification
   results;
-- `vectorstore/knowledge-base/` contains four explicitly synthetic Markdown
+- `vectorstore/knowledge-base/` contains eight explicitly synthetic Markdown
   sources plus a JSON manifest;
 - ingestion is idempotent by source key, SHA-256 content hash, model, and
   dimension;
@@ -115,8 +116,8 @@ architecture.
   start with an empty recipient and require an RM-provided valid address;
 - `rm_reminders` is CRAB PostgreSQL productivity state, with explicit
   create/list-active/complete operations and metadata-only audit events;
-- each chat response includes a fresh `CrmContextSnapshot`. The assistant
-  Context Rail displays only its server-owned customer/opportunity/campaign
+- each chat response includes a fresh `CrmContextSnapshot`. The Assistant
+  current-context strip displays only its server-owned customer/opportunity/campaign
   references and clears with New Conversation;
 - email/reminder audit excludes recipient, subject, body, credentials, raw
   SMTP responses, and raw chat/CRM payloads.
@@ -169,13 +170,15 @@ architecture.
 
 - real Gemini requires `AI:ApiKey` through user-secrets or an environment
   variable;
-- agent sessions remain process-local and disappear on API restart;
+- assistant conversations are process-local and resumable across route changes
+  and reloads through one opaque `sessionStorage` handle; the process-local
+  snapshot disappears on Web/API restart, New Conversation, or sign-out;
 - the Docker password remains local-only in ignored `.env`/user-secrets;
 - synthetic demo knowledge is not authoritative Bank A policy;
 - CRM data remains synthetic development data only.
 - Mailpit is local/demo SMTP only. No real corporate SMTP integration,
-  authentication, durable agent session, or background reminder scheduler is
-  implemented.
+  production authentication, durable chat history, or background reminder
+  scheduler is implemented.
 - `CRAB-DRAFT-v1` currently represents one internal evaluator across four
   synthetic scenarios. Formal three-RM productivity validation remains future
   pilot work.
@@ -347,9 +350,10 @@ architecture.
   width; Docked Assistant remains rail-free and narrow navigation uses one
   coherent top-bar presentation for either desktop navigation preference.
 - Customer/workspace selection, chat-resolved customer orientation, and New
-  Conversation now share one reactive scoped workspace state. New Conversation
-  clears context references, customer orientation, session-local messages, and
-  artifact action state together.
+  Conversation share one reactive scoped workspace state while retaining their
+  ownership boundary. New Conversation clears context references, chat
+  orientation, session-local messages, and artifact action state; an explicit
+  Workspace selection remains available for safe entity-bound Quick Actions.
 - Contextual action buttons remain convenience prompts through the established
   agent path. They use Vietnamese by default and adapt to the RM's current
   English/Vietnamese input; no alternate business-action path was introduced.
@@ -358,7 +362,7 @@ architecture.
   passed. Edge verified Today handoff, collapsed/expanded Assistant context,
   safe evidence, language-adaptive actions, and New Conversation isolation.
 
-### Day 11.5 integration hardening (in progress)
+### Day 11.5 integration hardening
 
 - Customer-relative Quick Actions now retain the deliberate separation between
   Workspace selection and server-owned conversation context. When the
@@ -374,12 +378,35 @@ architecture.
   composer supports Ctrl/Command+Enter to send while Enter remains a newline.
 - At medium/narrow widths the Work Rail begins collapsed behind an explicit
   drawer control so it cannot cover the conversation; wide Focus mode retains
-  the persistent right rail. Verification currently passes 137 deterministic
-  tests (108 API, 18 Mock CRM, 11 Web).
+  the persistent right rail.
+- The resumable Assistant session uses one opaque `sessionStorage` ID and a
+  process-local Web snapshot for messages, artifacts, evidence, and CRM
+  references. It is not durable chat history and is cleared by New
+  Conversation, sign-out, browser-session end, or application restart.
+- `/today` is the richer follow-up management surface: global workload counts,
+  filters, search, safe edit/reschedule, confirmation-required Mark done,
+  CompletedAt history, and Reopen. The Assistant rail remains a capped glance
+  projection with Open and Mark done actions.
+- Relationship Insights is a deterministic read-only CRM/reminder projection;
+  Knowledge Center reads the persisted RAG catalog without exposing embeddings;
+  About CRAB explains the RM-facing product and demo boundaries.
+- Knowledge ingestion is current and idempotent: eight documents and 52
+  chunks are persisted with the existing 768-dimensional embedding contract;
+  an unchanged re-ingestion skipped all eight documents.
+- The final local verification set passes 141 deterministic tests (111 API,
+  18 Mock CRM, 12 Web) after the Day 11.5 changes. Edge smoke coverage also
+  verified the entity-bound Quick Action, CRM response, F5 restoration,
+  Work/Evidence in-place navigation, responsive rail, and mobile navigation.
+- The final `CRAB-EVAL-v1` run completed on 2026-08-27 with 24/26 scored cases
+  passed (92.3%), 10/10 context continuity, and 8/9 Vietnamese robustness.
+  The two misses were non-DemoCritical RAG source-match cases; the targeted
+  DemoCritical profile passed 8/8. The prior Day 10 26/26 result remains an
+  immutable historical baseline, not the current live score. Observed simple
+  median/P95 latency was 3.875s/48.224s and complex median/P95 was
+  6.727s/10.469s.
 
 ## Next milestone
 
-Complete the bounded Day 11.5 integration hardening before restoring the
-**PRODUCT FEATURE FREEZE**. Preserve the MCP CRM capability boundary, CRM/RAG
-source-of-truth split, human-approval boundary, evaluation architecture, and
-small-corpus retrieval threshold.
+Day 11.5 completion is followed by the **PRODUCT FEATURE FREEZE**. Preserve
+the MCP CRM capability boundary, CRM/RAG source-of-truth split, human-approval
+boundary, evaluation architecture, and small-corpus retrieval threshold.

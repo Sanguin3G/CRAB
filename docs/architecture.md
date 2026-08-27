@@ -28,7 +28,7 @@ flowchart LR
     Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI store)]
     RAG --> PG
     Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
-    Web --> Scoped[Scoped assistant presentation state<br/>conversation/context across routes]
+    Web --> Scoped[Scoped assistant presentation state<br/>opaque session handle + UI selection]
 ```
 
 The current customer flow is:
@@ -73,9 +73,11 @@ Responsibilities and boundaries:
   CRM data. Application code associates every artifact with current
   server-owned conversation references.
 - The Web renders artifacts as work products rather than parsing assistant
-  Markdown. Its Context Rail is a current `CrmContextSnapshot` returned by the
-  API, not client-side inference from prose. New Conversation clears this
-  presentation snapshot and the process-local API session references.
+  Markdown. Its compact current-context strip is a `CrmContextSnapshot`
+  returned by the API, not client-side inference from prose. The separate Work
+  Rail consumes the same conversation state for artifacts, follow-ups, and safe
+  evidence. New Conversation clears the presentation snapshot and process-local
+  API session references without clearing persisted reminders.
 - Email delivery is a deterministic `IEmailSender` boundary. An RM reviews
   and edits an `EmailDraft` and explicitly selects **Approve & Send**; the API
   sends exactly the approved To, Subject, and Body through SMTP. The model has
@@ -119,12 +121,26 @@ Responsibilities and boundaries:
 - The Web shell owns presentation-only layout state: expanded/compact
   navigation and Docked/Focus/Hidden assistant mode. A scoped
   `AssistantWorkspaceState` preserves the Web-side conversation presentation,
-  conversation configuration, and active CRM selection across route changes;
-  it does not replace the API's authoritative `AgentSession` storage.
+  conversation configuration, and explicit Workspace customer reference across
+  route changes; it does not replace the API's authoritative `AgentSession`
+  storage or silently assign conversation context.
+- Assistant conversation resume is intentionally ephemeral. The browser stores
+  only one opaque `crab.assistant-session.v1` ID in `sessionStorage`. The Web
+  process stores the corresponding messages, artifacts, safe evidence, and
+  reference projections in memory; the API session remains process-local. A
+  valid shared ID is required to restore after F5. New Conversation, sign-out,
+  browser-session end, or Web/API restart clears or invalidates the session.
+  No raw conversation text, CRM payload, artifact content, or evidence is
+  stored in browser storage, and this is not durable chat history.
 - Browser localStorage contains only `crab.user-preferences.v1` with
   System/Dark/Light theme, default model profile, and reasoning preference.
   CRM data, conversation history, agent state, responses, and secrets remain
   outside localStorage.
+- Home, Relationship Insights, and Today are deterministic application views.
+  Home and Insights read current CRM/reminder projections without Gemini or
+  RAG; Today reads persisted RM reminders and owns management actions. Knowledge
+  Center reads safe metadata/content previews from the same persisted corpus
+  used by RAG and never returns embeddings or secrets to the browser.
 
 The separate mock CRM preserves a realistic HTTP boundary for local OJT work.
 It is a development substitute, not a real Bank A CRM integration.

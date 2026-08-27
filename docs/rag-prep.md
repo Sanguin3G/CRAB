@@ -186,7 +186,7 @@ The manifest contains four Markdown sources, all explicitly labeled
   features and criteria tied only to fields CRAB actually has;
 - `guidance/insurance-suitability-guidance.md` — synthetic RM guidance for
   separating CRM facts from missing suitability attributes;
-- `products/term-deposit-demo.md` — unrelated product negative control;
+- `products/term-deposit-demo.md` — synthetic term-deposit renewal guidance;
 - `guidance/rm-consulting-guidance.md` — general synthetic consultation
   boundary guidance.
 
@@ -240,8 +240,11 @@ ingestion produced 4 documents and 18 chunks; a second run skipped all four.
 `PgvectorKnowledgeSearch`. It uses parameterized exact cosine distance
 (`embedding <=> queryVector`), default `TopK=5`, optional category/product
 filters, and source metadata mapping. The initial empirical policy is
-`MaxCosineDistance=0.40`: relevant probes reached 0.3857, while the best
-unsupported yacht-financing candidate was 0.4127 and was rejected.
+`MaxCosineDistance=0.30`: representative supported probes returned distances
+from 0.2056 to 0.2672, while the unsupported yacht-financing probe's closest
+candidate was 0.3746 and was rejected. The threshold was lowered from the
+original four-document calibration because the expanded corpus otherwise
+admitted semantically adjacent but unsupported guidance.
 
 `search_knowledge` is an on-demand Agent Framework function tool. Its response
 contains accepted evidence content and source title/reference, but not vectors
@@ -298,6 +301,17 @@ Ngân hàng có gói tài trợ mua du thuyền không?
 The Docker audit table recorded successful `search_knowledge` tool events
 with duration and conversation ID, without prompts, retrieved chunks,
 embeddings, or secrets. The complete test suite passes with 84 tests.
+
+### Day 11.5 corpus extension
+
+The synthetic RM corpus now contains eight manifest sources: the original
+insurance and RM guidance plus term-deposit renewal, SME business protection,
+savings and goal planning, lending consultation, and campaign communication
+guidance. The term-deposit source is now a substantive renewal guide rather
+than a negative-control document. Deterministic re-ingestion persists 8
+documents and 52 chunks using the existing `gemini-embedding-2` / 768-dimension
+contract; an unchanged follow-up run skips all 8 documents. The Knowledge
+Center reads the same catalog through a safe metadata/content-preview API.
 
 ## Deliberately deferred after implementation
 

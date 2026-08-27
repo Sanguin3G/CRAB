@@ -4,9 +4,12 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 11 refinement is complete; a bounded Day 11.5 integration-hardening pass
-is in progress before the final product feature freeze is restored. The current live
-`CRAB-EVAL-v1` observation passed 26 of 26 cases, and one four-scenario
+Day 11.5 integration hardening is complete and the final product feature freeze
+is active. The current live `CRAB-EVAL-v1` observation passed 24 of 26 scored
+cases (92.3%); the targeted DemoCritical profile passed 8 of 8. Context
+continuity was 10/10 and Vietnamese robustness was 8/9 in the full run. The
+previous Day 10 observation passed 26/26 and remains an immutable historical
+baseline. One four-scenario
 internal `CRAB-DRAFT-v1` observation measured an 82.8% weighted human
 drafting-time reduction. This is an internal single-user demonstration result;
 formal three-RM validation remains pilot work.
@@ -39,6 +42,15 @@ The current implementation includes:
   conversation item;
 - a Today / Follow-ups workspace at `/today`, projected from persisted active
   reminders with deterministic Complete and safe Open in Assistant handoff;
+- a richer `/today` management workspace with real workload counts, filters,
+  search, edit/reschedule, confirmation-required completion, history, and
+  reopen;
+- an operational RM Workspace Home, deterministic `/relationship-insights`
+  portfolio projection, read-only `/knowledge` catalog, and RM-facing `/about`
+  product explanation;
+- process-local ephemeral conversation resume across route changes and F5 via
+  one opaque `sessionStorage` handle; New Conversation and sign-out clear it,
+  and no durable chat history is stored;
 - AI defaults under Settings, with Economy and Demo model profiles plus typed
   reasoning preferences;
 - safe Markdown assistant responses and independently scrolling chat;
@@ -64,7 +76,7 @@ The current implementation includes:
 - explicit RM approval before deterministic SMTP email delivery; local/demo
   delivery uses Mailpit and every email address remains synthetic;
 - persisted active/complete RM reminders in the CRAB PostgreSQL application
-  store, plus an assistant Context Rail backed by server-owned references;
+  store, plus an Assistant Work Rail backed by server-owned references;
 - GitHub Actions CI.
 
 Production knowledge approval, Redis, authentication, durable chat history,
@@ -83,7 +95,7 @@ backend/Crab.MockCrm.Tests/ Mock CRM endpoint and SQLite tests
 backend/Crab.McpServer/      Local MCP server for CRM capability access
 frontend/Crab.Web/          Blazor Web App with global Interactive Server
 tools/Crab.Evaluation/       Explicit live-Gemini evaluation runner
-vectorstore/knowledge-base/ Synthetic Day 7 knowledge sources and manifest
+vectorstore/knowledge-base/ Synthetic RM knowledge sources and manifest
 data/                       Reserved synthetic/sample data location
 docs/                       Architecture, setup, scope, and future proposals
 ```

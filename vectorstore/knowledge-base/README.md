@@ -15,7 +15,7 @@ relative to this directory. The pack contains:
 
 - one insurance product document;
 - one insurance suitability conversation guide;
-- one term-deposit negative-control product document;
+- one term-deposit renewal product guide;
 - one general RM consultation guide.
 
 Do not place real customer data or real Bank A material here.

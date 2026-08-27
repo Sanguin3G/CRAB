@@ -93,16 +93,21 @@ local case filters, and uses native expandable case details for expected and
 observed evidence. It shows median and P95 simple/complex observations, and
 does not expose chain-of-thought.
 
-### Latest completed live observation
+### Versioned live observations
 
-The completed Day 10 run on 2026-08-25 used the configured Gemini Economy
-profile against the native local stack. `CRAB-EVAL-v1` passed 26 of 26 scored
-cases (100.0%); context continuity passed 10 of 10 and the Vietnamese subset
-passed 9 of 9. Observed median latency was 3.94 seconds for simple scenarios
-and 6.48 seconds for complex scenarios. P95 was 5.63 seconds simple and 16.99
-seconds complex. Both P95 observations exceed their corresponding challenge
-thresholds in this small local sample and are intentionally reported rather
-than normalized away.
+The Day 10 baseline on 2026-08-25 used the configured Gemini Economy profile
+against the native local stack. `CRAB-EVAL-v1` passed 26 of 26 scored cases;
+context continuity passed 10 of 10 and Vietnamese robustness passed 9 of 9.
+That timestamped report remains immutable historical evidence.
+
+The final Day 11.5 full observation on 2026-08-27 passed 24 of 26 scored cases
+(92.3%); context continuity passed 10 of 10 and Vietnamese robustness passed
+8 of 9. The two failed checks were non-DemoCritical RAG source-match cases.
+The targeted DemoCritical profile passed 8 of 8. Observed simple
+median/P95 latency was 3.875/48.224 seconds and complex median/P95 was
+6.727/10.469 seconds. These are local observations, not production SLAs;
+the simple P95 includes a large provider outlier and is intentionally shown
+unchanged.
 
 ## Drafting productivity measurement
 

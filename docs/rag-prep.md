@@ -313,6 +313,25 @@ documents and 52 chunks using the existing `gemini-embedding-2` / 768-dimension
 contract; an unchanged follow-up run skips all 8 documents. The Knowledge
 Center reads the same catalog through a safe metadata/content-preview API.
 
+### Final bounded insurance regression pass
+
+The final insurance pass did not alter the corpus, chunking, embedding model,
+TopK, or cosine-distance threshold. It made optional knowledge category/product
+filters case-insensitive because agent tool arguments use canonical values such
+as Insurance while corpus metadata uses normalized keys. Grounding instructions
+now require retrieval-oriented concept queries, resolve a category-qualified
+opportunity through the existing product-type filter before storing a
+reference, and make clear that CRM segment, wealth, holdings, campaign
+membership, opportunity value, and opportunity existence are context—not
+independent suitability evidence.
+
+CUS-001 has two open opportunities, but exactly one has product type
+Insurance; the filtered result therefore legitimately stores only
+ActiveOpportunityId=OPP-002. An unfiltered multi-opportunity result and a
+zero-match result remain unresolved. The final full observation is 25/26;
+see docs/evaluation.md for the immutable snapshot history and the one
+remaining non-DemoCritical source-category mismatch.
+
 ## Deliberately deferred after implementation
 
 - broader retrieval evaluation than the Day 7 manual probe set;

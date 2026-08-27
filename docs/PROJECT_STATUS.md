@@ -393,20 +393,29 @@ architecture.
 - Knowledge ingestion is current and idempotent: eight documents and 52
   chunks are persisted with the existing 768-dimensional embedding contract;
   an unchanged re-ingestion skipped all eight documents.
-- The final local verification set passes 141 deterministic tests (111 API,
+- The final local verification set passes 142 deterministic tests (112 API,
   18 Mock CRM, 12 Web) after the Day 11.5 changes. Edge smoke coverage also
   verified the entity-bound Quick Action, CRM response, F5 restoration,
   Work/Evidence in-place navigation, responsive rail, and mobile navigation.
 - Assistant answers and structured work products now expose local Copy actions
   for the current rendered content, including edited email fields; these do
   not alter the human approval boundary for sending or creating reminders.
-- The final `CRAB-EVAL-v1` run completed on 2026-08-27 with 24/26 scored cases
-  passed (92.3%), 10/10 context continuity, and 8/9 Vietnamese robustness.
-  The two misses were non-DemoCritical RAG source-match cases; the targeted
-  DemoCritical profile passed 8/8. The prior Day 10 26/26 result remains an
-  immutable historical baseline, not the current live score. Observed simple
-  median/P95 latency was 3.875s/48.224s and complex median/P95 was
-  6.727s/10.469s.
+- The final bounded insurance regression pass kept `TopK=5`,
+  `MaxCosineDistance=0.30`, `gemini-embedding-2`, and the eight-document,
+  52-chunk corpus unchanged. It made category/product metadata matching
+  case-insensitive, strengthened generic retrieval-query and
+  attribute-reference instructions, and explicitly prevents CRM segment,
+  wealth, holdings, campaign membership, or opportunity value from being
+  treated as suitability proof.
+- The final `CRAB-EVAL-v1` run completed on 2026-08-27 with 25/26 scored cases
+  passed (96.2%), 10/10 context continuity, and 8/9 Vietnamese robustness.
+  The targeted `crm-rag-insurance-sources` repair passed and DemoCritical
+  passed 8/8. One non-DemoCritical standalone insurance-guidance case still
+  retrieved an approved SME insurance source rather than the specifically
+  expected `insurance-guidance` category; the evaluator was not weakened after
+  the run. The prior 24/26 Day 11.5 snapshot and Day 10's immutable 26/26
+  baseline remain preserved. Observed simple median/P95 latency was
+  4.032s/13.071s and complex median/P95 was 5.191s/12.347s.
 
 ## Next milestone
 

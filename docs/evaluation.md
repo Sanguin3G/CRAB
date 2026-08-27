@@ -100,14 +100,20 @@ against the native local stack. `CRAB-EVAL-v1` passed 26 of 26 scored cases;
 context continuity passed 10 of 10 and Vietnamese robustness passed 9 of 9.
 That timestamped report remains immutable historical evidence.
 
-The final Day 11.5 full observation on 2026-08-27 passed 24 of 26 scored cases
-(92.3%); context continuity passed 10 of 10 and Vietnamese robustness passed
-8 of 9. The two failed checks were non-DemoCritical RAG source-match cases.
-The targeted DemoCritical profile passed 8 of 8. Observed simple
-median/P95 latency was 3.875/48.224 seconds and complex median/P95 was
-6.727/10.469 seconds. These are local observations, not production SLAs;
-the simple P95 includes a large provider outlier and is intentionally shown
-unchanged.
+The Day 11.5 observation on 2026-08-27 passed 24 of 26 scored cases (92.3%);
+context continuity passed 10 of 10 and Vietnamese robustness passed 8 of 9.
+That immutable snapshot remains available for comparison.
+
+The final bounded insurance-regression observation on 2026-08-27 passed 25 of
+26 scored cases (96.2%); context continuity passed 10 of 10 and Vietnamese
+robustness passed 8 of 9. The targeted CRM-plus-insurance path passed, and the
+targeted DemoCritical profile passed 8 of 8. The remaining non-DemoCritical
+miss is the standalone insurance-guidance question: it used
+search_knowledge and retrieved an approved SME insurance source, but not the
+specifically expected insurance-guidance category. The evaluator was not
+broadened after the full run. Observed simple median/P95 latency was
+4.032/13.071 seconds and complex median/P95 was 5.191/12.347 seconds. These
+are local observations, not production SLAs.
 
 ## Drafting productivity measurement
 

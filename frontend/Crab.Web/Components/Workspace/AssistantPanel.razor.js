@@ -5,6 +5,15 @@ export function scrollIntoView(element) {
     element?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
 }
 
+export async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export function isWorkRailDrawer() {
     return workRailMedia.matches;
 }

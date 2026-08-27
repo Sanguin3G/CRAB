@@ -7,6 +7,7 @@ internal sealed class AssistantScrollInterop(IJSRuntime js) : IAsyncDisposable
 {
     private const string ModulePath = "./Components/Workspace/AssistantPanel.razor.js";
     private const string ScrollMethod = "scrollIntoView";
+    private const string CopyMethod = "copyText";
     private const string ObserveWorkRailMethod = "observeWorkRailPresentation";
     private const string WorkRailDrawerMethod = "isWorkRailDrawer";
     private const string DisposeMethod = "dispose";
@@ -20,6 +21,12 @@ internal sealed class AssistantScrollInterop(IJSRuntime js) : IAsyncDisposable
     {
         var currentModule = await GetModuleAsync();
         await currentModule.InvokeVoidAsync(ScrollMethod, element);
+    }
+
+    public async ValueTask<bool> CopyTextAsync(string text)
+    {
+        var currentModule = await GetModuleAsync();
+        return await currentModule.InvokeAsync<bool>(CopyMethod, text);
     }
 
     public async ValueTask<bool> InitializeWorkRailPresentationAsync(DotNetObjectReference<AssistantPanel> component)

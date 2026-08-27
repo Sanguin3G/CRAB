@@ -176,6 +176,9 @@
                     else
                     {
                         <AssistantMarkdown Text="@message.Text" />
+                        <button type="button" class="crm-assistant-copy" @onclick="() => CopyMessageAsync(message)">
+                            @(copiedMessageId == message.Id ? "Copied" : "Copy")
+                        </button>
                     }
                     @if (!message.IsUser && message.Sources.Count > 0)
                     {

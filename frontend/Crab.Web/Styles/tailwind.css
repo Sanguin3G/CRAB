@@ -6025,6 +6025,21 @@ button.crm-assistant-work-rail-open {
     justify-content: flex-start;
 }
 
+.crm-assistant-copy {
+    margin-top: 8px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--assistant-accent-strong);
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.crm-assistant-copy:hover {
+    text-decoration: underline;
+}
+
 .crm-demo-session-loading,
 .crm-demo-login {
     display: grid;

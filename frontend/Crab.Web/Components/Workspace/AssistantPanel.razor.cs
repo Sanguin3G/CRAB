@@ -84,6 +84,7 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool workRailCollapsed;
     private readonly Dictionary<Guid, ElementReference> messageElementReferences = [];
     private AssistantScrollInterop? scrollInterop;
+    private Guid? copiedMessageId;
     private DotNetObjectReference<AssistantPanel>? componentReference;
     private string? railNavigationMessage;
     private bool workRailCollapsedByUser;
@@ -655,6 +656,22 @@ public partial class AssistantPanel : IAsyncDisposable
     private Task OpenArtifactAsync(Guid artifactId) =>
         ScrollToMessageAsync(ConversationState.Messages.LastOrDefault(message =>
             !message.IsUser && message.Artifacts.Any(artifact => artifact.Id == artifactId))?.Id);
+
+    private async Task CopyMessageAsync(AssistantMessage message)
+    {
+        try
+        {
+            scrollInterop ??= new AssistantScrollInterop(Js);
+            if (await scrollInterop.CopyTextAsync(message.Text))
+            {
+                copiedMessageId = message.Id;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
 
     private Task OpenEvidenceAsync(Guid messageId) =>
         ScrollToMessageAsync(ConversationState.Messages.LastOrDefault(message =>

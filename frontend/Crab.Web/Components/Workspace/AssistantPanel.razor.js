@@ -11,6 +11,9 @@ let microphoneAnalyser;
 let microphoneLevelElement;
 let microphoneLevelFrame;
 let microphoneTimeout;
+let microphoneDotNetRef;
+let microphoneDeviceChangeHandler;
+let microphoneDeviceId;
 
 export function scrollIntoView(element) {
     element?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
@@ -103,31 +106,125 @@ export async function listMicrophones() {
     return devices.filter(device => device.kind === 'audioinput').map(device => ({ deviceId: device.deviceId, label: device.label || 'Microphone' }));
 }
 
-export function initializeMicrophone(levelElement) {
+function observeMicrophoneDevices() {
+    if (microphoneDeviceChangeHandler || !navigator.mediaDevices?.addEventListener) return;
+    microphoneDeviceChangeHandler = () => microphoneDotNetRef?.invokeMethodAsync('OnMicrophoneDevicesChanged').catch(() => {});
+    navigator.mediaDevices.addEventListener('devicechange', microphoneDeviceChangeHandler);
+}
+
+export function initializeMicrophone(levelElement, dotNetRef) {
     microphoneLevelElement = levelElement;
+    microphoneDotNetRef = dotNetRef;
+    observeMicrophoneDevices();
+}
+
+export function setMicrophoneLevelElement(levelElement) {
+    microphoneLevelElement = levelElement;
+    if (microphoneAnalyser) {
+        cancelAnimationFrame(microphoneLevelFrame);
+        updateMicrophoneLevel();
+    }
 }
 
 function updateMicrophoneLevel() {
-    if (!microphoneAnalyser || !microphoneLevelElement) return;
+    if (!microphoneAnalyser || !microphoneLevelElement?.style) return;
     const values = new Uint8Array(microphoneAnalyser.fftSize);
     microphoneAnalyser.getByteTimeDomainData(values);
     const rms = Math.sqrt(values.reduce((sum, value) => sum + Math.pow((value - 128) / 128, 2), 0) / values.length);
-    microphoneLevelElement.style.setProperty('--mic-level', `${Math.min(1, rms * 3) * 100}%`);
+    const level = Math.min(1, rms * 3) * 100;
+    microphoneLevelElement.style.setProperty('--mic-level', `${level}%`);
+    microphoneLevelElement.setAttribute('aria-valuenow', `${Math.round(level)}`);
     microphoneLevelFrame = requestAnimationFrame(updateMicrophoneLevel);
 }
 
-export async function startMicrophone(deviceId) {
-    microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
-    microphoneRecorder = new MediaRecorder(microphoneStream);
-    microphoneChunks = [];
-    microphoneRecorder.ondataavailable = event => { if (event.data.size) microphoneChunks.push(event.data); };
+function microphoneConstraints(deviceId) {
+    return deviceId ? { audio: { deviceId: { exact: deviceId } } } : { audio: true };
+}
+
+async function requestMicrophoneStream(deviceId) {
+    try {
+        return await navigator.mediaDevices.getUserMedia(microphoneConstraints(deviceId));
+    } catch (error) {
+        if (deviceId && (error?.name === 'OverconstrainedError' || error?.name === 'NotFoundError')) {
+            try {
+                const fallbackStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                microphoneDotNetRef?.invokeMethodAsync('OnMicrophoneFallbackToDefault').catch(() => {});
+                return fallbackStream;
+            } catch (fallbackError) {
+                throw new Error(`microphone-error:${fallbackError?.name || error?.name || 'unknown'}`);
+            }
+        } else {
+            throw new Error(`microphone-error:${error?.name || 'unknown'}`);
+        }
+    }
+}
+
+function connectMicrophoneAnalyser() {
     microphoneContext = new AudioContext();
     microphoneAnalyser = microphoneContext.createAnalyser();
     microphoneAnalyser.fftSize = 256;
     microphoneContext.createMediaStreamSource(microphoneStream).connect(microphoneAnalyser);
-    microphoneRecorder.start();
-    microphoneTimeout = setTimeout(() => stopMicrophone(), 60000);
+    microphoneContext.resume?.().catch(() => {});
+    cancelAnimationFrame(microphoneLevelFrame);
     updateMicrophoneLevel();
+}
+
+async function releaseMicrophoneResources() {
+    microphoneStream?.getTracks().forEach(track => track.stop());
+    microphoneStream = undefined;
+    microphoneDeviceId = undefined;
+    clearTimeout(microphoneTimeout);
+    microphoneTimeout = undefined;
+    cancelAnimationFrame(microphoneLevelFrame);
+    microphoneLevelFrame = undefined;
+    microphoneAnalyser = undefined;
+    if (microphoneLevelElement?.style) {
+        microphoneLevelElement.style.setProperty('--mic-level', '0%');
+        microphoneLevelElement.setAttribute('aria-valuenow', '0');
+    }
+    const context = microphoneContext;
+    microphoneContext = undefined;
+    await context?.close();
+}
+
+export async function startMicrophonePreview(deviceId, dotNetRef) {
+    microphoneDotNetRef = dotNetRef;
+    observeMicrophoneDevices();
+    if (microphoneRecorder) return;
+    if (microphoneStream && microphoneDeviceId === (deviceId || undefined) && microphoneAnalyser) {
+        await microphoneContext?.resume?.();
+        return;
+    }
+
+    await releaseMicrophoneResources();
+    microphoneStream = await requestMicrophoneStream(deviceId);
+    microphoneDeviceId = deviceId || undefined;
+    connectMicrophoneAnalyser();
+}
+
+export async function stopMicrophonePreview() {
+    if (microphoneRecorder) return;
+    await releaseMicrophoneResources();
+}
+
+export async function startMicrophone(deviceId, dotNetRef) {
+    microphoneDotNetRef = dotNetRef;
+    observeMicrophoneDevices();
+    if (microphoneRecorder) return;
+    if (!microphoneStream || microphoneDeviceId !== (deviceId || undefined)) {
+        await releaseMicrophoneResources();
+        microphoneStream = await requestMicrophoneStream(deviceId);
+        microphoneDeviceId = deviceId || undefined;
+        connectMicrophoneAnalyser();
+    } else {
+        await microphoneContext?.resume?.();
+    }
+
+    microphoneChunks = [];
+    microphoneRecorder = new MediaRecorder(microphoneStream);
+    microphoneRecorder.ondataavailable = event => { if (event.data.size) microphoneChunks.push(event.data); };
+    microphoneRecorder.start();
+    microphoneTimeout = setTimeout(() => microphoneDotNetRef?.invokeMethodAsync('OnMicrophoneLimitReached').catch(() => {}), 60000);
 }
 
 function writeWav(samples, sampleRate) {
@@ -144,15 +241,23 @@ function writeWav(samples, sampleRate) {
 export async function stopMicrophone() {
     if (!microphoneRecorder) return new Blob([], { type: 'audio/wav' });
     const recorder = microphoneRecorder;
-    const result = new Promise(resolve => { recorder.onstop = () => resolve(new Blob(microphoneChunks, { type: recorder.mimeType })); });
-    recorder.stop();
+    const result = new Promise(resolve => {
+        const complete = () => resolve(new Blob(microphoneChunks, { type: recorder.mimeType || 'audio/webm' }));
+        recorder.addEventListener('stop', complete, { once: true });
+        if (recorder.state !== 'inactive') recorder.stop(); else complete();
+    });
     const sourceBlob = await result;
-    microphoneStream?.getTracks().forEach(track => track.stop());
-    microphoneStream = undefined; microphoneRecorder = undefined;
-    clearTimeout(microphoneTimeout);
-    cancelAnimationFrame(microphoneLevelFrame); microphoneAnalyser = undefined;
-    await microphoneContext?.close(); microphoneContext = undefined;
-    const decoded = await new AudioContext().decodeAudioData(await sourceBlob.arrayBuffer());
+    microphoneChunks = [];
+    microphoneRecorder = undefined;
+    await releaseMicrophoneResources();
+    if (!sourceBlob.size) return new Blob([], { type: 'audio/wav' });
+    const decodingContext = new AudioContext();
+    let decoded;
+    try {
+        decoded = await decodingContext.decodeAudioData(await sourceBlob.arrayBuffer());
+    } finally {
+        await decodingContext.close();
+    }
     const length = Math.round(decoded.duration * 16000);
     const samples = new Float32Array(length);
     for (let index = 0; index < length; index++) {
@@ -165,12 +270,17 @@ export async function stopMicrophone() {
     return writeWav(samples, 16000);
 }
 
-export function cancelMicrophone() {
-    microphoneRecorder?.stop(); microphoneStream?.getTracks().forEach(track => track.stop());
-    microphoneStream = undefined; microphoneRecorder = undefined; microphoneChunks = [];
-    clearTimeout(microphoneTimeout);
-    cancelAnimationFrame(microphoneLevelFrame); microphoneAnalyser = undefined;
-    microphoneContext?.close(); microphoneContext = undefined;
+export async function cancelMicrophone() {
+    if (microphoneRecorder?.state !== 'inactive') microphoneRecorder?.stop();
+    microphoneRecorder = undefined;
+    microphoneChunks = [];
+    await releaseMicrophoneResources();
 }
 
-export function disposeMicrophone() { cancelMicrophone(); microphoneLevelElement = undefined; }
+export async function disposeMicrophone() {
+    await cancelMicrophone();
+    if (microphoneDeviceChangeHandler) navigator.mediaDevices?.removeEventListener('devicechange', microphoneDeviceChangeHandler);
+    microphoneDeviceChangeHandler = undefined;
+    microphoneDotNetRef = undefined;
+    microphoneLevelElement = undefined;
+}

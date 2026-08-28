@@ -250,7 +250,7 @@
     <EditForm Model="composer" OnSubmit="SubmitAsync" FormName="assistant-chat">
         <div class="crm-assistant-composer" aria-busy="@composer.IsBusy">
             <label for="assistant-message" class="crm-assistant-label">Message</label>
-            <div class="crm-assistant-composer-row">
+            <div class="crm-assistant-composer-shell">
                 <textarea id="assistant-message"
                           value="@composer.Message"
                           @oninput="UpdateMessage"
@@ -261,34 +261,91 @@
                           class="crm-assistant-input"
                           disabled="@(composer.IsInputDisabled || IsMeasurementMode)"
                           aria-describedby="assistant-message-help"></textarea>
-                <div class="crm-assistant-microphone">
-                    <button type="button" class="crm-control crm-control-secondary" aria-label="Open microphone" @onclick="ToggleMicrophoneMenuAsync" disabled="@(composer.IsBusy || isTranscribing)">🎙</button>
-                    @if (microphoneMenuOpen)
-                    {
-                        <div class="crm-assistant-microphone-menu" role="dialog" aria-label="Microphone settings">
-                            <label>Microphone<select @bind="selectedMicrophone"><option value="">Default microphone</option>@foreach (var device in microphones) { <option value="@device.DeviceId">@device.Label</option> }</select></label>
-                            <label>Language<select @bind="speechLanguage"><option value="auto">Auto</option><option value="vi">Vietnamese</option><option value="en">English</option></select></label>
-                            <label><input type="checkbox" @bind="holdToRecord" /> Hold to record</label>
-                            <div class="crm-assistant-input-level" aria-label="Microphone input level"><span @ref="inputLevelElement"></span></div>
-                            <div class="crm-assistant-microphone-actions">
-                                <button type="button" class="crm-control crm-control-primary" @onpointerdown="HandleMicPointerDownAsync" @onpointerup="HandleMicPointerUpAsync" @onclick="HandleMicClickAsync" disabled="@isTranscribing">@(isRecording ? "Recording…" : "Record")</button>
-                                @if (isRecording) { <button type="button" class="crm-control crm-control-secondary" @onclick="CancelRecordingAsync">Cancel</button> }
-                            </div>
-                            <p role="status">@(isTranscribing ? "Transcribing…" : isRecording ? "Recording — release to transcribe" : "Speech is added to the draft; it is never sent automatically.")</p>
-                            @if (speechError is not null) { <p role="alert">@speechError</p> }
+                <div class="crm-assistant-composer-toolbar">
+                    <div class="crm-assistant-composer-tools">
+                        <button type="button"
+                                class="crm-assistant-tool-button crm-assistant-attachment-button"
+                                aria-label="Add attachment (coming later)"
+                                title="Attachments are planned for a later milestone"
+                                disabled>
+                            <CrabIcon Name="plus" CssClass="crm-assistant-tool-icon" />
+                        </button>
+                        <div class="crm-assistant-microphone">
+                            <button type="button"
+                                    class="crm-assistant-tool-button crm-assistant-mic-button @(isRecording ? "is-recording" : "")"
+                                    aria-label="@(microphoneMenuOpen ? "Close microphone settings" : "Open microphone settings")"
+                                    aria-expanded="@microphoneMenuOpen"
+                                    aria-controls="assistant-microphone-menu"
+                                    @onclick="ToggleMicrophoneMenuAsync"
+                                    disabled="@(composer.IsBusy || isTranscribing || isRecording)">
+                                <CrabIcon Name="microphone" CssClass="crm-assistant-tool-icon" />
+                            </button>
+                            @if (microphoneMenuOpen)
+                            {
+                                <div id="assistant-microphone-menu" class="crm-assistant-microphone-menu" role="dialog" aria-label="Microphone settings">
+                                    <div class="crm-assistant-microphone-menu-heading">
+                                        <div>
+                                            <strong>Speech input</strong>
+                                            <span>Test your microphone before dictating.</span>
+                                        </div>
+                                        <span class="crm-assistant-microphone-status @(isRecording ? "is-recording" : isTranscribing ? "is-transcribing" : "is-microphone-ready" )" role="status">
+                                            <span aria-hidden="true"></span>
+                                            @(isTranscribing ? "Transcribing…" : isRecording ? "Recording…" : microphonePreviewReady ? "Microphone ready" : "Microphone unavailable")
+                                        </span>
+                                    </div>
+                                    <div class="crm-assistant-microphone-fields">
+                                        <label for="assistant-microphone-device">Microphone<select id="assistant-microphone-device" value="@selectedMicrophone" @onchange="HandleMicrophoneSelectionChangedAsync"><option value="">Default microphone</option>@foreach (var device in microphones) { <option value="@device.DeviceId">@device.Label</option> }</select></label>
+                                        <label for="assistant-speech-language">Language<select id="assistant-speech-language" @bind="speechLanguage"><option value="auto">Auto</option><option value="vi">Vietnamese</option><option value="en">English</option></select></label>
+                                    </div>
+                                    <div class="crm-assistant-microphone-test">
+                                        <div class="crm-assistant-microphone-test-heading">
+                                            <span>Input level</span>
+                                            <span>Live test</span>
+                                        </div>
+                                        <div @ref="inputLevelElement" class="crm-assistant-input-level" role="meter" aria-label="Live microphone input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+                                    </div>
+                                    <label class="crm-assistant-record-mode">
+                                        <span class="crm-assistant-record-mode-copy">
+                                            <strong>Hold to record</strong>
+                                            <small>@(holdToRecord ? "Press and hold the mic button to dictate." : "Click the mic button to start and stop.")</small>
+                                        </span>
+                                        <input type="checkbox" @bind="holdToRecord" />
+                                        <span class="crm-assistant-switch" aria-hidden="true"></span>
+                                    </label>
+                                    <div class="crm-assistant-microphone-actions">
+                                        <button type="button" class="crm-control crm-control-primary crm-assistant-record-button" @onpointerdown="HandleMicPointerDownAsync" @onpointerup="HandleMicPointerUpAsync" @onpointercancel="HandleMicPointerCancelAsync" @onclick="HandleMicClickAsync" disabled="@isTranscribing">
+                                            <CrabIcon Name="microphone" CssClass="crm-assistant-action-icon" />
+                                            @(isRecording ? "Recording…" : "Test & record")
+                                        </button>
+                                        @if (isRecording)
+                                        {
+                                            <button type="button" class="crm-control crm-control-secondary" @onclick="CancelRecordingAsync">Cancel</button>
+                                        }
+                                    </div>
+                                    <p class="crm-assistant-microphone-note" role="status">Speech is added to the draft for review; it is never sent automatically.</p>
+                                    @if (speechError is not null) { <p class="crm-assistant-microphone-error" role="alert">@speechError</p> }
+                                </div>
+                            }
                         </div>
+                    </div>
+                    @if (composer.CanSend || composer.IsBusy)
+                    {
+                        <button type="submit"
+                                disabled="@(composer.IsSendDisabled || IsMeasurementMode)"
+                                aria-label="@composer.SendButtonAriaLabel"
+                                class="crm-assistant-send @(composer.IsBusy ? "is-busy" : "")">
+                            @if (composer.IsBusy)
+                            {
+                                <span class="crm-assistant-send-spinner" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <CrabIcon Name="send" CssClass="crm-assistant-send-icon" />
+                            }
+                            <span class="crm-sr-only">@composer.SendButtonLabel</span>
+                        </button>
                     }
                 </div>
-                <button type="submit"
-                        disabled="@(composer.IsSendDisabled || IsMeasurementMode)"
-                        aria-label="@composer.SendButtonAriaLabel"
-                        class="crm-control crm-control-assistant crm-assistant-send @(composer.IsBusy ? "is-busy" : "")">
-                    @if (composer.IsBusy)
-                    {
-                        <span class="crm-assistant-send-spinner" aria-hidden="true"></span>
-                    }
-                    @composer.SendButtonLabel
-                </button>
             </div>
             <p id="assistant-message-help" class="crm-assistant-input-help">@(IsMeasurementMode ? "Measurement mode: use the benchmark controls above." : "Ctrl/⌘ + Enter to send · Maximum 2,000 characters. Synthetic CRM data only.")</p>
         </div>

@@ -2,20 +2,22 @@
 
 ## Last inspected
 
-2026-08-28. This status reflects the verified Day 11 refinement and the
-bounded Day 11.5 integration-hardening pass. The repository uses Docker Desktop for local PostgreSQL +
-pgvector and Mailpit, a small synthetic end-to-end RAG path, a real local MCP
-boundary for assistant CRM capabilities, and human-approved RM productivity
-actions.
+2026-08-28. This status reflects the verified Day 12 authentication,
+authorization, local speech remediation, and composer refinement. The
+repository uses Docker Desktop for local PostgreSQL + pgvector and Mailpit, a
+small synthetic end-to-end RAG path, a real local MCP boundary for assistant
+CRM capabilities, and human-approved RM productivity actions.
 
 ## Current milestone
 
 Day 12 implementation adds synthetic multi-role demo authentication, signed
 bearer propagation, MCP-server default-deny CRM tool authorization, user-owned
-ephemeral Assistant session checks, and a local multilingual Whisper.net speech
-endpoint/browser foundation. Normal automated speech tests use request
-validation and do not load the model; real Whisper timing and language quality
-remain explicit developer smoke checks after the model is installed.
+ephemeral Assistant session deletion/isolation, and a local multilingual
+Whisper.net speech endpoint/browser foundation. Normal automated speech tests
+use a fake transcription service and do not load the model. The multilingual
+Whisper small artifact is installed locally; a silent in-memory smoke request
+validated the model path and endpoint, while spoken Vietnamese/English quality
+remains an explicit manual check.
 
 Day 10 proof work is complete for the demo scope. `CRAB-EVAL-v1` provides an
 explicit real-Gemini evaluator, safe result snapshots, an Evaluation page,

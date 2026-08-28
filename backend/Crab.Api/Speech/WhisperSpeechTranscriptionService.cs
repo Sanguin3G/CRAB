@@ -1,6 +1,7 @@
 using Crab.Api.Configuration;
 using Microsoft.Extensions.Options;
 using Whisper.net;
+using Whisper.net.Wave;
 
 namespace Crab.Api.Speech;
 
@@ -13,7 +14,7 @@ public sealed class WhisperSpeechTranscriptionService : ISpeechTranscriptionServ
     public WhisperSpeechTranscriptionService(IOptions<SpeechOptions> options, IWebHostEnvironment environment, ILogger<WhisperSpeechTranscriptionService> logger)
     {
         this.options = options.Value;
-        var modelPath = Path.GetFullPath(this.options.ModelPath, environment.ContentRootPath);
+        var modelPath = ResolveModelPath(this.options.ModelPath, environment.ContentRootPath);
         if (!File.Exists(modelPath))
         {
             logger.LogWarning("Whisper model is not installed at {ModelPath}.", modelPath);
@@ -41,9 +42,16 @@ public sealed class WhisperSpeechTranscriptionService : ISpeechTranscriptionServ
         {
             using var processor = factory.CreateBuilder().WithLanguage(language).Build();
             var segments = new List<string>();
-            await foreach (var segment in processor.ProcessAsync(wavAudio, cancellationToken))
+            try
             {
-                if (!string.IsNullOrWhiteSpace(segment.Text)) segments.Add(segment.Text.Trim());
+                await foreach (var segment in processor.ProcessAsync(wavAudio, cancellationToken))
+                {
+                    if (!string.IsNullOrWhiteSpace(segment.Text)) segments.Add(segment.Text.Trim());
+                }
+            }
+            catch (CorruptedWaveException)
+            {
+                throw new SpeechAudioException("The recording is not a valid PCM WAV file.");
             }
 
             return new SpeechTranscriptionResult(string.Join(" ", segments));
@@ -55,5 +63,30 @@ public sealed class WhisperSpeechTranscriptionService : ISpeechTranscriptionServ
     {
         factory?.Dispose();
         gate.Dispose();
+    }
+
+    private static string ResolveModelPath(string configuredPath, string contentRootPath)
+    {
+        if (Path.IsPathRooted(configuredPath))
+        {
+            return Path.GetFullPath(configuredPath);
+        }
+
+        // The setup helper stores large, ignored artifacts at the repository
+        // root. Walk upward so project launches, Rider's compiled-executable
+        // working directory, and other local launchers resolve the same file.
+        var directory = new DirectoryInfo(Path.GetFullPath(contentRootPath));
+        while (directory is not null)
+        {
+            var candidate = Path.GetFullPath(configuredPath, directory.FullName);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = directory.Parent;
+        }
+
+        return Path.GetFullPath(configuredPath, contentRootPath);
     }
 }

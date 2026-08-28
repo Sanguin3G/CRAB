@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Crab.Api.Speech;
 using Crab.Contracts.Auth;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Crab.Api.Tests;
 
@@ -39,7 +43,12 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
     [Fact]
     public async Task Anonymous_speech_request_is_rejected()
     {
-        using var response = await client.PostAsync("/api/speech/transcribe", new MultipartFormDataContent());
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/speech/transcribe")
+        {
+            Content = new MultipartFormDataContent()
+        };
+        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+        using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
@@ -52,5 +61,146 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         using var content = new MultipartFormDataContent { { new ByteArrayContent(new byte[] { 1, 2, 3 }), "audio", "recording.wav" }, { new StringContent("fr"), "language" } };
         using var response = await client.PostAsync("/api/speech/transcribe", content);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Authorized_valid_wav_is_transcribed_by_the_in_memory_service()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+        using var content = CreateAudioRequest(CreatePcmWav(seconds: 1), "auto");
+
+        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
+        var result = await response.Content.ReadFromJsonAsync<Crab.Api.Speech.SpeechTranscriptionResult>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Synthetic transcript", result?.Text);
+        Assert.Equal(1, factory.TranscriptionService.InvocationCount);
+        Assert.Equal("auto", factory.TranscriptionService.LastLanguage);
+    }
+
+    [Fact]
+    public async Task Authorized_empty_audio_is_rejected_without_invoking_transcription()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+        using var content = CreateAudioRequest([], "auto");
+
+        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, factory.TranscriptionService.InvocationCount);
+    }
+
+    [Fact]
+    public async Task Authorized_invalid_wav_is_rejected_without_invoking_transcription()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+        using var content = CreateAudioRequest([1, 2, 3], "en");
+
+        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, factory.TranscriptionService.InvocationCount);
+    }
+
+    [Fact]
+    public async Task Authorized_truncated_wav_is_rejected_without_invoking_transcription()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+        var completeWav = CreatePcmWav(seconds: 1);
+        using var content = CreateAudioRequest(completeWav[..100], "auto");
+
+        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, factory.TranscriptionService.InvocationCount);
+    }
+
+    [Fact]
+    public async Task Authorized_wav_over_60_seconds_is_rejected_without_invoking_transcription()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+        using var content = CreateAudioRequest(CreatePcmWav(seconds: 61), "vi");
+
+        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, factory.TranscriptionService.InvocationCount);
+    }
+
+    private static async Task AuthenticateAsync(HttpClient target)
+    {
+        using var login = await target.PostAsJsonAsync("/api/auth/login", new DemoLoginRequest("intern-demo", "crab-intern-2026"));
+        var token = (await login.Content.ReadFromJsonAsync<DemoLoginResponse>())!.Token;
+        target.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
+    private static MultipartFormDataContent CreateAudioRequest(byte[] wav, string language)
+    {
+        var audio = new ByteArrayContent(wav);
+        audio.Headers.ContentType = new("audio/wav");
+        return new MultipartFormDataContent
+        {
+            { audio, "audio", "recording.wav" },
+            { new StringContent(language), "language" }
+        };
+    }
+
+    private static byte[] CreatePcmWav(int seconds)
+    {
+        var dataLength = checked(seconds * 16_000 * 2);
+        var wav = new byte[44 + dataLength];
+        using var stream = new MemoryStream(wav);
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF".Select(character => (byte)character).ToArray());
+        writer.Write(36 + dataLength);
+        writer.Write("WAVEfmt ".Select(character => (byte)character).ToArray());
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(16_000);
+        writer.Write(32_000);
+        writer.Write((short)2);
+        writer.Write((short)16);
+        writer.Write("data".Select(character => (byte)character).ToArray());
+        writer.Write(dataLength);
+        return wav;
+    }
+
+    private sealed class SpeechWebApplicationFactory : WebApplicationFactory<Program>
+    {
+        public FakeSpeechTranscriptionService TranscriptionService { get; } = new();
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Testing");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ISpeechTranscriptionService>();
+                services.AddSingleton<ISpeechTranscriptionService>(TranscriptionService);
+            });
+        }
+    }
+
+    private sealed class FakeSpeechTranscriptionService : ISpeechTranscriptionService
+    {
+        public int InvocationCount { get; private set; }
+        public string? LastLanguage { get; private set; }
+
+        public Task<Crab.Api.Speech.SpeechTranscriptionResult> TranscribeAsync(Stream wavAudio, string language, CancellationToken cancellationToken = default)
+        {
+            InvocationCount++;
+            LastLanguage = language;
+            return Task.FromResult(new Crab.Api.Speech.SpeechTranscriptionResult("Synthetic transcript", language, 1000));
+        }
     }
 }

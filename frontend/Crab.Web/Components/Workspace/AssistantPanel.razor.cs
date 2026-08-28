@@ -106,8 +106,10 @@ public partial class AssistantPanel : IAsyncDisposable
     private string speechLanguage = "auto";
     private bool holdToRecord = true;
     private bool microphoneMenuOpen;
+    private bool microphonePreviewReady;
     private bool isRecording;
     private bool isTranscribing;
+    private Task? microphoneStartTask;
     private string? speechError;
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
@@ -294,8 +296,8 @@ public partial class AssistantPanel : IAsyncDisposable
         {
             scrollInterop = new AssistantScrollInterop(Js);
             microphone = new MicrophoneInterop(Js);
-            await microphone.InitializeAsync(inputLevelElement);
             componentReference = DotNetObjectReference.Create(this);
+            await microphone.InitializeAsync(inputLevelElement, componentReference);
             var nearBottom = await scrollInterop.InitializeConversationScrollAsync(componentReference, messagesElement);
             showJumpToLatest = !nearBottom;
 
@@ -310,6 +312,11 @@ public partial class AssistantPanel : IAsyncDisposable
             preferencesLoaded = true;
             await RefreshActiveRemindersAsync();
             await InvokeAsync(StateHasChanged);
+        }
+
+        if (microphoneMenuOpen)
+        {
+            await microphone!.SetLevelElementAsync(inputLevelElement);
         }
 
         if (messagesChanged)
@@ -333,8 +340,55 @@ public partial class AssistantPanel : IAsyncDisposable
         microphoneMenuOpen = !microphoneMenuOpen;
         if (microphoneMenuOpen && microphone is not null)
         {
-            try { microphones = await microphone.ListDevicesAsync(); }
-            catch { microphones = []; }
+            speechError = null;
+            try
+            {
+                microphones = await microphone.ListDevicesAsync();
+                await microphone.StartPreviewAsync(selectedMicrophone, componentReference);
+                microphonePreviewReady = true;
+            }
+            catch (JSException exception)
+            {
+                microphonePreviewReady = false;
+                speechError = GetMicrophoneErrorMessage(exception);
+            }
+            catch
+            {
+                microphonePreviewReady = false;
+                speechError = "The microphone test could not start. Try another device.";
+            }
+        }
+        else if (!microphoneMenuOpen && microphone is not null)
+        {
+            microphonePreviewReady = false;
+            try { await microphone.StopPreviewAsync(); }
+            catch (JSException) { }
+        }
+    }
+
+    private async Task HandleMicrophoneSelectionChangedAsync(ChangeEventArgs eventArgs)
+    {
+        selectedMicrophone = eventArgs.Value?.ToString();
+        if (!microphoneMenuOpen || microphone is null || isRecording || isTranscribing)
+        {
+            return;
+        }
+
+        speechError = null;
+        try
+        {
+            await microphone.StartPreviewAsync(selectedMicrophone, componentReference);
+            microphonePreviewReady = true;
+        }
+        catch (JSException exception)
+        {
+            microphonePreviewReady = false;
+            speechError = GetMicrophoneErrorMessage(exception);
+        }
+        catch
+        {
+            microphonePreviewReady = false;
+            speechError = "The microphone test could not start. Try another device.";
         }
     }
 
@@ -342,18 +396,61 @@ public partial class AssistantPanel : IAsyncDisposable
     {
         if (composer.IsBusy || isRecording || isTranscribing || microphone is null) return;
         speechError = null;
+        isRecording = true;
+        var startTask = StartMicrophoneCoreAsync();
+        microphoneStartTask = startTask;
+        var startSucceeded = false;
         try
         {
-            await microphone.StartAsync(selectedMicrophone);
-            microphones = await microphone.ListDevicesAsync();
-            isRecording = true;
+            await startTask;
+            startSucceeded = true;
         }
-        catch { speechError = "Microphone permission is required to dictate a message."; }
+        catch (JSException exception) { speechError = GetMicrophoneErrorMessage(exception); }
+        catch { speechError = "The microphone could not be started. Try another device."; }
+        finally
+        {
+            if (ReferenceEquals(microphoneStartTask, startTask))
+            {
+                microphoneStartTask = null;
+            }
+
+            if (!startSucceeded)
+            {
+                isRecording = false;
+            }
+        }
+    }
+
+    private async Task StartMicrophoneCoreAsync()
+    {
+        await microphone!.StartAsync(selectedMicrophone, componentReference);
+        try
+        {
+            microphones = await microphone.ListDevicesAsync();
+        }
+        catch
+        {
+            // Recording is already active; device enumeration is only a
+            // convenience refresh and must not orphan the recording state.
+        }
     }
 
     private async Task StopRecordingAsync()
     {
         if (!isRecording || microphone is null) return;
+        if (microphoneStartTask is not null)
+        {
+            try
+            {
+                await microphoneStartTask;
+            }
+            catch
+            {
+                return;
+            }
+        }
+
+        if (!isRecording) return;
         isRecording = false; isTranscribing = true;
         try
         {
@@ -365,18 +462,87 @@ public partial class AssistantPanel : IAsyncDisposable
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested) { }
         catch (CrabApiClientException exception) when (exception.StatusCode == 503) { speechError = "Local speech recognition is not ready. Install the Whisper model first."; }
         catch { speechError = "Speech transcription failed. You can try recording again."; }
-        finally { isTranscribing = false; }
+        finally
+        {
+            isTranscribing = false;
+            await ResumeMicrophonePreviewAsync();
+        }
     }
 
     private async Task CancelRecordingAsync()
     {
         if (microphone is not null) await microphone.CancelAsync();
         isRecording = false;
+        await ResumeMicrophonePreviewAsync();
+    }
+
+    private async Task ResumeMicrophonePreviewAsync()
+    {
+        if (!microphoneMenuOpen || microphone is null || isTranscribing)
+        {
+            return;
+        }
+
+        try
+        {
+            await microphone.StartPreviewAsync(selectedMicrophone, componentReference);
+            microphonePreviewReady = true;
+        }
+        catch (JSException exception)
+        {
+            microphonePreviewReady = false;
+            speechError ??= GetMicrophoneErrorMessage(exception);
+        }
+        catch
+        {
+            microphonePreviewReady = false;
+            speechError ??= "The microphone test could not restart. Try another device.";
+        }
     }
 
     private Task HandleMicPointerDownAsync() => holdToRecord ? StartRecordingAsync() : Task.CompletedTask;
     private Task HandleMicPointerUpAsync() => holdToRecord ? StopRecordingAsync() : Task.CompletedTask;
+    private Task HandleMicPointerCancelAsync() => holdToRecord ? CancelRecordingAsync() : Task.CompletedTask;
     private Task HandleMicClickAsync() => holdToRecord ? Task.CompletedTask : (isRecording ? StopRecordingAsync() : StartRecordingAsync());
+
+    [JSInvokable]
+    public Task OnMicrophoneLimitReached() => StopRecordingAsync();
+
+    [JSInvokable]
+    public async Task OnMicrophoneDevicesChanged()
+    {
+        if (microphone is null) return;
+        microphones = await microphone.ListDevicesAsync();
+        if (!string.IsNullOrWhiteSpace(selectedMicrophone) && microphones.All(device => device.DeviceId != selectedMicrophone))
+        {
+            selectedMicrophone = null;
+            speechError = "Selected microphone is unavailable. The default microphone will be used.";
+        }
+
+        if (microphoneMenuOpen && !isRecording && !isTranscribing)
+        {
+            await ResumeMicrophonePreviewAsync();
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnMicrophoneFallbackToDefault()
+    {
+        selectedMicrophone = null;
+        speechError = "Selected microphone is unavailable. Recording with the default microphone.";
+        microphonePreviewReady = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string GetMicrophoneErrorMessage(JSException exception) => exception.Message switch
+    {
+        var message when message.Contains("NotAllowedError", StringComparison.Ordinal) => "Microphone permission was denied.",
+        var message when message.Contains("NotFoundError", StringComparison.Ordinal) => "No microphone was detected.",
+        var message when message.Contains("NotReadableError", StringComparison.Ordinal) => "The microphone is busy or unavailable.",
+        _ => "The microphone could not be started. Try another device."
+    };
 
     private async Task SubmitAsync()
     {

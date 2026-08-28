@@ -24,6 +24,10 @@ public sealed class SpeechController(ISpeechTranscriptionService transcriptionSe
         await using var stream = audio.OpenReadStream();
         if (!await IsPcmWavAsync(stream, cancellationToken)) return BadRequest(new { message = "The recording must be a PCM WAV file." });
         stream.Position = 0;
+        var duration = await GetWavDurationAsync(stream, cancellationToken);
+        if (duration <= TimeSpan.Zero) return BadRequest(new { message = "The audio recording is empty." });
+        if (duration > TimeSpan.FromSeconds(speechOptions.MaxDurationSeconds)) return BadRequest(new { message = "The audio recording exceeds the 60-second limit." });
+        stream.Position = 0;
 
         try
         {
@@ -51,6 +55,24 @@ public sealed class SpeechController(ISpeechTranscriptionService transcriptionSe
         return read >= 44 && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F' &&
                header[8] == 'W' && header[9] == 'A' && header[10] == 'V' && header[11] == 'E' &&
                BitConverter.ToUInt16(header, 20) == 1 && BitConverter.ToUInt16(header, 22) == 1 &&
-               BitConverter.ToUInt32(header, 24) == 16000 && BitConverter.ToUInt16(header, 34) == 16;
+               BitConverter.ToUInt32(header, 24) == 16000 && BitConverter.ToUInt16(header, 34) == 16 &&
+               BitConverter.ToUInt32(header, 40) > 0 &&
+               BitConverter.ToUInt32(header, 40) <= stream.Length - header.Length;
+    }
+
+    private static async Task<TimeSpan> GetWavDurationAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        var header = new byte[44];
+        var read = await stream.ReadAsync(header, cancellationToken);
+        if (read < 44)
+        {
+            return TimeSpan.Zero;
+        }
+
+        var byteRate = BitConverter.ToUInt32(header, 28);
+        var dataLength = BitConverter.ToUInt32(header, 40);
+        return byteRate == 0
+            ? TimeSpan.Zero
+            : TimeSpan.FromSeconds((double)dataLength / byteRate);
     }
 }

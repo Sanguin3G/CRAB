@@ -75,6 +75,18 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
+    public async Task Conversation_handle_cannot_be_used_by_a_different_user()
+    {
+        var service = CreateService(new FakeChatClient());
+        var created = await service.SendAsync(new ChatRequest { Message = "Hello" }, "rm-demo-01", "signed-token");
+
+        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(
+            new ChatRequest { ConversationId = created.ConversationId, Message = "Use this foreign handle" },
+            "intern-demo-01",
+            "signed-token"));
+    }
+
+    [Fact]
     public async Task Economy_and_demo_profiles_resolve_to_allowlisted_model_ids()
     {
         var options = new AiOptions();

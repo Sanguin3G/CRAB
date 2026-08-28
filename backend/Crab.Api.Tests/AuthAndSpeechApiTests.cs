@@ -1,12 +1,16 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using Crab.Api.Speech;
 using Crab.Contracts.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Crab.Api.Tests;
 
@@ -37,6 +41,32 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
     public async Task Invalid_login_is_rejected()
     {
         using var response = await client.PostAsJsonAsync("/api/auth/login", new DemoLoginRequest("rm-demo", "Branch Manager"));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Tampered_bearer_token_is_rejected()
+    {
+        var validToken = CreateLoginToken(DateTime.UtcNow.AddMinutes(10));
+        var tamperedToken = validToken[..^1] + (validToken[^1] == 'x' ? 'y' : 'x');
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tamperedToken);
+        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Expired_bearer_token_is_rejected()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", CreateLoginToken(DateTime.UtcNow.AddMinutes(-10)));
+        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+
+        using var response = await client.SendAsync(request);
+
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
@@ -153,6 +183,24 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
             { audio, "audio", "recording.wav" },
             { new StringContent(language), "language" }
         };
+    }
+
+    private static string CreateLoginToken(DateTime expiresAtUtc)
+    {
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("testing-only-crab-demo-signing-key-please-do-not-use"));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(
+            issuer: "CRAB.Demo",
+            audience: "CRAB.Demo.Client",
+            claims:
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, "rm-demo-01"),
+                new Claim(ClaimTypes.Name, "Test Relationship Manager"),
+                new Claim(ClaimTypes.Role, "Relationship Manager")
+            ],
+            expires: expiresAtUtc,
+            signingCredentials: credentials);
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private static byte[] CreatePcmWav(int seconds)

@@ -60,6 +60,84 @@
             </details>
         </section>
 
+        <section class="crm-settings-card crm-settings-speech-card" aria-labelledby="speech-settings-heading">
+            <div class="crm-settings-card-heading">
+                <div>
+                    <p class="crm-eyebrow">Speech</p>
+                    <h2 id="speech-settings-heading">Speech input</h2>
+                    <p>Choose how CRAB turns speech into editable text. Speech never sends a message automatically.</p>
+                </div>
+                <span class="crm-settings-provider-badge"><CrabIcon Name="microphone" /> Dictation</span>
+            </div>
+
+            <div class="crm-settings-speech-groups">
+                <fieldset class="crm-settings-speech-group">
+                    <legend>Live dictation</legend>
+                    <label class="crm-settings-speech-option @(selectedLiveSpeechProvider == LiveSpeechProvider.Browser ? "is-selected" : "") @(browserSpeechUnavailable ? "is-unavailable" : "")">
+                        <input type="radio" name="live-speech-provider" value="Browser"
+                               checked="@(selectedLiveSpeechProvider == LiveSpeechProvider.Browser)"
+                               disabled="@browserSpeechUnavailable"
+                               @onchange="HandleLiveSpeechProviderChanged" />
+                        <span class="crm-settings-speech-option-copy">
+                            <strong>Browser <small>Fast</small></strong>
+                            <span>Near-real-time interim results from browser speech recognition.</span>
+                            <small>Browser speech recognition may use an online service provided by your browser.</small>
+                            @if (browserSpeechUnavailable)
+                            {
+                                <em>Not supported by this browser.</em>
+                            }
+                        </span>
+                    </label>
+                    <label class="crm-settings-speech-option @(selectedLiveSpeechProvider == LiveSpeechProvider.LocalWhisper ? "is-selected" : "") @(localWhisperUnavailable ? "is-unavailable" : "")">
+                        <input type="radio" name="live-speech-provider" value="LocalWhisper"
+                               checked="@(selectedLiveSpeechProvider == LiveSpeechProvider.LocalWhisper)"
+                               disabled="@localWhisperUnavailable"
+                               @onchange="HandleLiveSpeechProviderChanged" />
+                        <span class="crm-settings-speech-option-copy">
+                            <strong>Local Whisper <small>Private</small></strong>
+                            <span>Runs locally with Whisper; slower on CPU.</span>
+                            <small>Audio is processed locally by CRAB and is not retained.</small>
+                            @if (localWhisperUnavailable)
+                            {
+                                <em>Model not installed.</em>
+                            }
+                        </span>
+                    </label>
+                </fieldset>
+
+                <fieldset class="crm-settings-speech-group">
+                    <legend>Uploaded audio transcription</legend>
+                    <p class="crm-settings-speech-helper">Used when audio attachments are enabled.</p>
+                    <label class="crm-settings-speech-option @(selectedUploadedAudioProvider == UploadedAudioTranscriptionProvider.GeminiTranscribe ? "is-selected" : "") @(geminiUnavailable ? "is-unavailable" : "")">
+                        <input type="radio" name="uploaded-audio-provider" value="GeminiTranscribe"
+                               checked="@(selectedUploadedAudioProvider == UploadedAudioTranscriptionProvider.GeminiTranscribe)"
+                               disabled="@geminiUnavailable"
+                               @onchange="HandleUploadedAudioProviderChanged" />
+                        <span class="crm-settings-speech-option-copy">
+                            <strong>Gemini Transcribe <small>Recommended</small></strong>
+                            <span>Cloud multilingual transcription for synthetic demo audio.</span>
+                            @if (geminiUnavailable)
+                            {
+                                <em>Not configured.</em>
+                            }
+                        </span>
+                    </label>
+                    <label class="crm-settings-speech-option @(selectedUploadedAudioProvider == UploadedAudioTranscriptionProvider.LocalWhisper ? "is-selected" : "") @(localWhisperUnavailable ? "is-unavailable" : "")">
+                        <input type="radio" name="uploaded-audio-provider" value="LocalWhisper"
+                               checked="@(selectedUploadedAudioProvider == UploadedAudioTranscriptionProvider.LocalWhisper)"
+                               disabled="@localWhisperUnavailable"
+                               @onchange="HandleUploadedAudioProviderChanged" />
+                        <span class="crm-settings-speech-option-copy">
+                            <strong>Local Whisper <small>Private</small></strong>
+                            <span>Local/private transcription; slower on CPU.</span>
+                        </span>
+                    </label>
+                </fieldset>
+            </div>
+
+            <p class="crm-settings-speech-boundary">CRAB uses synthetic demo data. Production banking deployments would require approved enterprise privacy and compliance controls.</p>
+        </section>
+
         <p class="crm-settings-note"><CrabIcon Name="system" /> Preferences are stored locally in this browser. CRM records, conversation history, and API keys are not stored here.</p>
     }
 </section>

@@ -3,6 +3,7 @@ using Crab.Api.Speech;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Crab.Contracts.Speech;
 
 namespace Crab.Api.Controllers;
 
@@ -11,6 +12,14 @@ namespace Crab.Api.Controllers;
 [Route("api/speech")]
 public sealed class SpeechController(ISpeechTranscriptionService transcriptionService, IOptions<SpeechOptions> options, ILogger<SpeechController> logger) : ControllerBase
 {
+    [HttpGet("status")]
+    [ProducesResponseType<SpeechProviderStatus>(StatusCodes.Status200OK)]
+    public ActionResult<SpeechProviderStatus> GetStatus(
+        [FromServices] IUploadedAudioTranscriptionService uploadedAudioTranscriptionService) =>
+        Ok(new SpeechProviderStatus(
+            transcriptionService.IsAvailable,
+            uploadedAudioTranscriptionService.IsAvailable(UploadedAudioTranscriptionProvider.GeminiTranscribe)));
+
     [HttpPost("transcribe")]
     [RequestSizeLimit(6_000_000)]
     [ProducesResponseType<SpeechTranscriptionResult>(StatusCodes.Status200OK)]

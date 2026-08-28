@@ -25,6 +25,8 @@ public sealed class WhisperSpeechTranscriptionService : ISpeechTranscriptionServ
         catch (Exception exception) { logger.LogError(exception, "Whisper model could not be loaded."); }
     }
 
+    public bool IsAvailable => factory is not null;
+
     public async Task<SpeechTranscriptionResult> TranscribeAsync(Stream wavAudio, string language, CancellationToken cancellationToken = default)
     {
         if (factory is null)

@@ -46,8 +46,12 @@ builder.Services.AddOptions<SpeechOptions>()
     .Validate(options => options.DefaultLanguage is "auto" or "vi" or "en", "Speech:DefaultLanguage must be auto, vi, or en.")
     .Validate(options => options.MaxDurationSeconds is > 0 and <= 60, "Speech:MaxDurationSeconds must be between 1 and 60.")
     .Validate(options => options.MaxRequestBytes is > 0 and <= 10_000_000, "Speech:MaxRequestBytes is invalid.")
+    .Validate(options => string.Equals(options.Gemini.Model, "gemini-3.5-transcribe", StringComparison.Ordinal), "Speech:Gemini:Model must be gemini-3.5-transcribe.")
     .ValidateOnStart();
 builder.Services.AddSingleton<ISpeechTranscriptionService, WhisperSpeechTranscriptionService>();
+builder.Services.AddSingleton<IUploadedAudioTranscriptionProvider, GeminiTranscribeAudioProvider>();
+builder.Services.AddSingleton<IUploadedAudioTranscriptionProvider, LocalWhisperUploadedAudioProvider>();
+builder.Services.AddSingleton<IUploadedAudioTranscriptionService, UploadedAudioTranscriptionService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -250,6 +254,43 @@ if (args.Any(argument => string.Equals(argument, "--verify-crm-mcp", StringCompa
     }
 
     Console.WriteLine($"CRM MCP verification passed: {string.Join(", ", requiredTools)}");
+    await app.DisposeAsync();
+    return;
+}
+
+var geminiSpeechArgumentIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(argument, "--verify-gemini-transcribe", StringComparison.OrdinalIgnoreCase));
+if (geminiSpeechArgumentIndex >= 0)
+{
+    var audioPath = args.Skip(geminiSpeechArgumentIndex + 1).FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(audioPath))
+    {
+        throw new InvalidOperationException("Pass a WAV path after --verify-gemini-transcribe.");
+    }
+
+    if (!File.Exists(audioPath))
+    {
+        throw new FileNotFoundException("The Gemini transcription smoke-test audio file was not found.", audioPath);
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var provider = scope.ServiceProvider
+        .GetServices<IUploadedAudioTranscriptionProvider>()
+        .Single(item => item.Provider == Crab.Contracts.Speech.UploadedAudioTranscriptionProvider.GeminiTranscribe);
+    if (!provider.IsAvailable)
+    {
+        throw new InvalidOperationException("Gemini Transcribe is not configured. Set AI:ApiKey through user secrets or an environment variable.");
+    }
+
+    await using var audio = File.OpenRead(audioPath);
+    var result = await provider.TranscribeAsync(audio, Path.GetFileName(audioPath), "audio/wav");
+    if (string.IsNullOrWhiteSpace(result.Text))
+    {
+        throw new InvalidOperationException("Gemini Transcribe returned an empty transcript.");
+    }
+
+    Console.WriteLine("Gemini Transcribe smoke test passed with a non-empty transcript.");
     await app.DisposeAsync();
     return;
 }

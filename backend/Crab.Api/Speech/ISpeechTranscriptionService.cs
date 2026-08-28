@@ -2,6 +2,8 @@ namespace Crab.Api.Speech;
 
 public interface ISpeechTranscriptionService
 {
+    bool IsAvailable { get; }
+
     Task<SpeechTranscriptionResult> TranscribeAsync(Stream wavAudio, string language, CancellationToken cancellationToken = default);
 }
 

@@ -2,6 +2,7 @@ using Crab.Contracts.AI;
 using Crab.Contracts.Customers;
 using Crab.Contracts.Evaluation;
 using Crab.Contracts.Reminders;
+using Crab.Contracts.Speech;
 using Crab.Web.ApiClients;
 using Crab.Web.Configuration;
 using Crab.Web.Preferences;
@@ -105,12 +106,29 @@ public partial class AssistantPanel : IAsyncDisposable
     private string? selectedMicrophone;
     private string speechLanguage = "auto";
     private bool holdToRecord = true;
+    private LiveSpeechProvider liveSpeechProvider = LiveSpeechProvider.Browser;
+    private BrowserSpeechCapability? browserSpeechCapability;
     private bool microphoneMenuOpen;
     private bool microphonePreviewReady;
     private bool isRecording;
     private bool isTranscribing;
     private Task? microphoneStartTask;
     private string? speechError;
+    private string? interimSpeechText;
+    private readonly BrowserSpeechTranscriptState browserSpeechTranscript = new();
+
+    private bool UsesBrowserSpeech =>
+        liveSpeechProvider == LiveSpeechProvider.Browser && browserSpeechCapability?.Supported == true;
+
+    private string DisplayedSpeechLanguage =>
+        UsesBrowserSpeech && speechLanguage == "auto" ? "vi" : speechLanguage;
+
+    private string SpeechStatusLabel =>
+        isTranscribing ? "Transcribing…" :
+        isRecording ? (UsesBrowserSpeech ? "Listening…" : "Recording…") :
+        microphonePreviewReady ? "Ready" :
+        speechError is not null ? "Unavailable" :
+        "Permission required";
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
 
@@ -307,6 +325,26 @@ public partial class AssistantPanel : IAsyncDisposable
             }
 
             await Preferences.EnsureLoadedAsync();
+            holdToRecord = Preferences.Current.HoldToRecord;
+            speechLanguage = SpeechInputCatalog.NormalizeLanguage(Preferences.Current.SpeechLanguage);
+            selectedMicrophone = Preferences.Current.SelectedMicrophone;
+            liveSpeechProvider = Preferences.Current.LiveSpeechProvider;
+            try
+            {
+                browserSpeechCapability = await microphone.GetBrowserSpeechCapabilityAsync();
+            }
+            catch (JSException)
+            {
+                browserSpeechCapability = new BrowserSpeechCapability(false, false);
+            }
+            if (liveSpeechProvider == LiveSpeechProvider.Browser && browserSpeechCapability.Supported == false)
+            {
+                liveSpeechProvider = LiveSpeechProvider.LocalWhisper;
+                if (!microphonePreviewReady)
+                {
+                    speechError = "Browser speech recognition is not supported here. Local Whisper is selected.";
+                }
+            }
             ConversationState.Initialize(Preferences.Current);
             await RestoreConversationAsync();
             preferencesLoaded = true;
@@ -343,19 +381,27 @@ public partial class AssistantPanel : IAsyncDisposable
             speechError = null;
             try
             {
-                microphones = await microphone.ListDevicesAsync();
                 await microphone.StartPreviewAsync(selectedMicrophone, componentReference);
+                microphones = await microphone.ListDevicesAsync();
+                if (microphones.Count == 0)
+                {
+                    throw new JSException("microphone-error:NotFoundError");
+                }
                 microphonePreviewReady = true;
             }
             catch (JSException exception)
             {
                 microphonePreviewReady = false;
-                speechError = GetMicrophoneErrorMessage(exception);
+                speechError = GetSpeechErrorMessage(exception);
+                try { await microphone.StopPreviewAsync(); }
+                catch (JSException) { }
             }
             catch
             {
                 microphonePreviewReady = false;
-                speechError = "The microphone test could not start. Try another device.";
+                speechError = "The microphone is unavailable. Try another device.";
+                try { await microphone.StopPreviewAsync(); }
+                catch (JSException) { }
             }
         }
         else if (!microphoneMenuOpen && microphone is not null)
@@ -369,6 +415,7 @@ public partial class AssistantPanel : IAsyncDisposable
     private async Task HandleMicrophoneSelectionChangedAsync(ChangeEventArgs eventArgs)
     {
         selectedMicrophone = eventArgs.Value?.ToString();
+        await Preferences.SetSelectedMicrophoneAsync(selectedMicrophone);
         if (!microphoneMenuOpen || microphone is null || isRecording || isTranscribing)
         {
             return;
@@ -378,24 +425,61 @@ public partial class AssistantPanel : IAsyncDisposable
         try
         {
             await microphone.StartPreviewAsync(selectedMicrophone, componentReference);
+            microphones = await microphone.ListDevicesAsync();
             microphonePreviewReady = true;
         }
         catch (JSException exception)
         {
             microphonePreviewReady = false;
-            speechError = GetMicrophoneErrorMessage(exception);
+            speechError = GetSpeechErrorMessage(exception);
+            try { await microphone.StopPreviewAsync(); }
+            catch (JSException) { }
         }
         catch
         {
             microphonePreviewReady = false;
-            speechError = "The microphone test could not start. Try another device.";
+            speechError = "The microphone is unavailable. Try another device.";
+            try { await microphone.StopPreviewAsync(); }
+            catch (JSException) { }
         }
+    }
+
+    private async Task HandleSpeechLanguageChangedAsync(ChangeEventArgs eventArgs)
+    {
+        speechLanguage = SpeechInputCatalog.NormalizeLanguage(eventArgs.Value?.ToString());
+        await Preferences.SetSpeechLanguageAsync(speechLanguage);
+    }
+
+    private async Task HandleMicrophoneMenuKeyDownAsync(KeyboardEventArgs eventArgs)
+    {
+        if (string.Equals(eventArgs.Key, "Escape", StringComparison.Ordinal))
+        {
+            await ToggleMicrophoneMenuAsync();
+        }
+    }
+
+    private async Task HandleComposerShellKeyDownAsync(KeyboardEventArgs eventArgs)
+    {
+        if (microphoneMenuOpen && string.Equals(eventArgs.Key, "Escape", StringComparison.Ordinal))
+        {
+            await ToggleMicrophoneMenuAsync();
+        }
+    }
+
+    private async Task HandleHoldToRecordChangedAsync(ChangeEventArgs eventArgs)
+    {
+        holdToRecord = eventArgs.Value is bool value
+            ? value
+            : bool.TryParse(eventArgs.Value?.ToString(), out var parsed) && parsed;
+        await Preferences.SetHoldToRecordAsync(holdToRecord);
     }
 
     private async Task StartRecordingAsync()
     {
         if (composer.IsBusy || isRecording || isTranscribing || microphone is null) return;
         speechError = null;
+        browserSpeechTranscript.Reset();
+        interimSpeechText = null;
         isRecording = true;
         var startTask = StartMicrophoneCoreAsync();
         microphoneStartTask = startTask;
@@ -405,8 +489,8 @@ public partial class AssistantPanel : IAsyncDisposable
             await startTask;
             startSucceeded = true;
         }
-        catch (JSException exception) { speechError = GetMicrophoneErrorMessage(exception); }
-        catch { speechError = "The microphone could not be started. Try another device."; }
+        catch (JSException exception) { speechError = GetSpeechErrorMessage(exception); }
+        catch { speechError = "Speech input could not start. Try another device or switch provider in Settings."; }
         finally
         {
             if (ReferenceEquals(microphoneStartTask, startTask))
@@ -423,7 +507,18 @@ public partial class AssistantPanel : IAsyncDisposable
 
     private async Task StartMicrophoneCoreAsync()
     {
-        await microphone!.StartAsync(selectedMicrophone, componentReference);
+        if (UsesBrowserSpeech)
+        {
+            await microphone!.StartBrowserSpeechAsync(
+                SpeechInputCatalog.BrowserLanguage(speechLanguage),
+                componentReference,
+                selectedMicrophone);
+        }
+        else
+        {
+            await microphone!.StartAsync(selectedMicrophone, componentReference);
+        }
+
         try
         {
             microphones = await microphone.ListDevicesAsync();
@@ -451,19 +546,30 @@ public partial class AssistantPanel : IAsyncDisposable
         }
 
         if (!isRecording) return;
-        isRecording = false; isTranscribing = true;
+        isRecording = false;
+        isTranscribing = !UsesBrowserSpeech;
         try
         {
-            await using var audio = await microphone.StopAsync();
-            await using var stream = await audio.OpenReadStreamAsync(6_000_000, lifetimeCts.Token);
-            var result = await CrabApiClient.TranscribeAsync(stream, speechLanguage, lifetimeCts.Token);
-            composer.AppendText(result.Text);
+            if (UsesBrowserSpeech)
+            {
+                var text = await microphone.StopBrowserSpeechAsync();
+                composer.AppendText(browserSpeechTranscript.Commit(text));
+            }
+            else
+            {
+                await using var audio = await microphone.StopAsync();
+                await using var stream = await audio.OpenReadStreamAsync(6_000_000, lifetimeCts.Token);
+                var result = await CrabApiClient.TranscribeAsync(stream, speechLanguage, lifetimeCts.Token);
+                composer.AppendText(result.Text);
+            }
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested) { }
         catch (CrabApiClientException exception) when (exception.StatusCode == 503) { speechError = "Local speech recognition is not ready. Install the Whisper model first."; }
-        catch { speechError = "Speech transcription failed. You can try recording again."; }
+        catch (JSException exception) { speechError = GetSpeechErrorMessage(exception); }
+        catch { speechError = "Speech input failed. You can try recording again or switch provider in Settings."; }
         finally
         {
+            interimSpeechText = null;
             isTranscribing = false;
             await ResumeMicrophonePreviewAsync();
         }
@@ -471,8 +577,21 @@ public partial class AssistantPanel : IAsyncDisposable
 
     private async Task CancelRecordingAsync()
     {
-        if (microphone is not null) await microphone.CancelAsync();
+        if (microphone is not null)
+        {
+            if (UsesBrowserSpeech)
+            {
+                await microphone.CancelBrowserSpeechAsync();
+            }
+            else
+            {
+                await microphone.CancelAsync();
+            }
+        }
+
         isRecording = false;
+        browserSpeechTranscript.Abort();
+        interimSpeechText = null;
         await ResumeMicrophonePreviewAsync();
     }
 
@@ -491,12 +610,12 @@ public partial class AssistantPanel : IAsyncDisposable
         catch (JSException exception)
         {
             microphonePreviewReady = false;
-            speechError ??= GetMicrophoneErrorMessage(exception);
+            speechError ??= GetSpeechErrorMessage(exception);
         }
         catch
         {
             microphonePreviewReady = false;
-            speechError ??= "The microphone test could not restart. Try another device.";
+            speechError ??= "The microphone is unavailable. Try another device.";
         }
     }
 
@@ -509,6 +628,43 @@ public partial class AssistantPanel : IAsyncDisposable
     public Task OnMicrophoneLimitReached() => StopRecordingAsync();
 
     [JSInvokable]
+    public async Task OnBrowserSpeechEnded(string text, string? error)
+    {
+        if (!isRecording)
+        {
+            return;
+        }
+
+        var committedText = browserSpeechTranscript.Commit(text);
+        if (!string.IsNullOrWhiteSpace(committedText))
+        {
+            composer.AppendText(committedText);
+        }
+
+        interimSpeechText = null;
+        isRecording = false;
+        if (!string.IsNullOrWhiteSpace(error))
+        {
+            speechError = GetBrowserSpeechErrorMessage(error);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnBrowserSpeechInterim(string text)
+    {
+        if (!isRecording)
+        {
+            return;
+        }
+
+        browserSpeechTranscript.SetInterim(text);
+        interimSpeechText = browserSpeechTranscript.InterimText;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
     public async Task OnMicrophoneDevicesChanged()
     {
         if (microphone is null) return;
@@ -516,6 +672,7 @@ public partial class AssistantPanel : IAsyncDisposable
         if (!string.IsNullOrWhiteSpace(selectedMicrophone) && microphones.All(device => device.DeviceId != selectedMicrophone))
         {
             selectedMicrophone = null;
+            await Preferences.SetSelectedMicrophoneAsync(null);
             speechError = "Selected microphone is unavailable. The default microphone will be used.";
         }
 
@@ -531,17 +688,39 @@ public partial class AssistantPanel : IAsyncDisposable
     public async Task OnMicrophoneFallbackToDefault()
     {
         selectedMicrophone = null;
+        await Preferences.SetSelectedMicrophoneAsync(null);
         speechError = "Selected microphone is unavailable. Recording with the default microphone.";
         microphonePreviewReady = false;
         await InvokeAsync(StateHasChanged);
     }
 
-    private static string GetMicrophoneErrorMessage(JSException exception) => exception.Message switch
+    private static string GetSpeechErrorMessage(JSException exception)
     {
-        var message when message.Contains("NotAllowedError", StringComparison.Ordinal) => "Microphone permission was denied.",
-        var message when message.Contains("NotFoundError", StringComparison.Ordinal) => "No microphone was detected.",
-        var message when message.Contains("NotReadableError", StringComparison.Ordinal) => "The microphone is busy or unavailable.",
-        _ => "The microphone could not be started. Try another device."
+        var message = exception.Message;
+        if (message.Contains("browser-speech-error:", StringComparison.Ordinal))
+        {
+            return GetBrowserSpeechErrorMessage(message[(message.IndexOf(':') + 1)..]);
+        }
+
+        if (message.Contains("NotAllowedError", StringComparison.Ordinal)) return "Microphone permission was denied.";
+        if (message.Contains("NotFoundError", StringComparison.Ordinal)) return "No microphone was detected.";
+        if (message.Contains("NotReadableError", StringComparison.Ordinal)) return "The microphone is busy or unavailable.";
+        if (message.Contains("OverconstrainedError", StringComparison.Ordinal)) return "The selected microphone is unavailable. Choose another device.";
+        return "The microphone is unavailable. Try another device.";
+    }
+
+    private static string GetBrowserSpeechErrorMessage(string error) => error switch
+    {
+        "not-allowed" => "Microphone permission was denied.",
+        "audio-capture" => "The microphone is unavailable.",
+        "no-speech" => "No speech was detected. Try again.",
+        "network" => "The browser speech service is unavailable. Switch to Local Whisper in Settings.",
+        "service-not-allowed" => "The browser speech service is unavailable. Switch to Local Whisper in Settings.",
+        "language-not-supported" => "The selected speech language is not supported by this browser.",
+        "unsupported" => "Browser speech recognition is not supported here. Use Local Whisper.",
+        "browser-device-selection-unsupported" => "Browser recognition follows the system microphone in this browser. Select Default or use Local Whisper.",
+        "aborted" => string.Empty,
+        _ => "Speech recognition failed. Try again or switch to Local Whisper in Settings."
     };
 
     private async Task SubmitAsync()

@@ -13,13 +13,25 @@ function normalizeTheme(theme) {
 
 function normalizePreferences(preferences) {
     const reasoning = preferences?.reasoning ?? preferences?.Reasoning;
+    const liveSpeechProvider = preferences?.liveSpeechProvider ?? preferences?.LiveSpeechProvider;
+    const uploadedAudioTranscriptionProvider = preferences?.uploadedAudioTranscriptionProvider ?? preferences?.UploadedAudioTranscriptionProvider;
+    const speechLanguage = preferences?.speechLanguage ?? preferences?.SpeechLanguage;
 
     return {
         theme: normalizeTheme(preferences?.theme ?? preferences?.Theme),
         defaultModel: (preferences?.defaultModel ?? preferences?.DefaultModel) === "Demo" ? "Demo" : "Economy",
         reasoning: ["Automatic", "Minimal", "Low", "Medium", "High"].includes(reasoning)
             ? reasoning
-            : "Automatic"
+            : "Automatic",
+        liveSpeechProvider: liveSpeechProvider === "LocalWhisper" ? "LocalWhisper" : "Browser",
+        uploadedAudioTranscriptionProvider: uploadedAudioTranscriptionProvider === "LocalWhisper" ? "LocalWhisper" : "GeminiTranscribe",
+        selectedMicrophone: typeof (preferences?.selectedMicrophone ?? preferences?.SelectedMicrophone) === "string"
+            ? (preferences?.selectedMicrophone ?? preferences?.SelectedMicrophone)
+            : null,
+        holdToRecord: typeof (preferences?.holdToRecord ?? preferences?.HoldToRecord) === "boolean"
+            ? (preferences?.holdToRecord ?? preferences?.HoldToRecord)
+            : true,
+        speechLanguage: ["auto", "vi", "en"].includes(speechLanguage) ? speechLanguage : "auto"
     };
 }
 
@@ -83,8 +95,17 @@ export function loadPreferences() {
     return preferences;
 }
 
-export function savePreferences(theme, defaultModel, reasoning) {
-    const preferences = normalizePreferences({ theme, defaultModel, reasoning });
+export function savePreferences(theme, defaultModel, reasoning, liveSpeechProvider, uploadedAudioTranscriptionProvider, selectedMicrophone, holdToRecord, speechLanguage) {
+    const preferences = normalizePreferences({
+        theme,
+        defaultModel,
+        reasoning,
+        liveSpeechProvider,
+        uploadedAudioTranscriptionProvider,
+        selectedMicrophone,
+        holdToRecord,
+        speechLanguage
+    });
 
     try {
         window.localStorage.setItem(preferenceKey, JSON.stringify(preferences));

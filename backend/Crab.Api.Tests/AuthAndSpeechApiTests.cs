@@ -8,6 +8,7 @@ using Crab.Api.Speech;
 using Crab.Contracts.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
@@ -80,6 +81,32 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         request.Headers.Add("X-Crab-Test-Anonymous", "true");
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Anonymous_speech_status_request_is_rejected()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/speech/status");
+        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Authorized_speech_status_reports_local_whisper_and_gemini_availability()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+
+        using var response = await speechClient.GetAsync("/api/speech/status");
+        var result = await response.Content.ReadFromJsonAsync<Crab.Contracts.Speech.SpeechProviderStatus>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(result?.LocalWhisperAvailable);
+        Assert.False(result?.GeminiTranscribeConfigured);
     }
 
     [Fact]
@@ -231,6 +258,11 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["AI:ApiKey"] = string.Empty
+                }));
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<ISpeechTranscriptionService>();
@@ -241,6 +273,8 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
 
     private sealed class FakeSpeechTranscriptionService : ISpeechTranscriptionService
     {
+        public bool IsAvailable => true;
+
         public int InvocationCount { get; private set; }
         public string? LastLanguage { get; private set; }
 

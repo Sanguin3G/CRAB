@@ -12,6 +12,7 @@ using Crab.Contracts.Evaluation;
 using Crab.Contracts.Insights;
 using Crab.Contracts.Knowledge;
 using Crab.Contracts.Auth;
+using Crab.Contracts.Speech;
 using Crab.Web.Preferences;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -53,6 +54,10 @@ public sealed class CrabApiClient(HttpClient httpClient, DemoAuthSession authSes
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<SpeechTranscriptionResult>(response, cancellationToken);
     }
+
+    public Task<SpeechProviderStatus> GetSpeechProviderStatusAsync(
+        CancellationToken cancellationToken = default) =>
+        GetRequiredAsync<SpeechProviderStatus>("/api/speech/status", cancellationToken);
 
     public async Task<CrmProviderStatus> GetCrmProviderStatusAsync(
         CancellationToken cancellationToken = default)

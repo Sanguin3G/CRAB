@@ -9,6 +9,10 @@ public sealed class MicrophoneInterop(IJSRuntime js) : IAsyncDisposable
     private IJSObjectReference? module;
     private async ValueTask<IJSObjectReference> ModuleAsync() => module ??= await js.InvokeAsync<IJSObjectReference>("import", ModulePath);
     public async Task<IReadOnlyList<MicrophoneDevice>> ListDevicesAsync() => await (await ModuleAsync()).InvokeAsync<IReadOnlyList<MicrophoneDevice>>("listMicrophones");
+    public async Task<BrowserSpeechCapability> GetBrowserSpeechCapabilityAsync() => await (await ModuleAsync()).InvokeAsync<BrowserSpeechCapability>("getBrowserSpeechCapability");
+    public async Task StartBrowserSpeechAsync(string language, object? dotNetReference, string? selectedDeviceId) => await (await ModuleAsync()).InvokeVoidAsync("startBrowserSpeech", language, dotNetReference, selectedDeviceId);
+    public async Task<string> StopBrowserSpeechAsync() => await (await ModuleAsync()).InvokeAsync<string>("stopBrowserSpeech");
+    public async Task CancelBrowserSpeechAsync() => await (await ModuleAsync()).InvokeVoidAsync("cancelBrowserSpeech");
     public async Task InitializeAsync(ElementReference meter, object? dotNetReference) => await (await ModuleAsync()).InvokeVoidAsync("initializeMicrophone", meter, dotNetReference);
     public async Task SetLevelElementAsync(ElementReference meter) => await (await ModuleAsync()).InvokeVoidAsync("setMicrophoneLevelElement", meter);
     public async Task StartPreviewAsync(string? deviceId, object? dotNetReference) => await (await ModuleAsync()).InvokeVoidAsync("startMicrophonePreview", deviceId, dotNetReference);
@@ -24,3 +28,12 @@ public sealed class MicrophoneInterop(IJSRuntime js) : IAsyncDisposable
 }
 
 public sealed record MicrophoneDevice(string DeviceId, string Label);
+
+public sealed record BrowserSpeechCapability(bool Supported, bool SelectedDeviceRoutingSupported);
+
+public static class SpeechInputCatalog
+{
+    public static string BrowserLanguage(string language) => language == "en" ? "en-US" : "vi-VN";
+
+    public static string NormalizeLanguage(string? language) => language is "vi" or "en" ? language : "auto";
+}

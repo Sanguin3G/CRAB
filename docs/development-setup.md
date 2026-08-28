@@ -302,14 +302,18 @@ Run `npm ci --prefix frontend/Crab.Web`, then
 build and reports a clear error when node_modules is missing.
 ## Day 12 demo auth and local speech
 
-Set a development-only API signing secret without committing it:
+Configure one shared development-only signing secret for the API and MCP server
+without committing it:
 
 ```powershell
-dotnet user-secrets set "DemoAuth:SigningKey" "replace-with-a-local-secret-of-at-least-32-characters" --project backend/Crab.Api
+powershell -ExecutionPolicy Bypass -File scripts/setup-demo-auth.ps1
 ```
 
-The API and MCP server must use the same `DemoAuth:SigningKey`, issuer, and
-audience. The browser keeps the signed token in tab-scoped `sessionStorage`.
+The helper generates a local key (or accepts `-SigningKey`), then stores the
+same value in each project's .NET user-secrets. Both applications load their
+own user-secrets even when launched directly from Rider. The API and MCP server
+must use the same `DemoAuth:SigningKey`, issuer, and audience. The browser
+keeps the signed token in tab-scoped `sessionStorage`.
 
 Install the local multilingual Whisper small model before a live speech demo:
 

@@ -15,6 +15,7 @@ public sealed class McpServerProgram
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Configuration.AddUserSecrets<McpServerProgram>(optional: true);
 
         if (builder.Environment.IsEnvironment("Testing"))
         {

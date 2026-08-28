@@ -21,6 +21,7 @@ using System.Text;
 using Crab.Api.Speech;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddUserSecrets<Program>(optional: true);
 
 if (builder.Environment.IsEnvironment("Testing"))
 {

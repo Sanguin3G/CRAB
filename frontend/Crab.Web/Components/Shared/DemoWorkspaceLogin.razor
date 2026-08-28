@@ -7,7 +7,7 @@
             <CrabMark CssClass="crm-demo-login-mark" Label="CRAB" />
             <div>
                 <p class="crm-eyebrow">Customer Relationship Assistant for Banking</p>
-                <h1 id="demo-login-heading">Relationship Manager Workspace</h1>
+                <h1 id="demo-login-heading">Demo workspace access</h1>
             </div>
         </div>
 
@@ -18,9 +18,19 @@
             <input id="demo-username"
                    class="crm-input"
                    @bind="username"
-                   autocomplete="username" />
+                   name="username"
+                   autocomplete="username"
+                   enterkeyhint="next"
+                   required />
             <label for="demo-password">Password</label>
-            <input id="demo-password" class="crm-input" type="password" @bind="password" autocomplete="current-password" />
+            <input id="demo-password"
+                   class="crm-input"
+                   type="password"
+                   @bind="password"
+                   name="password"
+                   autocomplete="current-password"
+                   enterkeyhint="done"
+                   required />
             <button type="submit" class="crm-control crm-control-primary" disabled="@isEntering">
                 @(isEntering ? "Signing in..." : "Sign in")
             </button>
@@ -30,22 +40,26 @@
             <p class="crm-demo-login-note" role="alert">@error</p>
         }
 
-        <div class="crm-demo-login-accounts" aria-label="Synthetic demo accounts">
-            <span>Demo accounts</span>
-            <button type="button" @onclick="PrefillRelationshipManagerAsync">Relationship Manager</button>
-            <button type="button" @onclick="PrefillInternAsync">Intern</button>
-            <button type="button" @onclick="PrefillBranchManagerAsync">Branch Manager</button>
-        </div>
-
-        <div class="crm-demo-login-divider"><span>or</span></div>
-
-        <fieldset class="crm-demo-login-standard" disabled>
-            <legend>Standard sign-in</legend>
-            <label>Email<input class="crm-input" type="email" placeholder="name@bank.example" /></label>
-            <label>Password<input class="crm-input" type="password" placeholder="Unavailable in this demo" /></label>
-            <button type="button" class="crm-control crm-control-secondary">Sign in</button>
-        </fieldset>
-        <p class="crm-demo-login-note">Enterprise sign-in is not connected in this prototype.</p>
+        <section class="crm-demo-login-accounts" aria-labelledby="demo-accounts-heading">
+            <div class="crm-demo-login-accounts-heading">
+                <h2 id="demo-accounts-heading">Demo accounts</h2>
+                <p>Select an account to fill its synthetic credentials. Your role is assigned only after the API validates the sign-in.</p>
+            </div>
+            <div class="crm-demo-login-account-options">
+                <button type="button" class="crm-demo-login-account" @onclick="PrefillRelationshipManagerAsync">
+                    <span>Relationship Manager</span>
+                    <small>All CRM read capabilities</small>
+                </button>
+                <button type="button" class="crm-demo-login-account" @onclick="PrefillInternAsync">
+                    <span>Intern</span>
+                    <small>Customer search and profile only</small>
+                </button>
+                <button type="button" class="crm-demo-login-account" @onclick="PrefillBranchManagerAsync">
+                    <span>Branch Manager</span>
+                    <small>All CRM read capabilities</small>
+                </button>
+            </div>
+        </section>
     </section>
 </main>
 
@@ -74,6 +88,10 @@
         catch (Crab.Web.ApiClients.CrabApiClientException exception) when (exception.StatusCode == 401)
         {
             error = "Invalid demo credentials.";
+        }
+        catch (Exception exception) when (exception is Crab.Web.ApiClients.CrabApiClientException or HttpRequestException)
+        {
+            error = "Demo sign-in is unavailable. Confirm that CRAB API is running and its local demo-auth secret is configured.";
         }
         finally
         {

@@ -271,12 +271,14 @@ Local API secrets use .NET Secret Manager or process environment variables;
 deployment-specific secret storage remains future work. The current mock CRM
 has no authentication.
 
-For the synthetic demo, set `DemoAuth:SigningKey` through user-secrets or the
-`DemoAuth__SigningKey` environment variable; it must be at least 32 characters
-and is never committed. The login screen offers these server-configured demo
-accounts: `rm-demo` / `crab-rm-2026`, `intern-demo` / `crab-intern-2026`, and
-`branch-manager-demo` / `crab-manager-2026`. These credentials are synthetic
-development conveniences, not production authentication.
+For the synthetic demo, run
+`powershell -ExecutionPolicy Bypass -File scripts/setup-demo-auth.ps1` once.
+It stores one generated `DemoAuth:SigningKey` in the API and MCP projects'
+local user-secrets; the key is never committed. The login screen offers these
+server-configured demo accounts: `rm-demo` / `crab-rm-2026`, `intern-demo` /
+`crab-intern-2026`, and `branch-manager-demo` / `crab-manager-2026`. These
+credentials are synthetic development conveniences, not production
+authentication.
 
 Local speech recognition uses Whisper.net 1.9.1 and a multilingual GGML
 Whisper small model. Run `pwsh scripts/setup-whisper.ps1` before the demo; the

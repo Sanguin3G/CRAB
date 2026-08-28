@@ -300,3 +300,21 @@ Run `npm ci --prefix frontend/Crab.Web`, then
 `npm run css:build --prefix frontend/Crab.Web`. The expected output is
 `frontend/Crab.Web/wwwroot/css/app.css`. The normal .NET build also runs the CSS
 build and reports a clear error when node_modules is missing.
+## Day 12 demo auth and local speech
+
+Set a development-only API signing secret without committing it:
+
+```powershell
+dotnet user-secrets set "DemoAuth:SigningKey" "replace-with-a-local-secret-of-at-least-32-characters" --project backend/Crab.Api
+```
+
+The API and MCP server must use the same `DemoAuth:SigningKey`, issuer, and
+audience. The browser keeps the signed token in tab-scoped `sessionStorage`.
+
+Install the local multilingual Whisper small model before a live speech demo:
+
+```powershell
+pwsh scripts/setup-whisper.ps1
+```
+
+The model is intentionally not downloaded by normal build/test commands.

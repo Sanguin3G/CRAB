@@ -188,3 +188,23 @@ final Bank A CRM database.
   `docs/decisions/0005-crm-mcp.md`.
 - The Day 9 human-approval boundary for outbound email is recorded in
   `docs/decisions/0006-human-approved-outbound-communication.md`.
+## Day 12 identity, MCP authorization, and speech
+
+Identity, authorization, and CRM conversation context are separate. `Crab.Api`
+validates a short-lived signed demo token issued by its server-owned synthetic
+user store. It forwards the bearer token to the API's MCP client transport;
+`Crab.McpServer` validates that token independently and applies the centralized
+`DemoToolAuthorizationPolicy`. Unknown roles and tools are denied by default.
+The API's agent session is bound to the authenticated `UserId` and role, and
+MCP connections are cached per bearer identity so role changes cannot reuse a
+previous user's authenticated connection.
+
+The role matrix is intentionally a changeable demo assumption: Relationship
+Manager and Branch Manager can use all five current CRM read tools; Intern can
+use only `search_customer` and `get_customer`. Discovery is filtered for the
+agent where practical, but MCP invocation enforcement remains authoritative.
+
+Speech follows `Browser microphone -> 16 kHz mono PCM WAV -> Crab.Api ->
+Whisper.net/whisper.cpp -> editable composer`. Whisper uses one multilingual
+small model with `auto`, `vi`, and `en` language modes. Audio is transient and
+speech recognition never bypasses the human-controlled Send action.

@@ -47,3 +47,15 @@ grounded source metadata, and a local MCP CRM capability boundary. The Phase 0
 exclusions remain historical rather than a claim that those features are absent
 from the current repository. Redis, durable chat history, production security,
 and production knowledge approval remain deferred.
+## Day 12 demo authentication and speech boundary
+
+CRAB now has a small synthetic demo identity model. The API owns three seeded
+accounts and issues short-lived signed tokens; this is not Bank A IAM and does
+not claim production authentication, MFA, OAuth/OIDC, password reset, or
+database-backed user management.
+
+The MCP server independently validates the bearer token and applies a
+centralized default-deny role-to-tool policy. Speech is local CPU-first
+Whisper transcription and is separate from CRM/MCP authorization. Raw audio is
+not persisted, and a transcript is placed in the editable composer without
+automatically sending an Assistant request.

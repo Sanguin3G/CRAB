@@ -10,6 +10,13 @@ actions.
 
 ## Current milestone
 
+Day 12 implementation adds synthetic multi-role demo authentication, signed
+bearer propagation, MCP-server default-deny CRM tool authorization, user-owned
+ephemeral Assistant session checks, and a local multilingual Whisper.net speech
+endpoint/browser foundation. Normal automated speech tests use request
+validation and do not load the model; real Whisper timing and language quality
+remain explicit developer smoke checks after the model is installed.
+
 Day 10 proof work is complete for the demo scope. `CRAB-EVAL-v1` provides an
 explicit real-Gemini evaluator, safe result snapshots, an Evaluation page,
 provenance, readiness checks, and a guarded reset. `CRAB-DRAFT-v1` has an

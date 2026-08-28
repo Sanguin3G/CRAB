@@ -60,3 +60,18 @@ Conversation, sign-out, browser-session end, or application restart clears it.
 The current demo uses deterministic synthetic CRM data only. It does not claim
 production accuracy, banking compliance, or authoritative Bank A policy. All
 knowledge sources are explicitly synthetic demo content.
+## Day 12 role and voice proof
+
+1. Sign in as `rm-demo` with `crab-rm-2026` and ask “Show Nguyễn Văn An's open
+   opportunities.” The RM role can use the opportunity CRM tool.
+2. Sign out, sign in as `intern-demo` with `crab-intern-2026`, and ask the same
+   question. The MCP server denies the restricted capability and CRAB must not
+   invent opportunity data.
+3. As Intern, ask “Show Nguyễn Văn An.” Customer search/profile access remains
+   allowed.
+4. Open the microphone menu, choose Auto, record a Vietnamese or English
+   phrase, and verify the transcript appears in the editable composer. Review
+   and press Send manually; recording never auto-sends.
+
+All identities, CRM records, and credentials in this script are synthetic demo
+data.

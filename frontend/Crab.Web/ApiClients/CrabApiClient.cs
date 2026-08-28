@@ -11,6 +11,7 @@ using Crab.Contracts.Reminders;
 using Crab.Contracts.Evaluation;
 using Crab.Contracts.Insights;
 using Crab.Contracts.Knowledge;
+using Crab.Contracts.Auth;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crab.Web.ApiClients;
@@ -28,6 +29,28 @@ public sealed class CrabApiClient(HttpClient httpClient)
         return await GetRequiredAsync<SystemInfoResponse>(
             "/api/system/info",
             cancellationToken);
+    }
+
+    public async Task<DemoLoginResponse> LoginAsync(string username, string password, CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsJsonAsync("/api/auth/login", new DemoLoginRequest(username, password), JsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<DemoLoginResponse>(response, cancellationToken);
+    }
+
+    public async Task<AuthenticatedUser> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
+        await GetRequiredAsync<AuthenticatedUser>("/api/auth/me", cancellationToken);
+
+    public async Task<SpeechTranscriptionResult> TranscribeAsync(Stream wavStream, string language, CancellationToken cancellationToken = default)
+    {
+        using var content = new MultipartFormDataContent();
+        using var audio = new StreamContent(wavStream);
+        audio.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/wav");
+        content.Add(audio, "audio", "recording.wav");
+        content.Add(new StringContent(language), "language");
+        using var response = await httpClient.PostAsync("/api/speech/transcribe", content, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<SpeechTranscriptionResult>(response, cancellationToken);
     }
 
     public async Task<CrmProviderStatus> GetCrmProviderStatusAsync(

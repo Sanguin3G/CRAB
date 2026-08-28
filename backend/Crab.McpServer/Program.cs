@@ -2,6 +2,11 @@ using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm;
 using Crab.McpServer.Tools;
 using Microsoft.Extensions.Options;
+using Crab.Api.Auth;
+using Crab.McpServer.Auth;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace Crab.McpServer;
 
@@ -11,7 +16,34 @@ public sealed class McpServerProgram
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        if (builder.Environment.IsEnvironment("Testing"))
+        {
+            builder.Configuration["DemoAuth:SigningKey"] = "testing-only-crab-demo-signing-key-please-do-not-use";
+        }
+
         builder.Services.AddHealthChecks();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSingleton<DemoToolAuthorizationPolicy>();
+        builder.Services.AddSingleton<McpToolAuthorization>();
+        builder.Services.AddOptions<DemoAuthOptions>()
+            .Bind(builder.Configuration.GetSection(DemoAuthOptions.SectionName))
+            .Validate(options => options.SigningKey.Length >= 32, "DemoAuth:SigningKey must be at least 32 characters.")
+            .ValidateOnStart();
+        var authOptions = builder.Configuration.GetSection(DemoAuthOptions.SectionName).Get<DemoAuthOptions>() ?? new DemoAuthOptions();
+        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = authOptions.Issuer,
+                ValidateAudience = true,
+                ValidAudience = authOptions.Audience,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(authOptions.SigningKey)),
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(30),
+                RoleClaimType = System.Security.Claims.ClaimTypes.Role
+            });
+        builder.Services.AddAuthorization();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddOptions<CrmApiOptions>()
             .Bind(builder.Configuration.GetSection(CrmApiOptions.SectionName))
@@ -39,6 +71,8 @@ public sealed class McpServerProgram
 
         var app = builder.Build();
 
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapHealthChecks("/health");
         app.MapMcp("/mcp");
 

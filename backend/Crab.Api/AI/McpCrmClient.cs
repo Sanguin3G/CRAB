@@ -11,17 +11,17 @@ public sealed class McpCrmClient(
 {
     private readonly McpCrmOptions options = options.Value;
     private readonly SemaphoreSlim connectionGate = new(1, 1);
-    private McpConnection? connection;
+    private readonly Dictionary<string, McpConnection> connections = new(StringComparer.Ordinal);
 
     public async Task<IReadOnlySet<string>> GetToolNamesAsync(CancellationToken cancellationToken = default)
     {
-        var activeConnection = await GetConnectionAsync(cancellationToken);
+        var activeConnection = await GetConnectionAsync(null, cancellationToken);
         return activeConnection.Tools.Keys.ToHashSet(StringComparer.Ordinal);
     }
 
     public async Task<IReadOnlySet<string>> ProbeToolNamesAsync(CancellationToken cancellationToken = default)
     {
-        var activeConnection = await GetConnectionAsync(cancellationToken);
+        var activeConnection = await GetConnectionAsync(null, cancellationToken);
 
         try
         {
@@ -42,8 +42,15 @@ public sealed class McpCrmClient(
         string toolName,
         IReadOnlyDictionary<string, object?> arguments,
         CancellationToken cancellationToken = default)
+        => await CallToolAsync(toolName, arguments, null, cancellationToken);
+
+    public async Task<string> CallToolAsync(
+        string toolName,
+        IReadOnlyDictionary<string, object?> arguments,
+        string? bearerToken,
+        CancellationToken cancellationToken = default)
     {
-        var activeConnection = await GetConnectionAsync(cancellationToken);
+        var activeConnection = await GetConnectionAsync(bearerToken, cancellationToken);
         if (!activeConnection.Tools.TryGetValue(toolName, out var tool))
         {
             throw new McpCrmException($"The CRM MCP server does not expose required tool '{toolName}'.");
@@ -79,20 +86,15 @@ public sealed class McpCrmClient(
 
     public async ValueTask DisposeAsync()
     {
-        if (connection is not null)
-        {
-            await connection.DisposeAsync();
-        }
+        foreach (var activeConnection in connections.Values) await activeConnection.DisposeAsync();
 
         connectionGate.Dispose();
     }
 
-    private async Task<McpConnection> GetConnectionAsync(CancellationToken cancellationToken)
+    private async Task<McpConnection> GetConnectionAsync(string? bearerToken, CancellationToken cancellationToken)
     {
-        if (connection is not null)
-        {
-            return connection;
-        }
+        var cacheKey = bearerToken ?? string.Empty;
+        if (connections.TryGetValue(cacheKey, out var cached)) return cached;
 
         if (!options.Enabled || !McpCrmOptions.HasValidEndpoint(options.Endpoint))
         {
@@ -102,16 +104,16 @@ public sealed class McpCrmClient(
         await connectionGate.WaitAsync(cancellationToken);
         try
         {
-            if (connection is not null)
-            {
-                return connection;
-            }
+            if (connections.TryGetValue(cacheKey, out cached)) return cached;
 
             var transport = new HttpClientTransport(
                 new HttpClientTransportOptions
                 {
                     Endpoint = new Uri(options.Endpoint!),
-                    ConnectionTimeout = TimeSpan.FromSeconds(options.TimeoutSeconds)
+                    ConnectionTimeout = TimeSpan.FromSeconds(options.TimeoutSeconds),
+                    AdditionalHeaders = string.IsNullOrWhiteSpace(bearerToken)
+                        ? new Dictionary<string, string>()
+                        : new Dictionary<string, string> { ["Authorization"] = $"Bearer {bearerToken}" }
                 },
                 loggerFactory);
 
@@ -122,10 +124,11 @@ public sealed class McpCrmClient(
                     loggerFactory: loggerFactory,
                     cancellationToken: cancellationToken);
                 var tools = await client.ListToolsAsync(cancellationToken: cancellationToken);
-                connection = new McpConnection(
+                var connection = new McpConnection(
                     client,
                     transport,
                     tools.ToDictionary(tool => tool.Name, StringComparer.Ordinal));
+                connections[cacheKey] = connection;
                 return connection;
             }
             catch

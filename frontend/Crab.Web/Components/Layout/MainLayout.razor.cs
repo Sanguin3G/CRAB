@@ -13,6 +13,9 @@ public partial class MainLayout : IAsyncDisposable
     private DemoWorkspaceSession demoWorkspaceSession { get; set; } = null!;
 
     [Inject]
+    private DemoAuthSession authSession { get; set; } = null!;
+
+    [Inject]
     private NavigationManager navigation { get; set; } = null!;
 
     [Inject]
@@ -101,6 +104,7 @@ public partial class MainLayout : IAsyncDisposable
         assistantState.ClearWorkspaceCustomer();
         await conversationSessionInterop.ClearAsync();
         await demoWorkspaceSession.SignOutAsync();
+        await authSession.ClearAsync();
         await CloseMenusAsync();
         navigation.NavigateTo("/login");
     }
@@ -112,6 +116,7 @@ public partial class MainLayout : IAsyncDisposable
         demoWorkspaceSession.Changed -= HandleDemoSessionChanged;
         await preferences.DisposeAsync();
         await demoWorkspaceSession.DisposeAsync();
+        await authSession.DisposeAsync();
         await conversationSessionInterop.DisposeAsync();
     }
 }

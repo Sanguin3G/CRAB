@@ -10,4 +10,11 @@ public interface ICrmMcpClient
         string toolName,
         IReadOnlyDictionary<string, object?> arguments,
         CancellationToken cancellationToken = default);
+
+    Task<string> CallToolAsync(
+        string toolName,
+        IReadOnlyDictionary<string, object?> arguments,
+        string? bearerToken,
+        CancellationToken cancellationToken = default) =>
+        CallToolAsync(toolName, arguments, cancellationToken);
 }

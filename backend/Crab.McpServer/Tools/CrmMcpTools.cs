@@ -2,11 +2,12 @@ using System.ComponentModel;
 using System.Text.Json;
 using Crab.Api.Integrations.Crm;
 using ModelContextProtocol.Server;
+using Crab.McpServer.Auth;
 
 namespace Crab.McpServer.Tools;
 
 [McpServerToolType]
-public sealed class CrmMcpTools(ICrmClient crmClient)
+public sealed class CrmMcpTools(ICrmClient crmClient, McpToolAuthorization authorization)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -16,6 +17,7 @@ public sealed class CrmMcpTools(ICrmClient crmClient)
         [Description("Customer ID or name to search for.")] string query,
         CancellationToken cancellationToken = default)
     {
+        authorization.Demand("search_customer");
         if (string.IsNullOrWhiteSpace(query))
         {
             return "No customer query was provided.";
@@ -44,6 +46,7 @@ public sealed class CrmMcpTools(ICrmClient crmClient)
         [Description("Known CRM customer ID.")] string customerId,
         CancellationToken cancellationToken = default)
     {
+        authorization.Demand("get_customer");
         if (string.IsNullOrWhiteSpace(customerId))
         {
             return "No customer ID was provided.";
@@ -61,6 +64,7 @@ public sealed class CrmMcpTools(ICrmClient crmClient)
         [Description("Known CRM customer ID.")] string customerId,
         CancellationToken cancellationToken = default)
     {
+        authorization.Demand("get_customer_interactions");
         var interactions = await crmClient.GetInteractionsAsync(customerId.Trim(), cancellationToken);
         if (interactions is null)
         {
@@ -79,6 +83,7 @@ public sealed class CrmMcpTools(ICrmClient crmClient)
         [Description("Optional opportunity product type filter, for example Insurance.")] string? productType = null,
         CancellationToken cancellationToken = default)
     {
+        authorization.Demand("get_customer_opportunities");
         var opportunities = await crmClient.GetOpportunitiesAsync(customerId.Trim(), cancellationToken);
         if (opportunities is null)
         {
@@ -108,6 +113,7 @@ public sealed class CrmMcpTools(ICrmClient crmClient)
         [Description("Known CRM customer ID.")] string customerId,
         CancellationToken cancellationToken = default)
     {
+        authorization.Demand("get_customer_campaigns");
         var campaigns = await crmClient.GetCustomerCampaignsAsync(customerId.Trim(), cancellationToken);
         if (campaigns is null)
         {

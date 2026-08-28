@@ -99,6 +99,16 @@ public partial class AssistantPanel : IAsyncDisposable
     private ElementReference messagesElement;
     private bool showJumpToLatest;
     private bool messagesChanged;
+    private MicrophoneInterop? microphone;
+    private ElementReference inputLevelElement;
+    private IReadOnlyList<MicrophoneDevice> microphones = [];
+    private string? selectedMicrophone;
+    private string speechLanguage = "auto";
+    private bool holdToRecord = true;
+    private bool microphoneMenuOpen;
+    private bool isRecording;
+    private bool isTranscribing;
+    private string? speechError;
 
     private bool IsMeasurementMode => MeasurementRunId is not null && !string.IsNullOrWhiteSpace(DraftScenarioId);
 
@@ -283,6 +293,8 @@ public partial class AssistantPanel : IAsyncDisposable
         if (firstRender)
         {
             scrollInterop = new AssistantScrollInterop(Js);
+            microphone = new MicrophoneInterop(Js);
+            await microphone.InitializeAsync(inputLevelElement);
             componentReference = DotNetObjectReference.Create(this);
             var nearBottom = await scrollInterop.InitializeConversationScrollAsync(componentReference, messagesElement);
             showJumpToLatest = !nearBottom;
@@ -315,6 +327,56 @@ public partial class AssistantPanel : IAsyncDisposable
             }
         }
     }
+
+    private async Task ToggleMicrophoneMenuAsync()
+    {
+        microphoneMenuOpen = !microphoneMenuOpen;
+        if (microphoneMenuOpen && microphone is not null)
+        {
+            try { microphones = await microphone.ListDevicesAsync(); }
+            catch { microphones = []; }
+        }
+    }
+
+    private async Task StartRecordingAsync()
+    {
+        if (composer.IsBusy || isRecording || isTranscribing || microphone is null) return;
+        speechError = null;
+        try
+        {
+            await microphone.StartAsync(selectedMicrophone);
+            microphones = await microphone.ListDevicesAsync();
+            isRecording = true;
+        }
+        catch { speechError = "Microphone permission is required to dictate a message."; }
+    }
+
+    private async Task StopRecordingAsync()
+    {
+        if (!isRecording || microphone is null) return;
+        isRecording = false; isTranscribing = true;
+        try
+        {
+            await using var audio = await microphone.StopAsync();
+            await using var stream = await audio.OpenReadStreamAsync(6_000_000, lifetimeCts.Token);
+            var result = await CrabApiClient.TranscribeAsync(stream, speechLanguage, lifetimeCts.Token);
+            composer.AppendText(result.Text);
+        }
+        catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested) { }
+        catch (CrabApiClientException exception) when (exception.StatusCode == 503) { speechError = "Local speech recognition is not ready. Install the Whisper model first."; }
+        catch { speechError = "Speech transcription failed. You can try recording again."; }
+        finally { isTranscribing = false; }
+    }
+
+    private async Task CancelRecordingAsync()
+    {
+        if (microphone is not null) await microphone.CancelAsync();
+        isRecording = false;
+    }
+
+    private Task HandleMicPointerDownAsync() => holdToRecord ? StartRecordingAsync() : Task.CompletedTask;
+    private Task HandleMicPointerUpAsync() => holdToRecord ? StopRecordingAsync() : Task.CompletedTask;
+    private Task HandleMicClickAsync() => holdToRecord ? Task.CompletedTask : (isRecording ? StopRecordingAsync() : StartRecordingAsync());
 
     private async Task SubmitAsync()
     {
@@ -896,6 +958,7 @@ public partial class AssistantPanel : IAsyncDisposable
         }
 
         componentReference?.Dispose();
+        if (microphone is not null) await microphone.DisposeAsync();
     }
 
     private sealed record AssistantQuickAction(string Label, string Prompt);

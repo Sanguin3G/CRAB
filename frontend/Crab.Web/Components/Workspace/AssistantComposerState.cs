@@ -8,6 +8,12 @@ internal sealed class AssistantComposerState
 {
     public string Message { get; set; } = string.Empty;
 
+    public void AppendText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        Message = string.IsNullOrWhiteSpace(Message) ? text.Trim() : $"{Message.Trim()} {text.Trim()}";
+    }
+
     public AssistantSendLifecycle Lifecycle { get; private set; } = AssistantSendLifecycle.Idle;
 
     public bool IsBusy => Lifecycle == AssistantSendLifecycle.Processing;

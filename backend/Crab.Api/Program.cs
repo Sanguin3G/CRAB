@@ -14,13 +14,57 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Pgvector.EntityFrameworkCore;
+using Crab.Api.Auth;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using Crab.Api.Speech;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Configuration["DemoAuth:SigningKey"] = "testing-only-crab-demo-signing-key-please-do-not-use";
+}
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<DemoToolAuthorizationPolicy>();
+builder.Services.AddSingleton<DemoAuthService>();
+builder.Services.AddOptions<DemoAuthOptions>()
+    .Bind(builder.Configuration.GetSection(DemoAuthOptions.SectionName))
+    .Validate(options => options.SigningKey.Length >= 32, "DemoAuth:SigningKey must be at least 32 characters and supplied through a secret or environment variable.")
+    .Validate(options => options.TokenLifetimeMinutes is > 0 and <= 1440, "DemoAuth:TokenLifetimeMinutes must be between 1 and 1440.")
+    .Validate(options => options.Users.Count > 0, "DemoAuth:Users must contain at least one synthetic demo identity.");
+builder.Services.AddOptions<SpeechOptions>()
+    .Bind(builder.Configuration.GetSection(SpeechOptions.SectionName))
+    .Validate(options => options.DefaultLanguage is "auto" or "vi" or "en", "Speech:DefaultLanguage must be auto, vi, or en.")
+    .Validate(options => options.MaxDurationSeconds is > 0 and <= 60, "Speech:MaxDurationSeconds must be between 1 and 60.")
+    .Validate(options => options.MaxRequestBytes is > 0 and <= 10_000_000, "Speech:MaxRequestBytes is invalid.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<ISpeechTranscriptionService, WhisperSpeechTranscriptionService>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        var auth = builder.Configuration.GetSection(DemoAuthOptions.SectionName).Get<DemoAuthOptions>() ?? new DemoAuthOptions();
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = auth.Issuer,
+            ValidateAudience = true,
+            ValidAudience = auth.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(auth.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = System.Security.Claims.ClaimTypes.Name,
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role
+        };
+    });
+builder.Services.AddAuthorization();
 builder.Services.AddExceptionHandler<CrmExceptionHandler>();
 builder.Services.AddExceptionHandler<AiExceptionHandler>();
 builder.Services.AddHealthChecks();
@@ -246,6 +290,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");

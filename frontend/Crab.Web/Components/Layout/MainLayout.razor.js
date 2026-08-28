@@ -2,6 +2,7 @@ const preferenceKey = "crab.user-preferences.v1";
 const legacyThemeKey = "crab-theme";
 const demoWorkspaceSessionKey = "crab.demo-workspace-session.v1";
 const assistantConversationSessionKey = "crab.assistant-session.v1";
+const demoAuthTokenKey = "crab.demo-auth-token.v1";
 
 let systemMediaQuery;
 let systemThemeHandler;
@@ -144,4 +145,16 @@ export function clearAssistantConversationSession() {
     } catch (error) {
         // Nothing else is required when browser storage is unavailable.
     }
+}
+
+export function loadDemoAuthToken() {
+    try { return window.sessionStorage.getItem(demoAuthTokenKey); } catch { return null; }
+}
+
+export function saveDemoAuthToken(token) {
+    try { window.sessionStorage.setItem(demoAuthTokenKey, token); } catch { }
+}
+
+export function clearDemoAuthToken() {
+    try { window.sessionStorage.removeItem(demoAuthTokenKey); } catch { }
 }

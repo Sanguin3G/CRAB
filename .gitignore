@@ -11,6 +11,7 @@ coverage/
 *.db
 *.db-shm
 *.db-wal
+artifacts/models/whisper/
 
 # Node / Tailwind
 node_modules/

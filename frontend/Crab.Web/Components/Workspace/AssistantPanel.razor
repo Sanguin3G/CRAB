@@ -261,6 +261,24 @@
                           class="crm-assistant-input"
                           disabled="@(composer.IsInputDisabled || IsMeasurementMode)"
                           aria-describedby="assistant-message-help"></textarea>
+                <div class="crm-assistant-microphone">
+                    <button type="button" class="crm-control crm-control-secondary" aria-label="Open microphone" @onclick="ToggleMicrophoneMenuAsync" disabled="@(composer.IsBusy || isTranscribing)">🎙</button>
+                    @if (microphoneMenuOpen)
+                    {
+                        <div class="crm-assistant-microphone-menu" role="dialog" aria-label="Microphone settings">
+                            <label>Microphone<select @bind="selectedMicrophone"><option value="">Default microphone</option>@foreach (var device in microphones) { <option value="@device.DeviceId">@device.Label</option> }</select></label>
+                            <label>Language<select @bind="speechLanguage"><option value="auto">Auto</option><option value="vi">Vietnamese</option><option value="en">English</option></select></label>
+                            <label><input type="checkbox" @bind="holdToRecord" /> Hold to record</label>
+                            <div class="crm-assistant-input-level" aria-label="Microphone input level"><span @ref="inputLevelElement"></span></div>
+                            <div class="crm-assistant-microphone-actions">
+                                <button type="button" class="crm-control crm-control-primary" @onpointerdown="HandleMicPointerDownAsync" @onpointerup="HandleMicPointerUpAsync" @onclick="HandleMicClickAsync" disabled="@isTranscribing">@(isRecording ? "Recording…" : "Record")</button>
+                                @if (isRecording) { <button type="button" class="crm-control crm-control-secondary" @onclick="CancelRecordingAsync">Cancel</button> }
+                            </div>
+                            <p role="status">@(isTranscribing ? "Transcribing…" : isRecording ? "Recording — release to transcribe" : "Speech is added to the draft; it is never sent automatically.")</p>
+                            @if (speechError is not null) { <p role="alert">@speechError</p> }
+                        </div>
+                    }
+                </div>
                 <button type="submit"
                         disabled="@(composer.IsSendDisabled || IsMeasurementMode)"
                         aria-label="@composer.SendButtonAriaLabel"

@@ -16,6 +16,15 @@ formal three-RM validation remains pilot work.
 
 The current implementation includes:
 
+- synthetic multi-role demo authentication with Relationship Manager, Intern,
+  and Branch Manager accounts; roles come from API-owned configuration and a
+  signed short-lived token;
+- MCP CRM tool authorization enforced by the MCP server with a default-deny
+  role matrix;
+- local multilingual Whisper small speech-to-text foundation from browser
+  microphone capture into the editable Assistant composer; speech never sends
+  automatically;
+
 - ASP.NET Core controller-based API;
 - Blazor Web App with global Interactive Server rendering;
 - shared customer contracts;
@@ -261,6 +270,17 @@ credentials, database passwords, customer information, or API exports.
 Local API secrets use .NET Secret Manager or process environment variables;
 deployment-specific secret storage remains future work. The current mock CRM
 has no authentication.
+
+For the synthetic demo, set `DemoAuth:SigningKey` through user-secrets or the
+`DemoAuth__SigningKey` environment variable; it must be at least 32 characters
+and is never committed. The login screen offers these server-configured demo
+accounts: `rm-demo` / `crab-rm-2026`, `intern-demo` / `crab-intern-2026`, and
+`branch-manager-demo` / `crab-manager-2026`. These credentials are synthetic
+development conveniences, not production authentication.
+
+Local speech recognition uses Whisper.net 1.9.1 and a multilingual GGML
+Whisper small model. Run `pwsh scripts/setup-whisper.ps1` before the demo; the
+model is stored under `artifacts/models/whisper/` and is ignored by Git.
 
 ## Git workflow
 

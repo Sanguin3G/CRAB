@@ -3,6 +3,7 @@ using Crab.Web.Configuration;
 using Crab.Web.Components;
 using Crab.Web.Preferences;
 using Crab.Web.Services;
+using Crab.Web.Components.Workspace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,28 +19,25 @@ if (crabApiOptions.BaseUrl is null || !crabApiOptions.BaseUrl.IsAbsoluteUri)
         $"'{CrabApiOptions.SectionName}:BaseUrl' must be a valid absolute URI.");
 }
 
-builder.Services.AddOptions<DemoUserOptions>()
-    .Bind(builder.Configuration.GetSection(DemoUserOptions.SectionName))
-    .Validate(options => !string.IsNullOrWhiteSpace(options.UserId), "DemoUser:UserId is required.")
-    .Validate(options => !string.IsNullOrWhiteSpace(options.DisplayName), "DemoUser:DisplayName is required.")
-    .Validate(options => !string.IsNullOrWhiteSpace(options.Role), "DemoUser:Role is required.")
-    .ValidateOnStart();
-
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<DemoAuthSessionInterop>();
+builder.Services.AddScoped<DemoAuthSession>();
+builder.Services.AddTransient<CrabApiAuthHandler>();
 builder.Services.AddScoped<UserPreferencesInterop>();
 builder.Services.AddScoped<UserPreferencesService>();
 builder.Services.AddScoped<DemoWorkspaceSessionInterop>();
 builder.Services.AddScoped<DemoWorkspaceSession>();
 builder.Services.AddScoped<AssistantWorkspaceState>();
 builder.Services.AddScoped<AssistantConversationSessionInterop>();
+builder.Services.AddScoped<MicrophoneInterop>();
 builder.Services.AddSingleton<EphemeralAssistantConversationStore>();
 
 builder.Services.AddHttpClient<CrabApiClient>(client =>
 {
     client.BaseAddress = crabApiOptions.BaseUrl;
-});
+}).AddHttpMessageHandler<CrabApiAuthHandler>();
 
 var app = builder.Build();
 

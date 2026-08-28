@@ -6,6 +6,8 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using ContractChatResponse = Crab.Contracts.AI.ChatResponse;
+using Crab.Api.Auth;
+using System.Security.Claims;
 
 namespace Crab.Api.AI;
 
@@ -64,6 +66,24 @@ public sealed class CrabAgentService(
     public async Task<ContractChatResponse> SendAsync(
         ChatRequest request,
         CancellationToken cancellationToken = default)
+        => await SendCoreAsync(request, "legacy-demo-user", null, DemoRoles.RelationshipManager, cancellationToken);
+
+    public async Task<ContractChatResponse> SendAsync(
+        ChatRequest request,
+        string userId,
+        string bearerToken,
+        CancellationToken cancellationToken = default)
+    {
+        var role = ExtractRole(bearerToken) ?? string.Empty;
+        return await SendCoreAsync(request, userId, bearerToken, role, cancellationToken);
+    }
+
+    private async Task<ContractChatResponse> SendCoreAsync(
+        ChatRequest request,
+        string userId,
+        string? bearerToken,
+        string role,
+        CancellationToken cancellationToken)
     {
         ValidateRequest(request);
 
@@ -76,7 +96,12 @@ public sealed class CrabAgentService(
             conversationId = Guid.NewGuid();
         }
 
-        var sessionEntry = sessions.GetOrAdd(conversationId, _ => new SessionEntry());
+        var sessionEntry = sessions.GetOrAdd(conversationId, _ => new SessionEntry(userId, role));
+        if (!string.Equals(sessionEntry.UserId, userId, StringComparison.Ordinal) ||
+            !string.Equals(sessionEntry.Role, role, StringComparison.Ordinal))
+        {
+            throw new AiRequestException("This conversation is not available to the current demo identity.");
+        }
         await sessionEntry.Gate.WaitAsync(cancellationToken);
         var stopwatch = Stopwatch.StartNew();
 
@@ -95,7 +120,8 @@ public sealed class CrabAgentService(
                     crmMcpClient,
                     sessionEntry.Session,
                     conversationId,
-                    loggerFactory.CreateLogger<CrmAgentTools>()).CreateTools()
+                    loggerFactory.CreateLogger<CrmAgentTools>(),
+                    bearerToken).CreateTools()
                     .Concat(new KnowledgeAgentTools(
                         knowledgeSearch,
                         conversationId,
@@ -104,6 +130,13 @@ public sealed class CrabAgentService(
                     .Concat(new ProductivityPresentationTools(
                         sessionEntry.Artifacts,
                         timeProvider).CreateTools())
+                    .ToList();
+
+                var allowedTools = new DemoToolAuthorizationPolicy().GetAllowedTools(role);
+                sessionEntry.Tools = sessionEntry.Tools
+                    .Where(tool => tool is not AIFunction function ||
+                                   !IsCrmMcpTool(function.Name) ||
+                                   allowedTools.Contains(function.Name))
                     .ToList();
             }
 
@@ -216,7 +249,23 @@ public sealed class CrabAgentService(
     }
 
     public Task<bool> HasConversationAsync(Guid conversationId) =>
-        Task.FromResult(conversationId != Guid.Empty && sessions.ContainsKey(conversationId));
+        HasConversationAsync(conversationId, "legacy-demo-user");
+
+    public Task<bool> HasConversationAsync(Guid conversationId, string userId) =>
+        Task.FromResult(conversationId != Guid.Empty && sessions.TryGetValue(conversationId, out var entry) && entry.UserId == userId);
+
+    private static string? ExtractRole(string bearerToken)
+    {
+        try
+        {
+            var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(bearerToken);
+            return token.Claims.FirstOrDefault(claim => claim.Type is ClaimTypes.Role or "role")?.Value;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
 
     private AIAgent CreateAgent(
         IChatClient chatClient,
@@ -347,8 +396,11 @@ public sealed class CrabAgentService(
             _ => throw new ArgumentOutOfRangeException(nameof(preference), preference, "Unsupported reasoning preference.")
         };
 
-    private sealed class SessionEntry
+    private sealed class SessionEntry(string userId = "legacy-demo-user", string role = DemoRoles.RelationshipManager)
     {
+        public string UserId { get; } = userId;
+
+        public string Role { get; } = role;
         public SemaphoreSlim Gate { get; } = new(1, 1);
 
         public AIAgent? Agent { get; set; }

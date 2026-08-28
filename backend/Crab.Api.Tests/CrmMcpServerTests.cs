@@ -9,6 +9,8 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Crab.McpServer;
+using Crab.Api.Auth;
+using System.Net.Http.Headers;
 
 namespace Crab.Api.Tests;
 
@@ -19,6 +21,8 @@ public sealed class CrmMcpServerTests
     {
         await using var factory = new McpServerWebApplicationFactory();
         using var httpClient = factory.CreateClient();
+        var token = CreateToken("rm-demo-01", "Relationship Manager");
+        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var loggerFactory = LoggerFactory.Create(_ => { });
         await using var transport = new HttpClientTransport(
             new HttpClientTransportOptions { Endpoint = new Uri(httpClient.BaseAddress!, "mcp") },
@@ -49,6 +53,43 @@ public sealed class CrmMcpServerTests
             result.Content.OfType<TextContentBlock>().Select(content => content.Text),
             content => content.Contains("CUS-001", StringComparison.Ordinal));
         Assert.Equal("Nguyễn Văn An", factory.CrmClient.LastSearchQuery);
+    }
+
+    [Fact]
+    public async Task Anonymous_mcp_invocation_is_denied()
+    {
+        await using var factory = new McpServerWebApplicationFactory();
+        using var httpClient = factory.CreateClient();
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        await using var transport = new HttpClientTransport(
+            new HttpClientTransportOptions { Endpoint = new Uri(httpClient.BaseAddress!, "mcp") },
+            httpClient,
+            loggerFactory,
+            false);
+        await using var client = await McpClient.CreateAsync(transport, loggerFactory: loggerFactory);
+        var result = await client.CallToolAsync("search_customer", new Dictionary<string, object?> { ["query"] = "CUS-001" });
+        Assert.True(result.IsError);
+    }
+
+    [Fact]
+    public async Task Intern_mcp_invocation_of_opportunities_is_denied()
+    {
+        await using var factory = new McpServerWebApplicationFactory();
+        using var httpClient = factory.CreateClient();
+        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken("intern-demo-01", "Intern"));
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        await using var transport = new HttpClientTransport(new HttpClientTransportOptions { Endpoint = new Uri(httpClient.BaseAddress!, "mcp") }, httpClient, loggerFactory, false);
+        await using var client = await McpClient.CreateAsync(transport, loggerFactory: loggerFactory);
+        var result = await client.CallToolAsync("get_customer_opportunities", new Dictionary<string, object?> { ["customerId"] = "CUS-001" });
+        Assert.True(result.IsError);
+    }
+
+    private static string CreateToken(string userId, string role)
+    {
+        var key = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes("testing-only-crab-demo-signing-key-please-do-not-use"));
+        var credentials = new Microsoft.IdentityModel.Tokens.SigningCredentials(key, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256);
+        var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityToken("CRAB.Demo", "CRAB.Demo.Client", [new System.Security.Claims.Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub, userId), new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, role)], expires: DateTime.UtcNow.AddMinutes(10), signingCredentials: credentials);
+        return new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed class McpServerWebApplicationFactory : WebApplicationFactory<McpServerProgram>

@@ -1,4 +1,5 @@
-@inject DemoWorkspaceSession DemoWorkspaceSession
+@inject Crab.Web.ApiClients.CrabApiClient CrabApiClient
+@inject DemoAuthSession DemoAuthSession
 
 <main class="crm-demo-login" aria-labelledby="demo-login-heading">
     <section class="crm-demo-login-card">
@@ -10,19 +11,31 @@
             </div>
         </div>
 
-        <p class="crm-demo-login-intro">Open the local demonstration workspace. This is a presentation lock and identity display, not enterprise authentication.</p>
+        <p class="crm-demo-login-intro">Sign in to the synthetic demo workspace. This is demo authentication, not production banking IAM.</p>
 
         <form class="crm-demo-login-form" @onsubmit="EnterAsync" @onsubmit:preventDefault="true">
-            <label for="demo-rm-name">Relationship Manager</label>
-            <input id="demo-rm-name"
+            <label for="demo-username">Username</label>
+            <input id="demo-username"
                    class="crm-input"
-                   @bind="displayName"
-                   maxlength="80"
-                   autocomplete="name" />
+                   @bind="username"
+                   autocomplete="username" />
+            <label for="demo-password">Password</label>
+            <input id="demo-password" class="crm-input" type="password" @bind="password" autocomplete="current-password" />
             <button type="submit" class="crm-control crm-control-primary" disabled="@isEntering">
-                @(isEntering ? "Opening workspace..." : "Enter demo workspace")
+                @(isEntering ? "Signing in..." : "Sign in")
             </button>
         </form>
+        @if (error is not null)
+        {
+            <p class="crm-demo-login-note" role="alert">@error</p>
+        }
+
+        <div class="crm-demo-login-accounts" aria-label="Synthetic demo accounts">
+            <span>Demo accounts</span>
+            <button type="button" @onclick="PrefillRelationshipManagerAsync">Relationship Manager</button>
+            <button type="button" @onclick="PrefillInternAsync">Intern</button>
+            <button type="button" @onclick="PrefillBranchManagerAsync">Branch Manager</button>
+        </div>
 
         <div class="crm-demo-login-divider"><span>or</span></div>
 
@@ -37,13 +50,12 @@
 </main>
 
 @code {
-    [Parameter]
-    public EventCallback<string> OnEnter { get; set; }
+    [Parameter] public EventCallback<string> OnEnter { get; set; }
 
-    private string displayName = string.Empty;
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private string? error;
     private bool isEntering;
-
-    protected override void OnInitialized() => displayName = DemoWorkspaceSession.DisplayName;
 
     private async Task EnterAsync()
     {
@@ -55,11 +67,29 @@
         isEntering = true;
         try
         {
-            await OnEnter.InvokeAsync(displayName);
+            var response = await CrabApiClient.LoginAsync(username, password);
+            await DemoAuthSession.SetAsync(response);
+            await OnEnter.InvokeAsync(response.User.DisplayName);
+        }
+        catch (Crab.Web.ApiClients.CrabApiClientException exception) when (exception.StatusCode == 401)
+        {
+            error = "Invalid demo credentials.";
         }
         finally
         {
             isEntering = false;
         }
     }
+
+    private Task PrefillAsync(string selectedUsername)
+    {
+        username = selectedUsername;
+        password = selectedUsername switch { "rm-demo" => "crab-rm-2026", "intern-demo" => "crab-intern-2026", _ => "crab-manager-2026" };
+        error = null;
+        return Task.CompletedTask;
+    }
+
+    private Task PrefillRelationshipManagerAsync() => PrefillAsync("rm-demo");
+    private Task PrefillInternAsync() => PrefillAsync("intern-demo");
+    private Task PrefillBranchManagerAsync() => PrefillAsync("branch-manager-demo");
 }

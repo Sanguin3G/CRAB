@@ -1,10 +1,14 @@
 using Crab.Api.AI;
 using Crab.Contracts.AI;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace Crab.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/chat")]
 public sealed class ChatController(ICrabAgentService agentService) : ControllerBase
 {
@@ -32,7 +36,14 @@ public sealed class ChatController(ICrabAgentService agentService) : ControllerB
             return ValidationProblem(ModelState);
         }
 
-        return Ok(await agentService.SendAsync(request!, cancellationToken));
+        var bearerToken = Request.Headers.Authorization.ToString().Replace("Bearer ", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+        var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(bearerToken))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await agentService.SendAsync(request!, userId, bearerToken, cancellationToken));
     }
 
     [HttpGet("sessions/{conversationId:guid}")]
@@ -40,7 +51,8 @@ public sealed class ChatController(ICrabAgentService agentService) : ControllerB
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> HasSession(Guid conversationId)
     {
-        return await agentService.HasConversationAsync(conversationId)
+        var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return !string.IsNullOrWhiteSpace(userId) && await agentService.HasConversationAsync(conversationId, userId)
             ? NoContent()
             : NotFound();
     }

@@ -1,17 +1,19 @@
 using Crab.Web.Configuration;
 using Microsoft.Extensions.Options;
+using Crab.Web.ApiClients;
 
 namespace Crab.Web.Preferences;
 
 public sealed class DemoWorkspaceSession(
     DemoWorkspaceSessionInterop interop,
-    IOptions<DemoUserOptions> demoUserOptions) : IAsyncDisposable
+    DemoAuthSession authSession,
+    CrabApiClient apiClient) : IAsyncDisposable
 {
     private const int DisplayNameMaxLength = 80;
     private readonly object sync = new();
     private Task? loadTask;
     private bool isOpen;
-    private string displayName = demoUserOptions.Value.DisplayName;
+    private string displayName = string.Empty;
 
     public event EventHandler? Changed;
 
@@ -37,7 +39,7 @@ public sealed class DemoWorkspaceSession(
         }
     }
 
-    public string Role => demoUserOptions.Value.Role;
+    public string Role => authSession.User?.Role ?? string.Empty;
 
     public Task EnsureLoadedAsync()
     {
@@ -66,6 +68,7 @@ public sealed class DemoWorkspaceSession(
         await EnsureLoadedAsync();
         var nextName = DisplayName;
         await interop.SaveAsync(isOpen: false, nextName);
+        await authSession.ClearAsync();
         lock (sync)
         {
             isOpen = false;
@@ -76,11 +79,23 @@ public sealed class DemoWorkspaceSession(
 
     private async Task LoadCoreAsync()
     {
+        await authSession.EnsureLoadedAsync();
+        if (!string.IsNullOrWhiteSpace(authSession.Token))
+        {
+            try
+            {
+                authSession.SetUser(await apiClient.GetCurrentUserAsync());
+            }
+            catch (CrabApiClientException exception) when (exception.StatusCode is 401 or 403)
+            {
+                await authSession.ClearAsync();
+            }
+        }
         var stored = await interop.LoadAsync();
         lock (sync)
         {
-            isOpen = stored?.IsOpen == true;
-            displayName = NormalizeDisplayName(stored?.DisplayName);
+            isOpen = stored?.IsOpen == true && authSession.IsAuthenticated;
+            displayName = authSession.User?.DisplayName ?? string.Empty;
         }
     }
 
@@ -89,7 +104,7 @@ public sealed class DemoWorkspaceSession(
         var normalized = requestedDisplayName?.Trim();
         if (string.IsNullOrWhiteSpace(normalized))
         {
-            return demoUserOptions.Value.DisplayName;
+            return authSession.User?.DisplayName ?? string.Empty;
         }
 
         return normalized.Length <= DisplayNameMaxLength

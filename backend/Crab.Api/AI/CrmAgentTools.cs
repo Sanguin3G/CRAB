@@ -9,7 +9,8 @@ public sealed class CrmAgentTools(
     ICrmMcpClient crmMcpClient,
     AgentSession session,
     Guid conversationId,
-    ILogger<CrmAgentTools> logger)
+    ILogger<CrmAgentTools> logger,
+    string? bearerToken = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -52,6 +53,7 @@ public sealed class CrmAgentTools(
         var result = await crmMcpClient.CallToolAsync(
             "search_customer",
             new Dictionary<string, object?> { ["query"] = query.Trim() },
+            bearerToken,
             cancellationToken);
         SetActiveCustomerFromCustomerResult(result);
         return result;
@@ -70,6 +72,7 @@ public sealed class CrmAgentTools(
         var result = await crmMcpClient.CallToolAsync(
             "get_customer",
             new Dictionary<string, object?> { ["customerId"] = customerId.Trim() },
+            bearerToken,
             cancellationToken);
         SetActiveCustomerFromCustomerResult(result);
         return result;
@@ -90,6 +93,7 @@ public sealed class CrmAgentTools(
         return await crmMcpClient.CallToolAsync(
             "get_customer_interactions",
             new Dictionary<string, object?> { ["customerId"] = resolvedCustomerId },
+            bearerToken,
             cancellationToken);
     }
 
@@ -115,6 +119,7 @@ public sealed class CrmAgentTools(
         var result = await crmMcpClient.CallToolAsync(
             "get_customer_opportunities",
             arguments,
+            bearerToken,
             cancellationToken);
         SetActiveOpportunityFromResult(result, resolvedCustomerId);
         return result;
@@ -136,6 +141,7 @@ public sealed class CrmAgentTools(
         var result = await crmMcpClient.CallToolAsync(
             "get_customer_campaigns",
             new Dictionary<string, object?> { ["customerId"] = resolvedCustomerId },
+            bearerToken,
             cancellationToken);
         SetActiveCampaignFromResult(result, resolvedCustomerId);
         return result;

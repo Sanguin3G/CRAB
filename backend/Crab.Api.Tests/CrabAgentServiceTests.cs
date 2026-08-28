@@ -11,6 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Crab.Api.Auth;
 
 namespace Crab.Api.Tests;
 
@@ -193,6 +196,30 @@ public sealed class CrabAgentServiceTests
         Assert.Contains("present_call_script", toolNames);
         Assert.Contains("propose_reminder", toolNames);
         Assert.DoesNotContain("send_email", toolNames);
+    }
+
+    [Fact]
+    public async Task Intern_agent_receives_only_customer_tools_and_role_guidance()
+    {
+        var chatClient = new FakeChatClient();
+        var service = CreateService(chatClient);
+
+        await service.SendAsync(
+            new ChatRequest { Message = "Show me this customer" },
+            "intern-demo-01",
+            CreateRoleToken(DemoRoles.Intern));
+
+        var toolNames = chatClient.LastOptions!.Tools!
+            .OfType<AIFunction>()
+            .Select(tool => tool.Name)
+            .ToArray();
+
+        Assert.Contains("search_customer", toolNames);
+        Assert.Contains("get_customer", toolNames);
+        Assert.DoesNotContain("get_customer_interactions", toolNames);
+        Assert.DoesNotContain("get_customer_opportunities", toolNames);
+        Assert.DoesNotContain("get_customer_campaigns", toolNames);
+        Assert.Contains("current Intern role does not have access", chatClient.LastOptions.Instructions, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -697,6 +724,9 @@ public sealed class CrabAgentServiceTests
 
     private static CrmConversationContext GetContext(AgentSession session) =>
         session.StateBag.GetValue<CrmConversationContext>("crab.crm.conversation-context") ?? new CrmConversationContext();
+
+    private static string CreateRoleToken(string role) => new JwtSecurityTokenHandler().WriteToken(
+        new JwtSecurityToken(claims: [new Claim(ClaimTypes.Role, role)]));
 
     public static IEnumerable<object[]> ProductivityArtifacts()
     {

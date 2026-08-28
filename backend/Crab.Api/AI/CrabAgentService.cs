@@ -123,7 +123,8 @@ public sealed class CrabAgentService(
                     chatClient,
                     conversationId,
                     timeProvider.GetUtcNow(),
-                    sessionEntry.ToolEvidence);
+                    sessionEntry.ToolEvidence,
+                    role);
                 sessionEntry.Session = await sessionEntry.Agent.CreateSessionAsync(cancellationToken);
                 sessionEntry.Tools = new CrmAgentTools(
                     crmMcpClient,
@@ -304,7 +305,8 @@ public sealed class CrabAgentService(
         IChatClient chatClient,
         Guid conversationId,
         DateTimeOffset createdAtUtc,
-        ToolEvidenceCollector toolEvidence)
+        ToolEvidenceCollector toolEvidence,
+        string role)
     {
         var agent = new ChatClientAgent(
             chatClient,
@@ -313,6 +315,8 @@ public sealed class CrabAgentService(
             + GroundingInstructions
             + Environment.NewLine
             + ProductivityInstructions
+            + Environment.NewLine
+            + AuthorizationInstructions(role)
             + Environment.NewLine
             + $"The current server time is {createdAtUtc:O} UTC. Vietnam local time is UTC+07:00.",
             "crab_assistant",
@@ -331,6 +335,13 @@ public sealed class CrabAgentService(
                 cancellationToken))
             .Build();
     }
+
+    private static string AuthorizationInstructions(string role) => $"""
+        Authorization rules:
+        - The authenticated demo role for this conversation is {role}.
+        - Use only the tools provided for this conversation. Their absence is an authorization boundary, not evidence that CRM data is absent.
+        - If the user asks for a CRM capability that is not available to the current role, explain naturally that the current {role} role does not have access to that CRM capability. Do not invent CRM data, claim that no records exist, or repeatedly retry an unavailable capability.
+        """;
 
     private async ValueTask<object?> AuditFunctionInvocationAsync(
         Guid conversationId,

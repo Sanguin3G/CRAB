@@ -78,7 +78,10 @@ test after automated checks pass.
 
 ## Local-demo security boundary
 
-The MCP endpoint is an unauthenticated localhost development endpoint carrying
-synthetic data only. It is not a production network-security design. Do not
-expose it beyond the local demo environment or add credentials to committed
-configuration.
+The MCP endpoint is a localhost development endpoint carrying synthetic data
+only. Tool invocation requires a valid signed demo bearer token; the MCP
+server validates the token independently and applies the role-to-tool policy.
+The discovery surface remains intentionally small and invocation is always
+default-deny for unknown roles or tools. It is not a production network-
+security design. Do not expose it beyond the local demo environment or add
+credentials to committed configuration.

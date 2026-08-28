@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace Crab.Api.Auth;
 
 public sealed class DemoToolAuthorizationPolicy
@@ -16,6 +18,9 @@ public sealed class DemoToolAuthorizationPolicy
 
     public bool CanInvoke(string? role, string toolName) =>
         role is not null && RoleTools.TryGetValue(role, out var tools) && tools.Contains(toolName);
+
+    public bool CanInvoke(ClaimsPrincipal user, string toolName) =>
+        CanInvoke(user.FindFirstValue(ClaimTypes.Role), toolName);
 
     public IReadOnlySet<string> GetAllowedTools(string? role) =>
         role is not null && RoleTools.TryGetValue(role, out var tools)

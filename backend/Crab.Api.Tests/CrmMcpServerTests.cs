@@ -72,6 +72,21 @@ public sealed class CrmMcpServerTests
     }
 
     [Fact]
+    public async Task Forged_role_header_does_not_authorize_mcp_invocation()
+    {
+        await using var factory = new McpServerWebApplicationFactory();
+        using var httpClient = factory.CreateClient();
+        httpClient.DefaultRequestHeaders.Add("X-Role", "Relationship Manager");
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        await using var transport = new HttpClientTransport(new HttpClientTransportOptions { Endpoint = new Uri(httpClient.BaseAddress!, "mcp") }, httpClient, loggerFactory, false);
+        await using var client = await McpClient.CreateAsync(transport, loggerFactory: loggerFactory);
+
+        var result = await client.CallToolAsync("get_customer_opportunities", new Dictionary<string, object?> { ["customerId"] = "CUS-001" });
+
+        Assert.True(result.IsError);
+    }
+
+    [Fact]
     public async Task Intern_mcp_invocation_of_opportunities_is_denied()
     {
         await using var factory = new McpServerWebApplicationFactory();

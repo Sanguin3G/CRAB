@@ -18,4 +18,6 @@ public interface ICrabAgentService
     Task<bool> HasConversationAsync(Guid conversationId);
 
     Task<bool> HasConversationAsync(Guid conversationId, string userId) => HasConversationAsync(conversationId);
+
+    Task<bool> DeleteConversationAsync(Guid conversationId, string userId) => Task.FromResult(false);
 }

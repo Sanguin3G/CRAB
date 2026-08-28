@@ -1,12 +1,14 @@
 using Crab.Api.AI;
 using Crab.Api.Configuration;
 using Crab.Contracts.Crm;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
 namespace Crab.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/mcp")]
 public sealed class McpController(
     ICrmMcpClient mcpClient,

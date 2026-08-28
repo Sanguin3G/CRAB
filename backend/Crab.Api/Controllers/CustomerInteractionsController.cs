@@ -1,12 +1,15 @@
+using Crab.Api.Auth;
 using Crab.Api.Integrations.Crm;
 using Crab.Contracts.Customers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Crab.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/customers/{customerId}/interactions")]
-public sealed class CustomerInteractionsController(ICrmClient crmClient) : ControllerBase
+public sealed class CustomerInteractionsController(ICrmClient crmClient, DemoToolAuthorizationPolicy authorizationPolicy) : ControllerBase
 {
     /// <summary>Returns customer interactions through the configured CRM adapter.</summary>
     [HttpGet]
@@ -17,6 +20,11 @@ public sealed class CustomerInteractionsController(ICrmClient crmClient) : Contr
         string customerId,
         CancellationToken cancellationToken = default)
     {
+        if (!authorizationPolicy.CanInvoke(User, "get_customer_interactions"))
+        {
+            return Forbid();
+        }
+
         var interactions = await crmClient.GetInteractionsAsync(customerId, cancellationToken);
 
         return interactions is null ? NotFound() : Ok(interactions);

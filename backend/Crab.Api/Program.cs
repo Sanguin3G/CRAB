@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Crab.Api.Speech;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddUserSecrets<Program>(optional: true);
@@ -64,8 +65,25 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = System.Security.Claims.ClaimTypes.Name,
             RoleClaimType = System.Security.Claims.ClaimTypes.Role
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("Crab.Api.Auth")
+                    .LogWarning("Demo bearer authentication failed: {FailureType}", context.Exception.GetType().Name);
+                return Task.CompletedTask;
+            }
+        };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    // API endpoints are private by default. Public endpoints opt out explicitly.
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddExceptionHandler<CrmExceptionHandler>();
 builder.Services.AddExceptionHandler<AiExceptionHandler>();
 builder.Services.AddHealthChecks();
@@ -292,9 +310,33 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+
+if (app.Environment.IsEnvironment("Testing"))
+{
+    // Endpoint tests exercise their business behavior as a synthetic RM unless
+    // they explicitly request an anonymous request or supply a signed bearer.
+    app.Use(async (context, next) =>
+    {
+        if (!(context.User.Identity?.IsAuthenticated ?? false) &&
+            !context.Request.Headers.ContainsKey("X-Crab-Test-Anonymous"))
+        {
+            var identity = new System.Security.Claims.ClaimsIdentity(
+                [
+                    new(System.Security.Claims.ClaimTypes.NameIdentifier, "test-rm"),
+                    new(System.Security.Claims.ClaimTypes.Name, "Test Relationship Manager"),
+                    new(System.Security.Claims.ClaimTypes.Role, DemoRoles.RelationshipManager)
+                ],
+                authenticationType: "Test");
+            context.User = new System.Security.Claims.ClaimsPrincipal(identity);
+        }
+
+        await next();
+    });
+}
+
 app.UseAuthorization();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 
 app.Run();

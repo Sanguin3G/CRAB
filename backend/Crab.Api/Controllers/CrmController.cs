@@ -1,12 +1,14 @@
 using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm;
 using Crab.Contracts.Crm;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
 namespace Crab.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/crm")]
 public sealed class CrmController(
     ICrmClient crmClient,

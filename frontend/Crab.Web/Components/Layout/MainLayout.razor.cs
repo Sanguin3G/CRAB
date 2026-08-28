@@ -1,5 +1,6 @@
 using Crab.Web.Preferences;
 using Crab.Web.Services;
+using Crab.Web.ApiClients;
 using Microsoft.AspNetCore.Components;
 
 namespace Crab.Web.Components.Layout;
@@ -26,6 +27,9 @@ public partial class MainLayout : IAsyncDisposable
 
     [Inject]
     private AssistantConversationSessionInterop conversationSessionInterop { get; set; } = null!;
+
+    [Inject]
+    private CrabApiClient apiClient { get; set; } = null!;
 
     private NavigationMode navigationMode = NavigationMode.Expanded;
     private bool userMenuOpen;
@@ -99,6 +103,18 @@ public partial class MainLayout : IAsyncDisposable
 
     private async Task SignOutAsync()
     {
+        if (assistantState.ConversationId is Guid conversationId)
+        {
+            try
+            {
+                await apiClient.DeleteConversationSessionAsync(conversationId);
+            }
+            catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+            {
+                // Browser state is still cleared below if the API is unavailable.
+            }
+        }
+
         conversationStore.Remove(assistantState.ConversationId);
         assistantState.StartNewConversation(preferences.Current);
         assistantState.ClearWorkspaceCustomer();

@@ -47,6 +47,34 @@ public sealed class CrabAgentServiceTests
     }
 
     [Fact]
+    public async Task Deleted_conversation_cannot_be_restored_by_its_previous_owner()
+    {
+        var service = CreateService(new FakeChatClient());
+        var created = await service.SendAsync(new ChatRequest { Message = "Hello" }, "rm-demo-01", "signed-token");
+
+        var deleted = await service.DeleteConversationAsync(created.ConversationId, "rm-demo-01");
+
+        Assert.True(deleted);
+        Assert.False(await service.HasConversationAsync(created.ConversationId, "rm-demo-01"));
+        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(
+            new ChatRequest { ConversationId = created.ConversationId, Message = "Restore this" },
+            "rm-demo-01",
+            "signed-token"));
+    }
+
+    [Fact]
+    public async Task Conversation_cannot_be_deleted_by_a_different_user()
+    {
+        var service = CreateService(new FakeChatClient());
+        var created = await service.SendAsync(new ChatRequest { Message = "Hello" }, "rm-demo-01", "signed-token");
+
+        var deleted = await service.DeleteConversationAsync(created.ConversationId, "intern-demo-01");
+
+        Assert.False(deleted);
+        Assert.True(await service.HasConversationAsync(created.ConversationId, "rm-demo-01"));
+    }
+
+    [Fact]
     public async Task Economy_and_demo_profiles_resolve_to_allowlisted_model_ids()
     {
         var options = new AiOptions();

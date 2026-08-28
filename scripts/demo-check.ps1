@@ -33,10 +33,10 @@ function Test-HttpEndpoint {
 }
 
 function Get-JsonEndpoint {
-    param([string]$Uri)
+    param([string]$Uri, [hashtable]$Headers = @{})
 
     try {
-        return Invoke-RestMethod -Uri $Uri -TimeoutSec 5
+        return Invoke-RestMethod -Uri $Uri -Headers $Headers -TimeoutSec 5
     }
     catch {
         return $null
@@ -83,11 +83,21 @@ Write-Result 'CRM MCP server' $mcpServerHealthy $(if ($mcpServerHealthy) { 'heal
 $apiHealthy = Test-HttpEndpoint 'http://localhost:5101/health'
 Write-Result 'CRAB API' $apiHealthy $(if ($apiHealthy) { 'healthy' } else { 'unavailable' })
 
-$mcpStatus = Get-JsonEndpoint 'http://localhost:5101/api/mcp/status'
+$apiBaseUri = 'https://localhost:7101'
+$apiHeaders = @{}
+try {
+    $demoLogin = Invoke-RestMethod -Method Post -Uri "$apiBaseUri/api/auth/login" -ContentType 'application/json' -Body '{"username":"rm-demo","password":"crab-rm-2026"}' -TimeoutSec 5
+    $apiHeaders = @{ Authorization = "Bearer $($demoLogin.token)" }
+}
+catch {
+    Write-Result 'Demo API authentication' $false 'Relationship Manager demo sign-in is unavailable.'
+}
+
+$mcpStatus = Get-JsonEndpoint "$apiBaseUri/api/mcp/status" $apiHeaders
 $mcpReady = $null -ne $mcpStatus -and $mcpStatus.available -eq $true -and $mcpStatus.discoveredToolCount -ge 5
 Write-Result 'MCP CRM tool discovery' $mcpReady $(if ($mcpReady) { "$($mcpStatus.discoveredToolCount) tools discovered" } else { 'expected five CRM tools are not available through MCP' })
 
-$customer = Get-JsonEndpoint 'http://localhost:5101/api/customers/CUS-001'
+$customer = Get-JsonEndpoint "$apiBaseUri/api/customers/CUS-001" $apiHeaders
 $customerReady = $null -ne $customer -and $customer.id -eq 'CUS-001'
 Write-Result 'Demo customer CUS-001' $customerReady $(if ($customerReady) { 'available' } else { 'unavailable' })
 

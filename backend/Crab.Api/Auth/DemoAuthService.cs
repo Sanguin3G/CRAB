@@ -32,7 +32,6 @@ public sealed class DemoAuthService(IOptions<DemoAuthOptions> options, TimeProvi
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, identity.UserId),
-            new Claim(JwtRegisteredClaimNames.UniqueName, identity.Username),
             new Claim("crab_username", identity.Username),
             new Claim(ClaimTypes.Name, identity.DisplayName),
             new Claim(ClaimTypes.Role, identity.Role)

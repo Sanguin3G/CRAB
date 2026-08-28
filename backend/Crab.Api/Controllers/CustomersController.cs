@@ -1,12 +1,15 @@
+using Crab.Api.Auth;
 using Crab.Api.Integrations.Crm;
 using Crab.Contracts.Customers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Crab.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/customers")]
-public sealed class CustomersController(ICrmClient crmClient) : ControllerBase
+public sealed class CustomersController(ICrmClient crmClient, DemoToolAuthorizationPolicy authorizationPolicy) : ControllerBase
 {
     /// <summary>Searches customers through the configured CRM adapter.</summary>
     [HttpGet]
@@ -19,6 +22,11 @@ public sealed class CustomersController(ICrmClient crmClient) : ControllerBase
         [FromQuery] int limit = 25,
         CancellationToken cancellationToken = default)
     {
+        if (!authorizationPolicy.CanInvoke(User, "search_customer"))
+        {
+            return Forbid();
+        }
+
         if (maturingWithinDays is < 0 or > 365)
         {
             ModelState.AddModelError(
@@ -54,6 +62,11 @@ public sealed class CustomersController(ICrmClient crmClient) : ControllerBase
         string customerId,
         CancellationToken cancellationToken = default)
     {
+        if (!authorizationPolicy.CanInvoke(User, "get_customer"))
+        {
+            return Forbid();
+        }
+
         var customer = await crmClient.GetCustomerAsync(customerId, cancellationToken);
 
         return customer is null ? NotFound() : Ok(customer);

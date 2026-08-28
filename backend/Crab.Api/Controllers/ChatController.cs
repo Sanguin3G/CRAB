@@ -56,4 +56,15 @@ public sealed class ChatController(ICrabAgentService agentService) : ControllerB
             ? NoContent()
             : NotFound();
     }
+
+    [HttpDelete("sessions/{conversationId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteSession(Guid conversationId)
+    {
+        var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return !string.IsNullOrWhiteSpace(userId) && await agentService.DeleteConversationAsync(conversationId, userId)
+            ? NoContent()
+            : NotFound();
+    }
 }

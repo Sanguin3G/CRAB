@@ -24,7 +24,6 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DemoAuthSessionInterop>();
 builder.Services.AddScoped<DemoAuthSession>();
-builder.Services.AddTransient<CrabApiAuthHandler>();
 builder.Services.AddScoped<UserPreferencesInterop>();
 builder.Services.AddScoped<UserPreferencesService>();
 builder.Services.AddScoped<DemoWorkspaceSessionInterop>();
@@ -37,7 +36,7 @@ builder.Services.AddSingleton<EphemeralAssistantConversationStore>();
 builder.Services.AddHttpClient<CrabApiClient>(client =>
 {
     client.BaseAddress = crabApiOptions.BaseUrl;
-}).AddHttpMessageHandler<CrabApiAuthHandler>();
+});
 
 var app = builder.Build();
 

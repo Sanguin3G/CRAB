@@ -90,13 +90,17 @@ public sealed class CrabAgentService(
         var modelProfile = request.ModelProfile;
         var modelId = aiOptions.ResolveModel(modelProfile);
         var conversationId = request.ConversationId.GetValueOrDefault();
-
+        SessionEntry sessionEntry;
         if (conversationId == Guid.Empty)
         {
             conversationId = Guid.NewGuid();
+            sessionEntry = sessions.GetOrAdd(conversationId, _ => new SessionEntry(userId, role));
+        }
+        else if (!sessions.TryGetValue(conversationId, out sessionEntry!))
+        {
+            throw new AiRequestException("This conversation is no longer available.");
         }
 
-        var sessionEntry = sessions.GetOrAdd(conversationId, _ => new SessionEntry(userId, role));
         if (!string.Equals(sessionEntry.UserId, userId, StringComparison.Ordinal) ||
             !string.Equals(sessionEntry.Role, role, StringComparison.Ordinal))
         {
@@ -107,6 +111,11 @@ public sealed class CrabAgentService(
 
         try
         {
+            if (sessionEntry.IsDeleted)
+            {
+                throw new AiRequestException("This conversation is no longer available.");
+            }
+
             if (sessionEntry.Agent is null)
             {
                 var chatClient = chatClientFactory.Create();
@@ -253,6 +262,30 @@ public sealed class CrabAgentService(
 
     public Task<bool> HasConversationAsync(Guid conversationId, string userId) =>
         Task.FromResult(conversationId != Guid.Empty && sessions.TryGetValue(conversationId, out var entry) && entry.UserId == userId);
+
+    public async Task<bool> DeleteConversationAsync(Guid conversationId, string userId)
+    {
+        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var sessionEntry))
+        {
+            return false;
+        }
+
+        await sessionEntry.Gate.WaitAsync();
+        try
+        {
+            if (!string.Equals(sessionEntry.UserId, userId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            sessionEntry.IsDeleted = true;
+            return sessions.TryRemove(new KeyValuePair<Guid, SessionEntry>(conversationId, sessionEntry));
+        }
+        finally
+        {
+            sessionEntry.Gate.Release();
+        }
+    }
 
     private static string? ExtractRole(string bearerToken)
     {
@@ -402,6 +435,8 @@ public sealed class CrabAgentService(
 
         public string Role { get; } = role;
         public SemaphoreSlim Gate { get; } = new(1, 1);
+
+        public bool IsDeleted { get; set; }
 
         public AIAgent? Agent { get; set; }
 

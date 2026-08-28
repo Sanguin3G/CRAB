@@ -12,11 +12,12 @@ using Crab.Contracts.Evaluation;
 using Crab.Contracts.Insights;
 using Crab.Contracts.Knowledge;
 using Crab.Contracts.Auth;
+using Crab.Web.Preferences;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crab.Web.ApiClients;
 
-public sealed class CrabApiClient(HttpClient httpClient)
+public sealed class CrabApiClient(HttpClient httpClient, DemoAuthSession authSession)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -33,7 +34,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
 
     public async Task<DemoLoginResponse> LoginAsync(string username, string password, CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync("/api/auth/login", new DemoLoginRequest(username, password), JsonOptions, cancellationToken);
+        using var response = await PostAsJsonAsync("/api/auth/login", new DemoLoginRequest(username, password), cancellationToken);
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<DemoLoginResponse>(response, cancellationToken);
     }
@@ -48,7 +49,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         audio.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/wav");
         content.Add(audio, "audio", "recording.wav");
         content.Add(new StringContent(language), "language");
-        using var response = await httpClient.PostAsync("/api/speech/transcribe", content, cancellationToken);
+        using var response = await PostAsync("/api/speech/transcribe", content, cancellationToken);
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<SpeechTranscriptionResult>(response, cancellationToken);
     }
@@ -101,7 +102,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         CancellationToken cancellationToken = default)
     {
         var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}";
-        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        using var response = await GetAsync(requestUri, cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -117,7 +118,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         CancellationToken cancellationToken = default)
     {
         var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/interactions";
-        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        using var response = await GetAsync(requestUri, cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -133,7 +134,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         CancellationToken cancellationToken = default)
     {
         var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/opportunities";
-        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        using var response = await GetAsync(requestUri, cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -149,7 +150,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         CancellationToken cancellationToken = default)
     {
         var requestUri = $"/api/customers/{Uri.EscapeDataString(customerId)}/campaigns";
-        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        using var response = await GetAsync(requestUri, cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -164,10 +165,9 @@ public sealed class CrabApiClient(HttpClient httpClient)
         ChatRequest request,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync(
+        using var response = await PostAsJsonAsync(
             "/api/chat",
             request,
-            JsonOptions,
             cancellationToken);
 
         await EnsureSuccessAsync(response);
@@ -176,7 +176,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
 
     public async Task<bool> HasConversationSessionAsync(Guid conversationId, CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.GetAsync($"/api/chat/sessions/{conversationId:D}", cancellationToken);
+        using var response = await GetAsync($"/api/chat/sessions/{conversationId:D}", cancellationToken);
         return response.StatusCode switch
         {
             System.Net.HttpStatusCode.NoContent => true,
@@ -185,6 +185,17 @@ public sealed class CrabApiClient(HttpClient httpClient)
                 (int)response.StatusCode,
                 $"Conversation session probe failed with status {(int)response.StatusCode}.")
         };
+    }
+
+    public async Task DeleteConversationSessionAsync(Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        using var response = await DeleteAsync($"/api/chat/sessions/{conversationId:D}", cancellationToken);
+        if (response.StatusCode is System.Net.HttpStatusCode.NoContent or System.Net.HttpStatusCode.NotFound)
+        {
+            return;
+        }
+
+        await EnsureSuccessAsync(response);
     }
 
     public async Task<EvaluationReport> GetEvaluationReportAsync(
@@ -208,7 +219,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         CreateDraftMeasurementRunRequest request,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync("/api/evaluation/drafting/runs", request, JsonOptions, cancellationToken);
+        using var response = await PostAsJsonAsync("/api/evaluation/drafting/runs", request, cancellationToken);
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
     }
@@ -224,7 +235,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         CancellationToken cancellationToken = default)
     {
         var path = $"/api/evaluation/drafting/runs/{runId}/scenarios/{Uri.EscapeDataString(scenarioId)}/condition?expectedVersion={expectedVersion}";
-        using var response = await httpClient.PutAsJsonAsync(path, request, JsonOptions, cancellationToken);
+        using var response = await PutAsJsonAsync(path, request, cancellationToken);
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
     }
@@ -234,7 +245,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         int expectedVersion,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsync($"/api/evaluation/drafting/runs/{runId}/publish?expectedVersion={expectedVersion}", null, cancellationToken);
+        using var response = await PostAsync($"/api/evaluation/drafting/runs/{runId}/publish?expectedVersion={expectedVersion}", null, cancellationToken);
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
     }
@@ -244,7 +255,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         int expectedVersion,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.DeleteAsync($"/api/evaluation/drafting/runs/{runId}?expectedVersion={expectedVersion}", cancellationToken);
+        using var response = await DeleteAsync($"/api/evaluation/drafting/runs/{runId}?expectedVersion={expectedVersion}", cancellationToken);
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<DraftMeasurementRun>(response, cancellationToken);
     }
@@ -253,10 +264,9 @@ public sealed class CrabApiClient(HttpClient httpClient)
         ApprovedEmailDraftRequest request,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync(
+        using var response = await PostAsJsonAsync(
             "/api/email/send",
             request,
-            JsonOptions,
             cancellationToken);
 
         await EnsureSuccessAsync(response);
@@ -267,10 +277,9 @@ public sealed class CrabApiClient(HttpClient httpClient)
         CreateReminderRequest request,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync(
+        using var response = await PostAsJsonAsync(
             "/api/reminders",
             request,
-            JsonOptions,
             cancellationToken);
 
         await EnsureSuccessAsync(response);
@@ -321,7 +330,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         Guid reminderId,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsync(
+        using var response = await PostAsync(
             $"/api/reminders/{reminderId}/complete",
             content: null,
             cancellationToken);
@@ -339,7 +348,7 @@ public sealed class CrabApiClient(HttpClient httpClient)
         Guid reminderId,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsync(
+        using var response = await PostAsync(
             $"/api/reminders/{reminderId}/reopen",
             content: null,
             cancellationToken);
@@ -360,10 +369,9 @@ public sealed class CrabApiClient(HttpClient httpClient)
         string? note,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PutAsJsonAsync(
+        using var response = await PutAsJsonAsync(
             $"/api/reminders/{reminderId}",
             new { Title = title, DueAtUtc = dueAtUtc, Note = note },
-            JsonOptions,
             cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
@@ -379,9 +387,45 @@ public sealed class CrabApiClient(HttpClient httpClient)
         string requestUri,
         CancellationToken cancellationToken)
     {
-        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        using var response = await GetAsync(requestUri, cancellationToken);
         await EnsureSuccessAsync(response);
         return await ReadJsonAsync<T>(response, cancellationToken);
+    }
+
+    private Task<HttpResponseMessage> GetAsync(string requestUri, CancellationToken cancellationToken) =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Get, requestUri), cancellationToken);
+
+    private Task<HttpResponseMessage> DeleteAsync(string requestUri, CancellationToken cancellationToken = default) =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Delete, requestUri), cancellationToken);
+
+    private Task<HttpResponseMessage> PostAsync(string requestUri, HttpContent? content, CancellationToken cancellationToken) =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Post, requestUri) { Content = content }, cancellationToken);
+
+    private Task<HttpResponseMessage> PostAsJsonAsync<T>(string requestUri, T value, CancellationToken cancellationToken) =>
+        PostAsync(requestUri, JsonContent.Create(value, options: JsonOptions), cancellationToken);
+
+    private Task<HttpResponseMessage> PutAsJsonAsync<T>(string requestUri, T value, CancellationToken cancellationToken) =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Put, requestUri)
+        {
+            Content = JsonContent.Create(value, options: JsonOptions)
+        }, cancellationToken);
+
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        using (request)
+        {
+            var requestPath = request.RequestUri is { IsAbsoluteUri: true } uri
+                ? uri.AbsolutePath
+                : request.RequestUri?.OriginalString;
+            var isLoginRequest = requestPath?.EndsWith("/api/auth/login", StringComparison.OrdinalIgnoreCase) == true;
+            if (!isLoginRequest &&
+                !string.IsNullOrWhiteSpace(authSession.Token))
+            {
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", authSession.Token);
+            }
+
+            return await httpClient.SendAsync(request, cancellationToken);
+        }
     }
 
     private static async Task<T> ReadJsonAsync<T>(

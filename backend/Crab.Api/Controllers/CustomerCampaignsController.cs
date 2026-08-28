@@ -1,12 +1,15 @@
+using Crab.Api.Auth;
 using Crab.Api.Integrations.Crm;
 using Crab.Contracts.Campaigns;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Crab.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/customers/{customerId}/campaigns")]
-public sealed class CustomerCampaignsController(ICrmClient crmClient) : ControllerBase
+public sealed class CustomerCampaignsController(ICrmClient crmClient, DemoToolAuthorizationPolicy authorizationPolicy) : ControllerBase
 {
     /// <summary>Returns campaigns targeting a customer through the CRM adapter.</summary>
     [HttpGet]
@@ -17,6 +20,11 @@ public sealed class CustomerCampaignsController(ICrmClient crmClient) : Controll
         string customerId,
         CancellationToken cancellationToken = default)
     {
+        if (!authorizationPolicy.CanInvoke(User, "get_customer_campaigns"))
+        {
+            return Forbid();
+        }
+
         var campaigns = await crmClient.GetCustomerCampaignsAsync(customerId, cancellationToken);
 
         return campaigns is null ? NotFound() : Ok(campaigns);

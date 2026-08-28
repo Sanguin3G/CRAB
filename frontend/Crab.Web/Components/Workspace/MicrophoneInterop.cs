@@ -13,7 +13,7 @@ public sealed class MicrophoneInterop(IJSRuntime js) : IAsyncDisposable
     public async Task StartBrowserSpeechAsync(string language, object? dotNetReference, string? selectedDeviceId) => await (await ModuleAsync()).InvokeVoidAsync("startBrowserSpeech", language, dotNetReference, selectedDeviceId);
     public async Task<string> StopBrowserSpeechAsync() => await (await ModuleAsync()).InvokeAsync<string>("stopBrowserSpeech");
     public async Task CancelBrowserSpeechAsync() => await (await ModuleAsync()).InvokeVoidAsync("cancelBrowserSpeech");
-    public async Task InitializeAsync(ElementReference meter, object? dotNetReference) => await (await ModuleAsync()).InvokeVoidAsync("initializeMicrophone", meter, dotNetReference);
+    public async Task InitializeAsync(ElementReference meter, ElementReference interimPreview, object? dotNetReference) => await (await ModuleAsync()).InvokeVoidAsync("initializeMicrophone", meter, interimPreview, dotNetReference);
     public async Task SetLevelElementAsync(ElementReference meter) => await (await ModuleAsync()).InvokeVoidAsync("setMicrophoneLevelElement", meter);
     public async Task StartPreviewAsync(string? deviceId, object? dotNetReference) => await (await ModuleAsync()).InvokeVoidAsync("startMicrophonePreview", deviceId, dotNetReference);
     public async Task StopPreviewAsync() => await (await ModuleAsync()).InvokeVoidAsync("stopMicrophonePreview");

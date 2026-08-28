@@ -102,6 +102,7 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool messagesChanged;
     private MicrophoneInterop? microphone;
     private ElementReference inputLevelElement;
+    private ElementReference interimSpeechElement;
     private IReadOnlyList<MicrophoneDevice> microphones = [];
     private string? selectedMicrophone;
     private string speechLanguage = "auto";
@@ -114,7 +115,6 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool isTranscribing;
     private Task? microphoneStartTask;
     private string? speechError;
-    private string? interimSpeechText;
     private readonly BrowserSpeechTranscriptState browserSpeechTranscript = new();
 
     private bool UsesBrowserSpeech =>
@@ -315,7 +315,7 @@ public partial class AssistantPanel : IAsyncDisposable
             scrollInterop = new AssistantScrollInterop(Js);
             microphone = new MicrophoneInterop(Js);
             componentReference = DotNetObjectReference.Create(this);
-            await microphone.InitializeAsync(inputLevelElement, componentReference);
+            await microphone.InitializeAsync(inputLevelElement, interimSpeechElement, componentReference);
             var nearBottom = await scrollInterop.InitializeConversationScrollAsync(componentReference, messagesElement);
             showJumpToLatest = !nearBottom;
 
@@ -479,7 +479,6 @@ public partial class AssistantPanel : IAsyncDisposable
         if (composer.IsBusy || isRecording || isTranscribing || microphone is null) return;
         speechError = null;
         browserSpeechTranscript.Reset();
-        interimSpeechText = null;
         isRecording = true;
         var startTask = StartMicrophoneCoreAsync();
         microphoneStartTask = startTask;
@@ -569,7 +568,6 @@ public partial class AssistantPanel : IAsyncDisposable
         catch { speechError = "Speech input failed. You can try recording again or switch provider in Settings."; }
         finally
         {
-            interimSpeechText = null;
             isTranscribing = false;
             await ResumeMicrophonePreviewAsync();
         }
@@ -591,7 +589,6 @@ public partial class AssistantPanel : IAsyncDisposable
 
         isRecording = false;
         browserSpeechTranscript.Abort();
-        interimSpeechText = null;
         await ResumeMicrophonePreviewAsync();
     }
 
@@ -641,26 +638,12 @@ public partial class AssistantPanel : IAsyncDisposable
             composer.AppendText(committedText);
         }
 
-        interimSpeechText = null;
         isRecording = false;
         if (!string.IsNullOrWhiteSpace(error))
         {
             speechError = GetBrowserSpeechErrorMessage(error);
         }
 
-        await InvokeAsync(StateHasChanged);
-    }
-
-    [JSInvokable]
-    public async Task OnBrowserSpeechInterim(string text)
-    {
-        if (!isRecording)
-        {
-            return;
-        }
-
-        browserSpeechTranscript.SetInterim(text);
-        interimSpeechText = browserSpeechTranscript.InterimText;
         await InvokeAsync(StateHasChanged);
     }
 

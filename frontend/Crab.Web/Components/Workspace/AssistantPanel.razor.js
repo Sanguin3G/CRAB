@@ -13,6 +13,7 @@ let microphoneLevelElement;
 let microphoneLevelFrame;
 let microphoneTimeout;
 let microphoneDotNetRef;
+let microphoneInterimElement;
 let microphoneDeviceChangeHandler;
 let microphoneDeviceId;
 let microphoneUsedDefaultFallback = false;
@@ -24,7 +25,6 @@ let browserSpeechError;
 let browserSpeechStopRequested;
 let browserSpeechAbortRequested;
 let browserSpeechCompletion;
-let browserSpeechInterimTimer;
 let browserSpeechTimeout;
 
 export function scrollIntoView(element) {
@@ -137,27 +137,23 @@ export function getBrowserSpeechCapability() {
 
 function publishBrowserSpeechInterim(text) {
     browserSpeechInterim = text;
-    clearTimeout(browserSpeechInterimTimer);
-    if (!browserSpeechDotNetRef) return;
+    if (!microphoneInterimElement) return;
 
-    browserSpeechInterimTimer = setTimeout(async () => {
-        try {
-            await browserSpeechDotNetRef.invokeMethodAsync('OnBrowserSpeechInterim', browserSpeechInterim);
-        } catch {
-            // The Blazor circuit may close while the browser recognizer is still ending.
-        }
-    }, 120);
+    microphoneInterimElement.textContent = text ? `Listening: ${text}` : '';
+    microphoneInterimElement.hidden = !text;
 }
 
 function clearBrowserSpeechState() {
-    clearTimeout(browserSpeechInterimTimer);
     clearTimeout(browserSpeechTimeout);
-    browserSpeechInterimTimer = undefined;
     browserSpeechTimeout = undefined;
     browserSpeechRecognition = undefined;
     browserSpeechDotNetRef = undefined;
     browserSpeechFinalSegments = [];
     browserSpeechInterim = '';
+    if (microphoneInterimElement) {
+        microphoneInterimElement.textContent = '';
+        microphoneInterimElement.hidden = true;
+    }
     browserSpeechError = undefined;
     browserSpeechStopRequested = false;
     browserSpeechAbortRequested = false;
@@ -276,7 +272,6 @@ export function cancelBrowserSpeech() {
         browserSpeechCompletion = { resolve, reject: resolve };
         browserSpeechAbortRequested = true;
         browserSpeechStopRequested = true;
-        clearTimeout(browserSpeechInterimTimer);
         try {
             browserSpeechRecognition.abort();
         } catch {
@@ -286,8 +281,9 @@ export function cancelBrowserSpeech() {
     });
 }
 
-export function initializeMicrophone(levelElement, dotNetRef) {
+export function initializeMicrophone(levelElement, interimElement, dotNetRef) {
     microphoneLevelElement = levelElement;
+    microphoneInterimElement = interimElement;
     microphoneDotNetRef = dotNetRef;
     observeMicrophoneDevices();
 }
@@ -473,4 +469,5 @@ export async function disposeMicrophone() {
     microphoneDeviceChangeHandler = undefined;
     microphoneDotNetRef = undefined;
     microphoneLevelElement = undefined;
+    microphoneInterimElement = undefined;
 }

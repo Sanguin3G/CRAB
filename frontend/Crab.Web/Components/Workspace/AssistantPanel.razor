@@ -261,10 +261,7 @@
                           class="crm-assistant-input"
                            disabled="@(composer.IsInputDisabled || IsMeasurementMode)"
                            aria-describedby="assistant-message-help"></textarea>
-                @if (!string.IsNullOrWhiteSpace(interimSpeechText))
-                {
-                    <p class="crm-assistant-speech-interim" role="status">Listening: @interimSpeechText</p>
-                }
+                <p @ref="interimSpeechElement" class="crm-assistant-speech-interim" aria-live="off" hidden></p>
                 <div class="crm-assistant-composer-toolbar">
                     <button type="button"
                             class="crm-assistant-tool-button crm-assistant-attachment-button"
@@ -279,6 +276,8 @@
                                 <button type="button"
                                         class="crm-assistant-tool-button crm-assistant-mic-button @(isRecording ? "is-recording" : "")"
                                         aria-label="@(isRecording ? "Stop speech input" : "Start speech input")"
+                                        aria-pressed="@isRecording"
+                                        title="@(isRecording ? "Recording - stop speech input" : "Start speech input")"
                                         @onpointerdown="HandleMicPointerDownAsync"
                                         @onpointerup="HandleMicPointerUpAsync"
                                         @onpointercancel="HandleMicPointerCancelAsync"

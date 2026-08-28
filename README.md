@@ -280,9 +280,20 @@ server-configured demo accounts: `rm-demo` / `crab-rm-2026`, `intern-demo` /
 credentials are synthetic development conveniences, not production
 authentication.
 
-Local speech recognition uses Whisper.net 1.9.1 and a multilingual GGML
-Whisper small model. Run `pwsh scripts/setup-whisper.ps1` before the demo; the
-model is stored under `artifacts/models/whisper/` and is ignored by Git.
+Live dictation defaults to Browser SpeechRecognition when the current browser
+supports it; it provides near-real-time interim text and may use an online
+browser-provided service. Settings can switch to Local Whisper.net 1.9.1 for
+the local/private alternative. Run `pwsh scripts/setup-whisper.ps1` before a
+Local Whisper demo; the multilingual GGML Whisper small model is stored under
+`artifacts/models/whisper/` and ignored by Git. Speech only updates the
+editable composer—it never sends a message automatically.
+
+Settings also prepares a separate uploaded-audio provider choice for Day 13:
+Gemini Transcribe (`gemini-3.5-transcribe`) or Local Whisper. This does not add
+attachment upload in Day 12. With a configured `AI:ApiKey`, use
+`./scripts/gemini-transcribe-smoke.ps1 .\synthetic.wav` for an explicit,
+quota-consuming synthetic-audio smoke test; normal builds and tests never call
+Gemini transcription.
 
 ## Git workflow
 

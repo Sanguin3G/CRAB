@@ -322,3 +322,26 @@ pwsh scripts/setup-whisper.ps1
 ```
 
 The model is intentionally not downloaded by normal build/test commands.
+
+The assistant's live speech default is Browser SpeechRecognition when the
+browser supports it. Browser recognition may use an online service provided by
+the browser. Settings can switch live dictation to Local Whisper, which uses
+the installed multilingual `ggml-small.bin` model and discards captured audio
+after transcription. The microphone quick controls select the physical input,
+language, and hold-to-record behavior; opening the controls starts the local
+input-level preview.
+
+The uploaded-audio transcription preference is intentionally separate from
+live dictation. It currently prepares the Day 13 seam only: Gemini Transcribe
+(`gemini-3.5-transcribe`) or Local Whisper. No audio attachment upload exists
+in Day 12. If `AI:ApiKey` is configured, an explicit smoke test can be run with
+a small synthetic WAV; it is never part of normal tests:
+
+```powershell
+./scripts/gemini-transcribe-smoke.ps1 .\path\to\synthetic.wav
+```
+
+The smoke path uses the existing `AI:ApiKey` user secret and sends bytes
+transiently to the provider. Do not use customer recordings. Gemini Developer
+API availability and content handling depend on current provider terms and
+limits; this is not a production banking privacy claim.

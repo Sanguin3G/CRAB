@@ -4,8 +4,8 @@
 
 ```mermaid
 flowchart LR
-    Browser --> Web[Crab.Web<br/>Blazor Interactive Server]
-    Web -->|HTTP| API[Crab.Api<br/>ASP.NET Core Web API]
+    Browser -->|sessionStorage signed token| Web[Crab.Web<br/>Blazor Interactive Server]
+    Web -->|Bearer HTTP| API[Crab.Api<br/>ASP.NET Core Web API]
     API --> Adapter[ICrmClient<br/>MockCrmClient]
     Adapter -->|HTTP| Mock[Crab.MockCrm<br/>ASP.NET Core API]
     Mock --> EF[EF Core]
@@ -14,8 +14,8 @@ flowchart LR
     Agent --> Chat[IChatClient<br/>Google.GenAI Gemini]
     Agent --> Session[(In-memory AgentSession)]
     Agent --> McpClient[CRM MCP client<br/>context-aware tool adapter]
-    McpClient -->|Streamable HTTP| Mcp[Crab.McpServer]
-    Mcp --> Adapter
+    McpClient -->|forwards bearer| Mcp[Crab.McpServer<br/>signed identity + policy]
+    Mcp -->|allow only| Adapter
     Agent --> Search[search_knowledge<br/>on-demand tool]
     Search --> RAG[Knowledge search<br/>embedding + cosine retrieval]
     Agent --> Artifacts[Turn-scoped productivity<br/>presentation tools]
@@ -27,7 +27,13 @@ flowchart LR
     API --> Audit[AI audit boundary<br/>IChatClient + function callback]
     Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI store)]
     RAG --> PG
-    Web --> Preferences[Browser UI preferences<br/>theme/model/reasoning only]
+    Browser -->|SpeechRecognition interim/final| Web
+    Browser -->|16 kHz mono PCM WAV| API
+    API --> Whisper[Local Whisper.net<br/>multilingual CPU model]
+    API -.-> GeminiSpeech[Gemini Transcribe seam<br/>Day 13 uploaded audio]
+    Whisper --> Web
+    GeminiSpeech -.-> Web
+    Web --> Preferences[Browser UI preferences<br/>theme/model/speech choices]
     Web --> Scoped[Scoped assistant presentation state<br/>opaque session handle + UI selection]
 ```
 
@@ -204,7 +210,12 @@ Manager and Branch Manager can use all five current CRM read tools; Intern can
 use only `search_customer` and `get_customer`. Discovery is filtered for the
 agent where practical, but MCP invocation enforcement remains authoritative.
 
-Speech follows `Browser microphone -> 16 kHz mono PCM WAV -> Crab.Api ->
-Whisper.net/whisper.cpp -> editable composer`. Whisper uses one multilingual
-small model with `auto`, `vi`, and `en` language modes. Audio is transient and
-speech recognition never bypasses the human-controlled Send action.
+Speech has two deliberately separate provider concepts. Live dictation uses
+Browser SpeechRecognition (`vi-VN` or `en-US`) when available, or local
+Whisper.net as the selectable private/offline fallback. Browser interim text is
+presentation-only; final text is committed once to the editable composer. Local
+Whisper uses one multilingual small model with `auto`, `vi`, and `en` modes and
+transient 16 kHz mono PCM WAV audio. Uploaded-audio transcription is modeled
+separately as Gemini Transcribe (default intent for Day 13) or Local Whisper;
+there is no attachment endpoint or persistence in Day 12. Neither provider
+bypasses the human-controlled Send action.

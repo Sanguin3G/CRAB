@@ -69,9 +69,16 @@ knowledge sources are explicitly synthetic demo content.
    invent opportunity data.
 3. As Intern, ask “Show Nguyễn Văn An.” Customer search/profile access remains
    allowed.
-4. Open the microphone menu, choose Auto, record a Vietnamese or English
-   phrase, and verify the transcript appears in the editable composer. Review
-   and press Send manually; recording never auto-sends.
+4. Use the compact microphone control beside Send. Opening its chevron starts
+   the live input meter immediately; the menu contains only device, language,
+   input level, and Hold to record controls. Browser live dictation is the fast
+   default where supported. Record a Vietnamese or English phrase and watch
+   interim text arrive before the final text is placed in the editable composer.
+   Review and press Send manually; recording never auto-sends.
+5. In Settings → Speech, switch Live dictation to Local Whisper to demonstrate
+   the private/offline alternative and its slower CPU trade-off. The uploaded
+   audio provider choice is a prepared Day 13 setting; do not demonstrate an
+   attachment upload yet.
 
 All identities, CRM records, and credentials in this script are synthetic demo
 data.

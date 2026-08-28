@@ -3,7 +3,8 @@
 ## Last inspected
 
 2026-08-28. This status reflects the verified Day 12 authentication,
-authorization, local speech remediation, and composer refinement. The
+authorization, local speech remediation, multi-provider speech foundation, and
+composer refinement. The
 repository uses Docker Desktop for local PostgreSQL + pgvector and Mailpit, a
 small synthetic end-to-end RAG path, a real local MCP boundary for assistant
 CRM capabilities, and human-approved RM productivity actions.
@@ -13,11 +14,23 @@ CRM capabilities, and human-approved RM productivity actions.
 Day 12 implementation adds synthetic multi-role demo authentication, signed
 bearer propagation, MCP-server default-deny CRM tool authorization, user-owned
 ephemeral Assistant session deletion/isolation, and a local multilingual
-Whisper.net speech endpoint/browser foundation. Normal automated speech tests
-use a fake transcription service and do not load the model. The multilingual
-Whisper small artifact is installed locally; a silent in-memory smoke request
-validated the model path and endpoint, while spoken Vietnamese/English quality
-remains an explicit manual check.
+Whisper.net speech endpoint plus a browser SpeechRecognition provider. Browser
+dictation is the interactive default when the browser exposes the API; local
+Whisper remains the private/offline fallback. Normal automated speech tests use
+fake services and do not call Whisper or Gemini. The multilingual Whisper small
+artifact is installed locally; a silent in-memory smoke request validated the
+model path and endpoint, while spoken Vietnamese/English quality remains an
+explicit manual check. A separate Gemini Transcribe seam is prepared for Day
+13 audio attachments; attachments are not implemented in Day 12.
+
+Current final-pass verification is green: Tailwind, format verification, a
+zero-warning solution build, 187 deterministic tests (145 API, 18 Mock CRM,
+24 Web), Docker configuration, and `scripts/demo-check.ps1`. An Edge manual
+pass confirmed provider settings, login, browser capability detection,
+microphone permission/device preview/input meter, click-to-toggle listening,
+compact desktop/mobile composer controls, Escape-to-close, and no 360px
+horizontal overflow. Real spoken Vietnamese/English/mixed Whisper and Gemini
+transcription remain explicit developer checks rather than fabricated claims.
 
 Day 10 proof work is complete for the demo scope. `CRAB-EVAL-v1` provides an
 explicit real-Gemini evaluator, safe result snapshots, an Evaluation page,

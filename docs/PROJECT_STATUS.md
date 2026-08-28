@@ -32,6 +32,14 @@ compact desktop/mobile composer controls, Escape-to-close, and no 360px
 horizontal overflow. Real spoken Vietnamese/English/mixed Whisper and Gemini
 transcription remain explicit developer checks rather than fabricated claims.
 
+The final Day 12 web refinement makes About CRAB a concise, responsive product
+overview with styled Assistant, Evaluation, and Knowledge Center actions. In
+Browser dictation mode, interim speech text now paints directly in the browser
+rather than taking a Blazor Server round trip for every update; only the final
+result is committed to the editable draft. The active microphone has an
+unambiguous pink recording state. Speech still never sends an Assistant request
+automatically.
+
 Day 10 proof work is complete for the demo scope. `CRAB-EVAL-v1` provides an
 explicit real-Gemini evaluator, safe result snapshots, an Evaluation page,
 provenance, readiness checks, and a guarded reset. `CRAB-DRAFT-v1` has an

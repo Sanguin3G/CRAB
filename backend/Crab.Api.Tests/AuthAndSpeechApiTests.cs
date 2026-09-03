@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Text;
 using Crab.Api.Speech;
 using Crab.Contracts.Auth;
+using Crab.Contracts.Speech;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -95,6 +96,20 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
     }
 
     [Fact]
+    public async Task Anonymous_gemini_live_token_request_is_rejected()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/speech/live-token")
+        {
+            Content = JsonContent.Create(new GeminiLiveTokenRequest("auto"))
+        };
+        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Authorized_speech_status_reports_local_whisper_and_gemini_availability()
     {
         await using var factory = new SpeechWebApplicationFactory();
@@ -107,6 +122,49 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(result?.LocalWhisperAvailable);
         Assert.False(result?.GeminiTranscribeConfigured);
+        Assert.False(result?.GeminiLiveConfigured);
+    }
+
+    [Fact]
+    public async Task Authorized_gemini_live_token_request_uses_the_requested_language()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        factory.LiveTokenService.IsAvailable = true;
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+
+        using var response = await speechClient.PostAsJsonAsync("/api/speech/live-token", new GeminiLiveTokenRequest("vi"));
+        var token = await response.Content.ReadFromJsonAsync<GeminiLiveTokenResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("synthetic-constrained-token", token?.Token);
+        Assert.Equal("vi", factory.LiveTokenService.LastLanguage);
+    }
+
+    [Fact]
+    public async Task Gemini_live_token_request_rejects_invalid_language_without_minting()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        factory.LiveTokenService.IsAvailable = true;
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+
+        using var response = await speechClient.PostAsJsonAsync("/api/speech/live-token", new GeminiLiveTokenRequest("fr"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(factory.LiveTokenService.LastLanguage);
+    }
+
+    [Fact]
+    public async Task Gemini_live_token_request_reports_safe_unavailability()
+    {
+        await using var factory = new SpeechWebApplicationFactory();
+        using var speechClient = factory.CreateClient();
+        await AuthenticateAsync(speechClient);
+
+        using var response = await speechClient.PostAsJsonAsync("/api/speech/live-token", new GeminiLiveTokenRequest("auto"));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     [Fact]
@@ -254,6 +312,7 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
     private sealed class SpeechWebApplicationFactory : WebApplicationFactory<Program>
     {
         public FakeSpeechTranscriptionService TranscriptionService { get; } = new();
+        public FakeGeminiLiveTokenService LiveTokenService { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -267,7 +326,26 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
             {
                 services.RemoveAll<ISpeechTranscriptionService>();
                 services.AddSingleton<ISpeechTranscriptionService>(TranscriptionService);
+                services.RemoveAll<IGeminiLiveTokenService>();
+                services.AddSingleton<IGeminiLiveTokenService>(LiveTokenService);
             });
+        }
+    }
+
+    private sealed class FakeGeminiLiveTokenService : IGeminiLiveTokenService
+    {
+        public bool IsAvailable { get; set; }
+        public string? LastLanguage { get; private set; }
+
+        public Task<GeminiLiveTokenResponse> CreateAsync(string language, CancellationToken cancellationToken = default)
+        {
+            if (!IsAvailable)
+            {
+                throw new GeminiLiveUnavailableException();
+            }
+
+            LastLanguage = language;
+            return Task.FromResult(new GeminiLiveTokenResponse("synthetic-constrained-token", DateTimeOffset.UtcNow.AddMinutes(1)));
         }
     }
 

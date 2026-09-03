@@ -31,6 +31,7 @@ public partial class Settings
     private bool browserSpeechUnavailable => browserSpeechCapability is { Supported: false };
     private bool localWhisperUnavailable => speechProviderStatus is { LocalWhisperAvailable: false };
     private bool geminiUnavailable => speechProviderStatus is { GeminiTranscribeConfigured: false };
+    private bool geminiLiveUnavailable => speechProviderStatus is { GeminiLiveConfigured: false };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -65,6 +66,12 @@ public partial class Settings
         if (browserSpeechUnavailable && selectedLiveSpeechProvider == LiveSpeechProvider.Browser && !localWhisperUnavailable)
         {
             selectedLiveSpeechProvider = LiveSpeechProvider.LocalWhisper;
+            await Preferences.SetLiveSpeechProviderAsync(selectedLiveSpeechProvider);
+        }
+
+        if (geminiLiveUnavailable && selectedLiveSpeechProvider == LiveSpeechProvider.GeminiLive)
+        {
+            selectedLiveSpeechProvider = LiveSpeechProvider.Browser;
             await Preferences.SetLiveSpeechProviderAsync(selectedLiveSpeechProvider);
         }
 
@@ -104,6 +111,7 @@ public partial class Settings
     {
         if (!Enum.TryParse<LiveSpeechProvider>(args.Value?.ToString(), ignoreCase: true, out var provider) ||
             (provider == LiveSpeechProvider.Browser && browserSpeechUnavailable) ||
+            (provider == LiveSpeechProvider.GeminiLive && geminiLiveUnavailable) ||
             (provider == LiveSpeechProvider.LocalWhisper && localWhisperUnavailable))
         {
             return;

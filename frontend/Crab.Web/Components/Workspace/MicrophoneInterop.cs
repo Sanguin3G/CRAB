@@ -13,6 +13,9 @@ public sealed class MicrophoneInterop(IJSRuntime js) : IAsyncDisposable
     public async Task StartBrowserSpeechAsync(string language, object? dotNetReference, string? selectedDeviceId, ElementReference composerInput) => await (await ModuleAsync()).InvokeVoidAsync("startBrowserSpeech", language, dotNetReference, selectedDeviceId, composerInput);
     public async Task<string> StopBrowserSpeechAsync() => await (await ModuleAsync()).InvokeAsync<string>("stopBrowserSpeech");
     public async Task CancelBrowserSpeechAsync() => await (await ModuleAsync()).InvokeVoidAsync("cancelBrowserSpeech");
+    public async Task StartGeminiLiveAsync(string token, string language, object? dotNetReference, string? selectedDeviceId, ElementReference composerInput) => await (await ModuleAsync()).InvokeVoidAsync("startGeminiLive", token, language, dotNetReference, selectedDeviceId, composerInput);
+    public async Task<string> StopGeminiLiveAsync() => await (await ModuleAsync()).InvokeAsync<string>("stopGeminiLive");
+    public async Task CancelGeminiLiveAsync() => await (await ModuleAsync()).InvokeVoidAsync("cancelGeminiLive");
     public async Task InitializeAsync(ElementReference meter, object? dotNetReference) => await (await ModuleAsync()).InvokeVoidAsync("initializeMicrophone", meter, dotNetReference);
     public async Task SetLevelElementAsync(ElementReference meter) => await (await ModuleAsync()).InvokeVoidAsync("setMicrophoneLevelElement", meter);
     public async Task StartPreviewAsync(string? deviceId, object? dotNetReference) => await (await ModuleAsync()).InvokeVoidAsync("startMicrophonePreview", deviceId, dotNetReference);

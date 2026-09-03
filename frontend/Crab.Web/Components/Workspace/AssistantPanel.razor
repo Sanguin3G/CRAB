@@ -284,7 +284,7 @@
                           class="crm-assistant-input"
                            disabled="@(composer.IsInputDisabled || IsMeasurementMode)"
                            aria-describedby="assistant-message-help"></textarea>
-                @if (isRecording && UsesBrowserSpeech)
+                @if (isRecording && UsesStreamingSpeech)
                 {
                     <p class="crm-assistant-speech-live-status" role="status">Listening — your draft updates as you speak.</p>
                 }
@@ -361,6 +361,10 @@
                                     @if (UsesBrowserSpeech && !string.IsNullOrWhiteSpace(selectedMicrophone))
                                     {
                                         <p class="crm-assistant-microphone-device-note">Browser recognition follows the system microphone in this browser; the selected device powers the level preview.</p>
+                                    }
+                                    else if (UsesGeminiLive && !string.IsNullOrWhiteSpace(selectedMicrophone))
+                                    {
+                                        <p class="crm-assistant-microphone-device-note">Gemini Live uses this selected microphone for both input level and dictation.</p>
                                     }
                                     <label for="assistant-speech-language">
                                         Language

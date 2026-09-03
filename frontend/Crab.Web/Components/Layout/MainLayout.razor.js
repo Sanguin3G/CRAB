@@ -23,7 +23,9 @@ function normalizePreferences(preferences) {
         reasoning: ["Automatic", "Minimal", "Low", "Medium", "High"].includes(reasoning)
             ? reasoning
             : "Automatic",
-        liveSpeechProvider: liveSpeechProvider === "LocalWhisper" ? "LocalWhisper" : "Browser",
+        liveSpeechProvider: ["Browser", "GeminiLive", "LocalWhisper"].includes(liveSpeechProvider)
+            ? liveSpeechProvider
+            : "Browser",
         uploadedAudioTranscriptionProvider: uploadedAudioTranscriptionProvider === "LocalWhisper" ? "LocalWhisper" : "GeminiTranscribe",
         selectedMicrophone: typeof (preferences?.selectedMicrophone ?? preferences?.SelectedMicrophone) === "string"
             ? (preferences?.selectedMicrophone ?? preferences?.SelectedMicrophone)

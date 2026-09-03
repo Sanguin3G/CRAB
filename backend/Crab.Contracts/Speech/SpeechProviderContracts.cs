@@ -8,6 +8,7 @@ namespace Crab.Contracts.Speech;
 public enum LiveSpeechProvider
 {
     Browser,
+    GeminiLive,
     LocalWhisper
 }
 
@@ -24,4 +25,13 @@ public enum UploadedAudioTranscriptionProvider
 
 public sealed record SpeechProviderStatus(
     bool LocalWhisperAvailable,
-    bool GeminiTranscribeConfigured);
+    bool GeminiTranscribeConfigured,
+    bool GeminiLiveConfigured);
+
+public sealed record GeminiLiveTokenRequest(string Language = "auto");
+
+/// <summary>
+/// An opaque constrained-session value. This is never a CRAB bearer token or
+/// Gemini API key and is held in browser memory only for one Live session.
+/// </summary>
+public sealed record GeminiLiveTokenResponse(string Token, DateTimeOffset ExpiresAtUtc);

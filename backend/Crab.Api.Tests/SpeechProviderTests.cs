@@ -10,6 +10,18 @@ namespace Crab.Api.Tests;
 public sealed class SpeechProviderTests
 {
     [Theory]
+    [InlineData("auto", 0, null)]
+    [InlineData("vi", 1, "vi-VN")]
+    [InlineData("en", 1, "en-US")]
+    public void Gemini_live_language_mapping_uses_explicit_provider_rules(string language, int expectedCount, string? expectedLanguage)
+    {
+        var mapped = GeminiLiveTokenService.MapLanguageCodes(language);
+
+        Assert.Equal(expectedCount, mapped.Length);
+        Assert.Equal(expectedLanguage, mapped.FirstOrDefault());
+    }
+
+    [Theory]
     [InlineData(".m4a", "audio/m4a")]
     [InlineData(".MP3", "audio/mpeg")]
     [InlineData(".wav", "audio/wav")]

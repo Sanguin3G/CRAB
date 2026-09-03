@@ -6,6 +6,8 @@
   reference-only conversation context;
 - synthetic RAG knowledge, grounded-source presentation, human-approved email,
   and persisted RM follow-ups;
+- Browser SpeechRecognition, direct Gemini Live, and Local Whisper live
+  dictation, plus separate Gemini/Whisper uploaded-audio transcription;
 - evaluation/drafting evidence, responsive RM workstation surfaces, and an
   explicit demo workspace session, and temporary conversation attachments.
 

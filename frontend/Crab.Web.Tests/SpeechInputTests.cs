@@ -39,6 +39,17 @@ public sealed class SpeechInputTests
     }
 
     [Fact]
+    public void Gemini_live_is_a_live_provider_without_changing_uploaded_audio_provider()
+    {
+        var preferences = new UserPreferences(
+            LiveSpeechProvider: LiveSpeechProvider.GeminiLive,
+            UploadedAudioTranscriptionProvider: UploadedAudioTranscriptionProvider.GeminiTranscribe);
+
+        Assert.Equal(LiveSpeechProvider.GeminiLive, preferences.LiveSpeechProvider);
+        Assert.Equal(UploadedAudioTranscriptionProvider.GeminiTranscribe, preferences.UploadedAudioTranscriptionProvider);
+    }
+
+    [Fact]
     public void Interim_results_replace_one_another_and_final_text_commits_once()
     {
         var transcript = new BrowserSpeechTranscriptState();

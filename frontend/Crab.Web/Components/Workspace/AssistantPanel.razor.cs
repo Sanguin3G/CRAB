@@ -124,12 +124,16 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool UsesBrowserSpeech =>
         liveSpeechProvider == LiveSpeechProvider.Browser && browserSpeechCapability?.Supported == true;
 
+    private bool UsesGeminiLive => liveSpeechProvider == LiveSpeechProvider.GeminiLive;
+
+    private bool UsesStreamingSpeech => UsesBrowserSpeech || UsesGeminiLive;
+
     private string DisplayedSpeechLanguage =>
         UsesBrowserSpeech && speechLanguage == "auto" ? "vi" : speechLanguage;
 
     private string SpeechStatusLabel =>
         isTranscribing ? "Transcribing…" :
-        isRecording ? (UsesBrowserSpeech ? "Listening…" : "Recording…") :
+        isRecording ? (UsesStreamingSpeech ? "Listening…" : "Recording…") :
         microphonePreviewReady ? "Ready" :
         speechError is not null ? "Unavailable" :
         "Permission required";
@@ -518,6 +522,16 @@ public partial class AssistantPanel : IAsyncDisposable
                 selectedMicrophone,
                 composerInputElement);
         }
+        else if (UsesGeminiLive)
+        {
+            var token = await CrabApiClient.CreateGeminiLiveTokenAsync(speechLanguage, lifetimeCts.Token);
+            await microphone!.StartGeminiLiveAsync(
+                token.Token,
+                speechLanguage,
+                componentReference,
+                selectedMicrophone,
+                composerInputElement);
+        }
         else
         {
             await microphone!.StartAsync(selectedMicrophone, componentReference);
@@ -551,12 +565,17 @@ public partial class AssistantPanel : IAsyncDisposable
 
         if (!isRecording) return;
         isRecording = false;
-        isTranscribing = !UsesBrowserSpeech;
+        isTranscribing = !UsesStreamingSpeech;
         try
         {
             if (UsesBrowserSpeech)
             {
                 var text = await microphone.StopBrowserSpeechAsync();
+                composer.AppendText(browserSpeechTranscript.Commit(text));
+            }
+            else if (UsesGeminiLive)
+            {
+                var text = await microphone.StopGeminiLiveAsync();
                 composer.AppendText(browserSpeechTranscript.Commit(text));
             }
             else
@@ -568,7 +587,12 @@ public partial class AssistantPanel : IAsyncDisposable
             }
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested) { }
-        catch (CrabApiClientException exception) when (exception.StatusCode == 503) { speechError = "Local speech recognition is not ready. Install the Whisper model first."; }
+        catch (CrabApiClientException exception) when (exception.StatusCode == 503)
+        {
+            speechError = UsesGeminiLive
+                ? "Gemini Live is unavailable. Try again or choose another speech provider in Settings."
+                : "Local speech recognition is not ready. Install the Whisper model first.";
+        }
         catch (JSException exception) { speechError = GetSpeechErrorMessage(exception); }
         catch { speechError = "Speech input failed. You can try recording again or switch provider in Settings."; }
         finally
@@ -585,6 +609,10 @@ public partial class AssistantPanel : IAsyncDisposable
             if (UsesBrowserSpeech)
             {
                 await microphone.CancelBrowserSpeechAsync();
+            }
+            else if (UsesGeminiLive)
+            {
+                await microphone.CancelGeminiLiveAsync();
             }
             else
             {
@@ -649,6 +677,30 @@ public partial class AssistantPanel : IAsyncDisposable
             speechError = GetBrowserSpeechErrorMessage(error);
         }
 
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnGeminiLiveEnded(string text, string? error)
+    {
+        if (!isRecording)
+        {
+            return;
+        }
+
+        var committedText = browserSpeechTranscript.Commit(text);
+        if (!string.IsNullOrWhiteSpace(committedText))
+        {
+            composer.AppendText(committedText);
+        }
+
+        isRecording = false;
+        if (!string.IsNullOrWhiteSpace(error))
+        {
+            speechError = "Gemini Live connection was interrupted. Try again or choose another speech provider in Settings.";
+        }
+
+        await ResumeMicrophonePreviewAsync();
         await InvokeAsync(StateHasChanged);
     }
 

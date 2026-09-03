@@ -59,6 +59,18 @@ public sealed class CrabApiClient(HttpClient httpClient, DemoAuthSession authSes
         CancellationToken cancellationToken = default) =>
         GetRequiredAsync<SpeechProviderStatus>("/api/speech/status", cancellationToken);
 
+    public async Task<GeminiLiveTokenResponse> CreateGeminiLiveTokenAsync(
+        string language,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await PostAsJsonAsync(
+            "/api/speech/live-token",
+            new GeminiLiveTokenRequest(language),
+            cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<GeminiLiveTokenResponse>(response, cancellationToken);
+    }
+
     public async Task<CrmProviderStatus> GetCrmProviderStatusAsync(
         CancellationToken cancellationToken = default)
     {

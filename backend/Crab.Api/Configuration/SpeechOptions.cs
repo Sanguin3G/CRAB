@@ -13,6 +13,11 @@ public sealed class SpeechOptions
     {
         public string Model { get; set; } = "gemini-3.5-transcribe";
 
+        public string LiveModel { get; set; } = "gemini-3.5-transcribe-live";
+
+        // Composer dictation is editable input rather than an evidentiary transcript.
+        public string LiveMode { get; set; } = "SMART";
+
         public string[] CustomVocabulary { get; set; } =
         [
             "CRAB", "CRM", "Relationship Manager", "Nguyễn Văn An", "Nguyễn Minh Anh",

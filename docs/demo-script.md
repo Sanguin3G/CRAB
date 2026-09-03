@@ -1,92 +1,52 @@
-# Demo script
+# CRAB final demo script
 
-Status: current synthetic-demo presenter flow. Start the local stack and run
-the readiness check in [development setup](development-setup.md) before
-presenting. See [evaluation and demo operations](evaluation.md) for the
-published evidence and measurement methodology.
+This is a synthetic-demo presenter flow, not a production banking workflow.
+Start the local stack, then run the readiness check in
+[development setup](development-setup.md) before presenting.
 
-Current demo:
+## Recommended 8–10 minute flow
 
-1. Enter the clearly labelled demo workspace as **Nguyễn Minh Anh**. This is
-   presentation/session identity, not production authentication.
-2. Start at **Workspace Home** and show the real overdue/due workload. Open
-   **Customer Workspace** for synthetic customer Nguyễn Văn An.
-3. Open **CRAB Assistant** and ask to view synthetic customer Nguyễn Văn An.
-   Verify the compact current-context strip shows CUS-001 and the MCP-backed
-   customer evidence.
-4. Ask for opportunities, then campaign participation. Verify that ambiguous
-   lists do not select an opportunity/campaign arbitrarily and customer context
-   remains visible.
-5. Ask whether the insurance opportunity is suitable. Verify that CRAB combines
-   CRM facts with synthetic insurance guidance, names its sources, does not
-   assert a final suitability decision, and identifies missing customer facts.
-6. Ask for a Next Best Action, then prepare an editable Email Draft. Edit the
-   draft, explicitly approve it, and verify the exact approved synthetic email
-   arrives in Mailpit at http://127.0.0.1:8025. The model never sends it.
-7. Prepare a Call Script and a Reminder Proposal. Confirm reminder creation;
-   it persists only after the explicit RM action.
-8. Open **Today / Follow-ups**. Show the newly created reminder, then use
-   **Ask CRAB** to prefill a natural-language follow-up without silently
-   establishing CRM context. Use **Mark done** only if the demo flow calls for
-   it and show its confirmation first.
-   When demonstrating Quick Actions from Customer Workspace before the chat
-   has identified a customer, show that the composed request includes the
-   selected display name and CUS ID rather than assuming hidden context.
-9. Open **Relationship Insights** or **Knowledge Center** as optional proof
-   branches: the former is deterministic CRM/reminder aggregation and the
-   latter is a safe view of approved synthetic guidance. Then open
-   https://localhost:7201/evaluation. Show the current `CRAB-EVAL-v1` result
-   (25/26 on the final full observation; the targeted DemoCritical profile is
-   8/8), safe MCP/RAG/context provenance, and the current internal
-   `CRAB-DRAFT-v1` result. Explain that the drafting result is one internal
-   evaluator, not formal three-RM validation.
-10. Ask whether yacht financing is available. Verify the assistant reports that
-   the available knowledge does not support an answer rather than inventing a
-   product. Send a nonsense message and verify it does not corrupt context.
-11. Start a new conversation and verify the compact context summary, customer
-   orientation, and CRM entity references all clear together.
-   In Focus Assistant, show that the Work / Follow-ups / Evidence rail can be
-   collapsed and reopened; the conversation should reclaim the rail width.
-   **Open** and **Go to answer** return to the existing artifact/response in
-   the same Assistant route. At medium/narrow width the rail opens only from
-   its explicit drawer control.
-12. If required, show Docker PostgreSQL `ai_audit_events` metadata for LLM and
-   MCP tool calls. Retrieved content, prompts, raw CRM data, email body,
-   embeddings, and secrets must remain absent.
+1. **Sign in as Relationship Manager.** Use `rm-demo` / `crab-rm-2026` and
+   state that this is synthetic demo authentication.
+2. **Show the workspace.** On Home, point out current follow-ups. Open the
+   Customer Workspace for synthetic customer Nguyễn Văn An.
+3. **Ground a CRM question.** In CRAB Assistant, use Browser dictation or type
+   “Cho tôi xem Nguyễn Văn An.” Show CUS-001 in the context strip and CRM
+   evidence in *What CRAB used*.
+4. **Show speech is controlled.** The microphone fills an editable draft; the
+   presenter presses Send. In Settings, Browser is the fast default, Gemini
+   Live is the enhanced selected-device option, and Local Whisper is the local
+   alternative. If a cloud/provider demo is unreliable, return to Browser.
+5. **Attach a meeting note.** Select **+ → Attach document**, choose a
+   synthetic PDF/TXT/Markdown note, and ask: “Compare this note with Nguyễn
+   Văn An's CRM record.” Show separate CRM and Attachment provenance.
+6. **Add approved guidance.** Ask: “Using approved insurance guidance and this
+   note, what should I clarify next?” Show that Knowledge and Attachment are
+   named separately.
+7. **Optional audio proof.** Select **+ → Upload audio** with a synthetic M4A
+   or WAV. After the transcript is ready, ask about it. The attachment remains
+   active until removed; no upload is sent automatically as a chat message.
+8. **Show an RM-controlled action.** Prepare an email or reminder proposal;
+   make clear that sending/creation requires the RM’s explicit action.
+9. **Prove authorization.** Sign out and enter the Intern account. Ask for a
+   restricted opportunity. The attachment may be discussed, but it grants no
+   MCP capability.
+10. **Close on evidence.** Open `/evaluation`: the latest full `CRAB-EVAL-v1`
+    observation is 25/26 and DemoCritical is 8/8. The 82.8% drafting figure is
+    one historical internal single-user observation, not formal RM validation.
 
-The current conversation survives route changes and F5 during the active
-workspace session, but it is process-local and not durable chat history. New
-Conversation, sign-out, browser-session end, or application restart clears it.
-The current demo uses deterministic synthetic CRM data only. It does not claim
-production accuracy, banking compliance, or authoritative Bank A policy. All
-knowledge sources are explicitly synthetic demo content.
-## Day 12 role and voice proof
+## Presenter safeguards
 
-1. Sign in as `rm-demo` with `crab-rm-2026` and ask “Show Nguyễn Văn An's open
-   opportunities.” The RM role can use the opportunity CRM tool.
-2. Sign out, sign in as `intern-demo` with `crab-intern-2026`, and ask the same
-   question. The MCP server denies the restricted capability and CRAB must not
-   invent opportunity data.
-3. As Intern, ask “Show Nguyễn Văn An.” Customer search/profile access remains
-   allowed.
-4. Use the compact microphone control beside Send. Opening its chevron starts
-   the live input meter immediately; the menu contains only device, language,
-   input level, and Hold to record controls. Browser live dictation is the fast
-   default where supported. Record a Vietnamese or English phrase and watch
-   interim text arrive before the final text is placed in the editable composer.
-   Review and press Send manually; recording never auto-sends.
-5. In Settings → Speech, switch Live dictation to Local Whisper to demonstrate
-   the private/offline alternative and its slower CPU trade-off. The uploaded
-   audio provider choice is a prepared Day 13 setting; do not demonstrate an
-   attachment upload yet.
+- Use only the repository’s synthetic CRM records, PDFs, and audio.
+- Do not describe attachments as CRM facts or approved Knowledge.
+- Do not claim production security, banking compliance, universal transcription
+  accuracy, or cloud availability.
+- Speech always produces editable text first; it never auto-sends.
+- New Conversation and sign-out clear the process-local conversation and its
+  attachment references.
 
-All identities, CRM records, and credentials in this script are synthetic demo
-data.
+## Fast fallback plan
 
-## Day 13 attachment proof
-
-1. As Relationship Manager, choose **+ → Attach document** and add a synthetic PDF, TXT, or Markdown meeting note.
-2. Ask CRAB to compare the note with Nguyễn Văn An's current CRM record. Show CRM and Attachment provenance together.
-3. Ask a follow-up while the compact attachment chip stays active, then remove it to stop sending it as context.
-4. If the configured provider is available, choose **+ → Upload audio**, use synthetic audio only, and ask about the resulting temporary transcript.
-5. Sign out, sign in as Intern, and verify an attachment does not grant restricted MCP opportunity access.
+If Gemini Live is unavailable, select Browser in Settings. If uploaded-audio
+transcription is unavailable, continue with the document attachment path. The
+core CRM, Knowledge, provenance, and authorization story remains intact.

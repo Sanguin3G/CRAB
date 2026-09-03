@@ -300,7 +300,7 @@ Run `npm ci --prefix frontend/Crab.Web`, then
 `npm run css:build --prefix frontend/Crab.Web`. The expected output is
 `frontend/Crab.Web/wwwroot/css/app.css`. The normal .NET build also runs the CSS
 build and reports a clear error when node_modules is missing.
-## Day 12 demo auth and local speech
+## Day 12–13 demo auth, speech, and attachments
 
 Configure one shared development-only signing secret for the API and MCP server
 without committing it:
@@ -325,9 +325,12 @@ The model is intentionally not downloaded by normal build/test commands.
 
 The assistant's live speech default is Browser SpeechRecognition when the
 browser supports it. Browser recognition may use an online service provided by
-the browser. Settings can switch live dictation to Local Whisper, which uses
-the installed multilingual `ggml-small.bin` model and discards captured audio
-after transcription. The microphone quick controls select the physical input,
+the browser. Settings can select Gemini Live, which streams 16 kHz PCM directly
+from the selected microphone to Gemini using a short-lived constrained session
+token minted by `Crab.Api`; the API key and microphone audio do not pass through
+CRAB. Settings can also select Local Whisper, which uses the installed
+multilingual `ggml-small.bin` model and discards captured audio after
+transcription. The microphone quick controls select the physical input,
 language, and hold-to-record behavior; opening the controls starts the local
 input-level preview.
 

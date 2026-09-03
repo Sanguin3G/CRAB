@@ -10,7 +10,7 @@ namespace Crab.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/speech")]
-public sealed class SpeechController(ISpeechTranscriptionService transcriptionService, IOptions<SpeechOptions> options, ILogger<SpeechController> logger) : ControllerBase
+public sealed class SpeechController(ISpeechTranscriptionService transcriptionService, IGeminiLiveTokenService geminiLiveTokens, IOptions<SpeechOptions> options, ILogger<SpeechController> logger) : ControllerBase
 {
     [HttpGet("status")]
     [ProducesResponseType<SpeechProviderStatus>(StatusCodes.Status200OK)]
@@ -18,7 +18,32 @@ public sealed class SpeechController(ISpeechTranscriptionService transcriptionSe
         [FromServices] IUploadedAudioTranscriptionService uploadedAudioTranscriptionService) =>
         Ok(new SpeechProviderStatus(
             transcriptionService.IsAvailable,
-            uploadedAudioTranscriptionService.IsAvailable(UploadedAudioTranscriptionProvider.GeminiTranscribe)));
+            uploadedAudioTranscriptionService.IsAvailable(UploadedAudioTranscriptionProvider.GeminiTranscribe),
+            geminiLiveTokens.IsAvailable));
+
+    [HttpPost("live-token")]
+    [ProducesResponseType<GeminiLiveTokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<GeminiLiveTokenResponse>> CreateLiveToken(
+        [FromBody] GeminiLiveTokenRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        var language = request?.Language ?? "auto";
+        if (language is not ("auto" or "vi" or "en"))
+        {
+            return BadRequest(new { message = "Language must be auto, vi, or en." });
+        }
+
+        try
+        {
+            return Ok(await geminiLiveTokens.CreateAsync(language, cancellationToken));
+        }
+        catch (GeminiLiveUnavailableException)
+        {
+            return Problem("Gemini Live is unavailable. Try again or choose another speech provider in Settings.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    }
 
     [HttpPost("transcribe")]
     [RequestSizeLimit(6_000_000)]

@@ -48,11 +48,14 @@ builder.Services.AddOptions<SpeechOptions>()
     .Validate(options => options.MaxDurationSeconds is > 0 and <= 60, "Speech:MaxDurationSeconds must be between 1 and 60.")
     .Validate(options => options.MaxRequestBytes is > 0 and <= 10_000_000, "Speech:MaxRequestBytes is invalid.")
     .Validate(options => string.Equals(options.Gemini.Model, "gemini-3.5-transcribe", StringComparison.Ordinal), "Speech:Gemini:Model must be gemini-3.5-transcribe.")
+    .Validate(options => string.Equals(options.Gemini.LiveModel, "gemini-3.5-transcribe-live", StringComparison.Ordinal), "Speech:Gemini:LiveModel must be gemini-3.5-transcribe-live.")
+    .Validate(options => options.Gemini.LiveMode is "SMART" or "VERBATIM", "Speech:Gemini:LiveMode must be SMART or VERBATIM.")
     .ValidateOnStart();
 builder.Services.AddSingleton<ISpeechTranscriptionService, WhisperSpeechTranscriptionService>();
 builder.Services.AddSingleton<IUploadedAudioTranscriptionProvider, GeminiTranscribeAudioProvider>();
 builder.Services.AddSingleton<IUploadedAudioTranscriptionProvider, LocalWhisperUploadedAudioProvider>();
 builder.Services.AddSingleton<IUploadedAudioTranscriptionService, UploadedAudioTranscriptionService>();
+builder.Services.AddSingleton<IGeminiLiveTokenService, GeminiLiveTokenService>();
 builder.Services.AddSingleton<IConversationAttachmentStore, ConversationAttachmentStore>();
 builder.Services.AddSingleton<IAttachmentContentExtractor, AttachmentContentExtractor>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -216,6 +219,11 @@ builder.Services.AddHttpClient("GeminiTranscribe", client =>
 {
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
     client.Timeout = TimeSpan.FromSeconds(90);
+});
+builder.Services.AddHttpClient("GeminiLive", client =>
+{
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
+    client.Timeout = TimeSpan.FromSeconds(15);
 });
 
 var app = builder.Build();

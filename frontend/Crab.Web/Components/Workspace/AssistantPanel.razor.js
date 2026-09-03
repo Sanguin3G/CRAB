@@ -28,6 +28,21 @@ let browserSpeechTimeout;
 let browserSpeechRestartTimeout;
 let browserSpeechComposerInput;
 let browserSpeechDraftPrefix = '';
+let geminiLiveSocket;
+let geminiLiveDotNetRef;
+let geminiLiveComposerInput;
+let geminiLiveDraftPrefix = '';
+let geminiLiveFinalSegments = [];
+let geminiLiveInterim = '';
+let geminiLiveCompletion;
+let geminiLiveStopRequested = false;
+let geminiLiveCancelled = false;
+let geminiLiveTimeout;
+let geminiLiveFinalizationTimeout;
+let geminiLiveWorklet;
+let geminiLiveSource;
+let geminiLiveSilentGain;
+let geminiLiveWorkletModuleContext;
 
 export function scrollIntoView(element) {
     element?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
@@ -328,6 +343,196 @@ export function cancelBrowserSpeech() {
     });
 }
 
+function publishGeminiLiveDraft(text) {
+    geminiLiveInterim = text || '';
+    if (!geminiLiveComposerInput) return;
+    const transcript = [...geminiLiveFinalSegments, geminiLiveInterim].filter(Boolean).join(' ').trim();
+    const separator = geminiLiveDraftPrefix && transcript && !/\s$/.test(geminiLiveDraftPrefix) ? ' ' : '';
+    geminiLiveComposerInput.value = `${geminiLiveDraftPrefix}${separator}${transcript}`;
+}
+
+function geminiLiveText() {
+    return [...geminiLiveFinalSegments, geminiLiveInterim].filter(Boolean).join(' ').trim();
+}
+
+function base64Pcm(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    let text = '';
+    for (let index = 0; index < bytes.length; index += 8192) {
+        text += String.fromCharCode(...bytes.subarray(index, index + 8192));
+    }
+    return btoa(text);
+}
+
+async function disconnectGeminiLiveAudio() {
+    geminiLiveWorklet?.port?.close?.();
+    geminiLiveWorklet?.disconnect();
+    geminiLiveSource?.disconnect();
+    geminiLiveSilentGain?.disconnect();
+    geminiLiveWorklet = undefined;
+    geminiLiveSource = undefined;
+    geminiLiveSilentGain = undefined;
+}
+
+async function finishGeminiLive(error) {
+    clearTimeout(geminiLiveTimeout);
+    clearTimeout(geminiLiveFinalizationTimeout);
+    geminiLiveTimeout = undefined;
+    geminiLiveFinalizationTimeout = undefined;
+    await disconnectGeminiLiveAudio();
+
+    const completion = geminiLiveCompletion;
+    const dotNetRef = geminiLiveDotNetRef;
+    const text = geminiLiveCancelled ? '' : geminiLiveText();
+    const wasCancelled = geminiLiveCancelled;
+    const socket = geminiLiveSocket;
+    geminiLiveSocket = undefined;
+    geminiLiveDotNetRef = undefined;
+    geminiLiveComposerInput = undefined;
+    geminiLiveDraftPrefix = '';
+    geminiLiveFinalSegments = [];
+    geminiLiveInterim = '';
+    geminiLiveCompletion = undefined;
+    geminiLiveStopRequested = false;
+    geminiLiveCancelled = false;
+    try { if (socket?.readyState === WebSocket.OPEN) socket.close(1000, 'dictation complete'); } catch {}
+
+    if (completion) {
+        if (error && !wasCancelled) completion.reject(new Error(`gemini-live-error:${error}`));
+        else completion.resolve(text);
+        return;
+    }
+
+    if (!wasCancelled && dotNetRef) {
+        try { await dotNetRef.invokeMethodAsync('OnGeminiLiveEnded', text, error || null); } catch {}
+    }
+}
+
+function scheduleGeminiLiveFinish(error) {
+    clearTimeout(geminiLiveFinalizationTimeout);
+    geminiLiveFinalizationTimeout = setTimeout(() => { void finishGeminiLive(error); }, 1200);
+}
+
+async function startGeminiLiveAudio() {
+    if (!microphoneStream || !microphoneContext || !geminiLiveSocket || geminiLiveSocket.readyState !== WebSocket.OPEN) return;
+    await microphoneContext.resume?.();
+    if (geminiLiveWorkletModuleContext !== microphoneContext) {
+        await microphoneContext.audioWorklet.addModule(new URL('/js/gemini-live-pcm-processor.js', window.location.origin));
+        geminiLiveWorkletModuleContext = microphoneContext;
+    }
+    if (!geminiLiveSocket || geminiLiveSocket.readyState !== WebSocket.OPEN) return;
+
+    geminiLiveSource = microphoneContext.createMediaStreamSource(microphoneStream);
+    geminiLiveWorklet = new AudioWorkletNode(microphoneContext, 'gemini-live-pcm-processor', { processorOptions: { targetSampleRate: 16000 } });
+    geminiLiveSilentGain = microphoneContext.createGain();
+    geminiLiveSilentGain.gain.value = 0;
+    geminiLiveSource.connect(geminiLiveWorklet).connect(geminiLiveSilentGain).connect(microphoneContext.destination);
+    geminiLiveWorklet.port.onmessage = event => {
+        if (!geminiLiveSocket || geminiLiveStopRequested || geminiLiveSocket.readyState !== WebSocket.OPEN) return;
+        geminiLiveSocket.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: base64Pcm(event.data) } } }));
+    };
+}
+
+function geminiLiveSetup(language) {
+    const languageCodes = language === 'vi' ? ['vi-VN'] : language === 'en' ? ['en-US'] : [];
+    return {
+        setup: {
+            model: 'models/gemini-3.5-transcribe-live',
+            generationConfig: { responseModalities: ['TEXT'] },
+            inputAudioTranscription: { languageCodes },
+            realtimeInputConfig: { automaticActivityDetection: { disabled: true } }
+        }
+    };
+}
+
+async function parseGeminiLiveMessage(data) {
+    const text = typeof data === 'string'
+        ? data
+        : data instanceof Blob
+            ? await data.text()
+            : String(data);
+    return JSON.parse(text);
+}
+
+export async function startGeminiLive(token, language, dotNetRef, selectedDeviceId, composerInput) {
+    if (geminiLiveSocket) return;
+    if (!token) throw new Error('gemini-live-error:token');
+    microphoneDotNetRef = dotNetRef;
+    observeMicrophoneDevices();
+    if (!microphoneStream || microphoneDeviceId !== (selectedDeviceId || undefined)) {
+        await releaseMicrophoneResources();
+        microphoneStream = await requestMicrophoneStream(selectedDeviceId);
+        microphoneDeviceId = microphoneUsedDefaultFallback ? undefined : selectedDeviceId || undefined;
+        connectMicrophoneAnalyser();
+    }
+
+    geminiLiveDotNetRef = dotNetRef;
+    geminiLiveComposerInput = composerInput;
+    geminiLiveDraftPrefix = composerInput?.value || '';
+    geminiLiveFinalSegments = [];
+    geminiLiveInterim = '';
+    geminiLiveStopRequested = false;
+    geminiLiveCancelled = false;
+    try {
+        const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
+        const socket = new WebSocket(endpoint);
+        geminiLiveSocket = socket;
+        socket.onopen = () => socket.send(JSON.stringify(geminiLiveSetup(language)));
+        socket.onmessage = async event => {
+            let message;
+            try { message = await parseGeminiLiveMessage(event.data); } catch { return; }
+            if (message.setupComplete) {
+                if (geminiLiveStopRequested) {
+                    scheduleGeminiLiveFinish();
+                    return;
+                }
+                socket.send(JSON.stringify({ realtimeInput: { activityStart: {} } }));
+                try { await startGeminiLiveAudio(); } catch { void finishGeminiLive('audio'); }
+                return;
+            }
+            const content = message.serverContent;
+            const interim = content?.interimInputTranscription?.text;
+            const final = content?.inputTranscription?.text;
+            if (interim) publishGeminiLiveDraft(interim.trim());
+            if (final) {
+                geminiLiveFinalSegments.push(final.trim());
+                publishGeminiLiveDraft('');
+                if (geminiLiveStopRequested) scheduleGeminiLiveFinish();
+            }
+        };
+        socket.onerror = () => { if (!geminiLiveStopRequested) void finishGeminiLive('connection'); };
+        socket.onclose = () => { if (geminiLiveSocket === socket && !geminiLiveStopRequested) void finishGeminiLive('connection'); };
+        geminiLiveTimeout = setTimeout(() => {
+            if (!geminiLiveSocket) return;
+            void stopGeminiLive().catch(() => {});
+            microphoneDotNetRef?.invokeMethodAsync('OnMicrophoneLimitReached').catch(() => {});
+        }, 60000);
+    } catch (error) {
+        await finishGeminiLive('connection');
+        throw new Error(`gemini-live-error:${error?.name || 'unknown'}`);
+    }
+}
+
+export function stopGeminiLive() {
+    if (!geminiLiveSocket) return Promise.resolve('');
+    return new Promise((resolve, reject) => {
+        geminiLiveCompletion = { resolve, reject };
+        geminiLiveStopRequested = true;
+        clearTimeout(geminiLiveTimeout);
+        try {
+            if (geminiLiveSocket.readyState === WebSocket.OPEN) geminiLiveSocket.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
+            scheduleGeminiLiveFinish();
+        } catch { void finishGeminiLive('connection'); }
+    });
+}
+
+export async function cancelGeminiLive() {
+    if (!geminiLiveSocket) return;
+    geminiLiveCancelled = true;
+    geminiLiveStopRequested = true;
+    await finishGeminiLive();
+}
+
 export function initializeMicrophone(levelElement, dotNetRef) {
     microphoneLevelElement = levelElement;
     microphoneDotNetRef = dotNetRef;
@@ -403,6 +608,7 @@ async function releaseMicrophoneResources() {
     }
     const context = microphoneContext;
     microphoneContext = undefined;
+    geminiLiveWorkletModuleContext = undefined;
     await context?.close();
 }
 
@@ -510,6 +716,7 @@ export async function cancelMicrophone() {
 
 export async function disposeMicrophone() {
     await cancelBrowserSpeech();
+    await cancelGeminiLive();
     await cancelMicrophone();
     if (microphoneDeviceChangeHandler) navigator.mediaDevices?.removeEventListener('devicechange', microphoneDeviceChangeHandler);
     microphoneDeviceChangeHandler = undefined;

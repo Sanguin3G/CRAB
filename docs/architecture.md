@@ -32,6 +32,9 @@ flowchart LR
     Audit --> PG[(Docker PostgreSQL + pgvector<br/>CRAB AI store)]
     RAG --> PG
     Browser -->|SpeechRecognition interim/final| Web
+    Browser -->|selected mic PCM16 16 kHz| GeminiLive[Gemini Live Transcribe]
+    API -->|short-lived one-use constrained token| Browser
+    GeminiLive -->|interim/final text| Web
     Browser -->|16 kHz mono PCM WAV| API
     API --> Whisper[Local Whisper.net<br/>multilingual CPU model]
     Web -->|multipart upload| API
@@ -203,7 +206,7 @@ final Bank A CRM database.
   `docs/decisions/0005-crm-mcp.md`.
 - The Day 9 human-approval boundary for outbound email is recorded in
   `docs/decisions/0006-human-approved-outbound-communication.md`.
-## Day 12 identity, MCP authorization, and speech
+## Day 12–13 identity, MCP authorization, speech, and attachments
 
 Identity, authorization, and CRM conversation context are separate. `Crab.Api`
 validates a short-lived signed demo token issued by its server-owned synthetic
@@ -220,11 +223,16 @@ use only `search_customer` and `get_customer`. Discovery is filtered for the
 agent where practical, but MCP invocation enforcement remains authoritative.
 
 Speech has two deliberately separate provider concepts. Live dictation uses
-Browser SpeechRecognition (`vi-VN` or `en-US`) when available, or local
-Whisper.net as the selectable private/offline fallback. Browser interim text is
-presentation-only; final text is committed once to the editable composer. Local
-Whisper uses one multilingual small model with `auto`, `vi`, and `en` modes and
-transient 16 kHz mono PCM WAV audio. Uploaded-audio attachments are modeled
+Browser SpeechRecognition (`vi-VN` or `en-US`) when available, Gemini Live
+(`auto`, `vi`, or `en`) using the selected microphone, or local Whisper.net as
+the selectable private/offline fallback. Gemini Live uses mono PCM16 at 16 kHz
+in bounded browser chunks over a direct Gemini WebSocket. `Crab.Api` mints the
+short-lived, one-use constrained token for the fixed transcription model; it
+does not proxy or retain microphone audio, and the Gemini API key never reaches
+the browser. Browser and Gemini interim text are presentation-only; final text
+is committed once to the editable composer. Local Whisper uses one multilingual
+small model with `auto`, `vi`, and `en` modes and transient 16 kHz mono PCM WAV
+audio. Uploaded-audio attachments are modeled
 separately as Gemini Transcribe or Local Whisper. Gemini uses a temporary Files
 upload plus the Interactions API and deletes the provider file after each call;
 Local Whisper retains its PCM WAV-only boundary. Neither provider bypasses the

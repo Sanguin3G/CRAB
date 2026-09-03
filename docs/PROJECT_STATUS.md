@@ -1,66 +1,48 @@
 # CRAB Project Status
 
-## Day 13 final prototype implementation
+## Final state
 
-Temporary conversation attachments are implemented: PDF, TXT, Markdown, and selected uploaded audio are processed in `Crab.Api`, then retained only as bounded process-local extracted text or transcripts tied to an authenticated user and conversation. Browser snapshots retain safe attachment references, not content. Attachments are untrusted supplemental material, not CRM, approved Knowledge, or RAG ingestion. New Conversation and sign-out delete the server conversation and its attachment bucket. Gemini Transcribe and Local Whisper reuse the Day 12 uploaded-audio provider preference; raw upload bytes are discarded after transcription. FINAL FEATURE FREEZE ACTIVE.
+CRAB is complete as a synthetic relationship-manager prototype. The final
+product has multi-role demo authentication, MCP-enforced CRM authorization,
+approved-Knowledge retrieval, RM-approved email/reminder actions, temporary
+conversation attachments, and an Assistant workspace with safe provenance.
 
-## Last inspected
+Live dictation is selectable in Settings: Browser SpeechRecognition is the
+fast default, Gemini Live streams selected-device PCM directly to Gemini with a
+short-lived constrained token, and Local Whisper is the local/private option.
+Uploaded audio is separate: Gemini Transcribe accepts CRAB's bounded supported
+file types, while Local Whisper remains PCM WAV only. Speech always produces
+editable composer text; it never sends a message automatically.
 
-2026-09-03. This status reflects the verified Day 13 attachment implementation,
-Gemini Interactions API transcription remediation, multi-role authorization,
-and composer refinement. The
-repository uses Docker Desktop for local PostgreSQL + pgvector and Mailpit, a
-small synthetic end-to-end RAG path, a real local MCP boundary for assistant
-CRM capabilities, and human-approved RM productivity actions.
+Attachments support PDF, TXT, Markdown, and bounded audio. Their extracted
+text/transcript is process-local and conversation-owned. It is not CRM,
+approved Knowledge, RAG input, browser storage, or durable history. New
+Conversation and sign-out remove the same attachment bucket.
 
-## Current milestone
+## Latest verified checkpoint — 2026-09-03
 
-Day 13 adds user/conversation-owned temporary attachment state with PDF, TXT,
-Markdown, and provider-bounded uploaded audio. Browser presentation keeps only
-safe attachment references. Gemini Transcribe uses a temporary Gemini Files
-upload and the current Gemini Interactions API contract, deleting the provider
-file after transcription; Local Whisper retains its WAV-only boundary. Neither
-raw audio nor attachment content becomes durable storage, CRM, approved
-Knowledge, or RAG input. Browser dictation keeps interim speech in the editable
-draft with a stable listening state, while Local Whisper remains the
-private/offline fallback. Normal automated tests use fakes and never call
-Gemini; explicit synthetic smoke tests cover the configured Gemini path.
+- Tailwind, format verification, zero-warning solution build, Docker Compose
+  configuration, and `scripts/demo-check.ps1` passed.
+- **205 deterministic tests passed:** 162 API, 18 Mock CRM, and 25 Web.
+- Edge smoke covered RM sign-in, a normal CRM-grounded Assistant response,
+  configured live-provider selection, PDF/M4A attachment chips, 360px layout,
+  and sign-out cleanup.
+- Explicit synthetic Gemini checks covered token minting and uploaded M4A
+  transcription; neither check logged tokens or retained raw audio.
 
-Verification on 2026-09-03: Tailwind build, format verification, zero-warning
-solution build, 196 deterministic tests (154 API, 18 Mock CRM, 24 Web), Docker
-Compose configuration, and `scripts/demo-check.ps1` passed. A synthetic 2.99
-MB M4A passed both the Gemini smoke command and CRAB's authenticated multipart
-attachment upload; the smoke retained no raw audio and deleted its temporary
-Gemini file.
+## Evidence
 
-The final Day 12 web refinement makes About CRAB a concise, responsive product
-overview with styled Assistant, Evaluation, and Knowledge Center actions. In
-Browser dictation mode, interim speech text now paints directly in the browser
-rather than taking a Blazor Server round trip for every update; only the final
-result is committed to the editable draft. The active microphone has an
-unambiguous pink recording state. Speech still never sends an Assistant request
-automatically.
+`CRAB-EVAL-v1` is an explicit live-Gemini observation, not a normal test. Its
+latest full run is 25/26 and DemoCritical is 8/8. `CRAB-DRAFT-v1` retains one
+published four-scenario internal measurement: 82.8% weighted human drafting-
+time reduction. It is not formal three-RM validation and must not be presented
+as evidence for later speech or attachment work.
 
-Day 10 proof work is complete for the demo scope. `CRAB-EVAL-v1` provides an
-explicit real-Gemini evaluator, safe result snapshots, an Evaluation page,
-provenance, readiness checks, and a guarded reset. `CRAB-DRAFT-v1` has an
-interactive, repeatable runner and one published four-scenario internal
-measurement: 82.8% human drafting-time reduction. This is an internal
-single-user demonstration measurement, not formal validation with three
-Relationship Managers.
+## Reading this file
 
-Day 11 final product refinement is complete. The RM workspace now includes a
-Today / Follow-ups projection, compact customer orientation, safe evidence
-disclosure, language-adaptive convenience actions, and a coherent New
-Conversation reset. Focus Assistant now uses a real adaptive Work / Follow-ups
-/ Evidence rail; collapsing it removes its grid column so the conversation
-reclaims the space. Docked Assistant remains rail-free, and narrow navigation
-uses one coherent top-bar presentation regardless of the saved desktop mode.
-Day 11.5 completed the verified integration fixes, deterministic RM read
-surfaces, and documentation reconciliation before the final feature freeze was
-restored. It did not change
-the MCP, RAG, structured-artifact, reminder, email-approval, or evaluation
-architecture.
+The sections below are the detailed implemented catalog and preserved milestone
+record. They provide traceability; the sections above are the current product
+truth. **FINAL FEATURE FREEZE ACTIVE.**
 
 ## Implemented
 

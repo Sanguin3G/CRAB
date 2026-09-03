@@ -56,12 +56,13 @@ database-backed user management.
 
 The MCP server independently validates the bearer token and applies a
 centralized default-deny role-to-tool policy. Live speech supports browser
-SpeechRecognition and local CPU-first Whisper as separate providers. A
-separate Gemini Transcribe/Local Whisper seam is prepared for future uploaded
-audio, but attachments are not part of this milestone. Browser recognition may
-use an online browser-provided service; local Whisper processes audio locally
-and does not retain it. Raw audio is not persisted, and speech text is placed
-in the editable composer without automatically sending an Assistant request.
-Gemini Developer API use is a synthetic demo integration subject to current
-provider limits and is not a claim that real bank recordings are safe for this
-prototype.
+SpeechRecognition and local CPU-first Whisper as separate providers. Temporary
+conversation attachments support PDF, TXT, Markdown, and provider-bounded
+uploaded audio; they remain untrusted process-local supplemental context, not
+CRM, approved Knowledge, RAG ingestion, or durable file history. Browser
+recognition may use an online browser-provided service; local Whisper processes
+audio locally and does not retain it. Uploaded raw audio is discarded after
+transcription, and speech text is placed in the editable composer without
+automatically sending an Assistant request. Gemini Developer API use is a
+synthetic demo integration subject to current provider limits and is not a
+claim that real bank recordings are safe for this prototype.

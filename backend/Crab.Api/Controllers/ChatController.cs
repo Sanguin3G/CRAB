@@ -105,13 +105,19 @@ public sealed class ChatController(
         {
             var selectedProvider = provider ?? UploadedAudioTranscriptionProvider.GeminiTranscribe;
             ValidateAudioType(extension, selectedProvider);
+            var mimeType = UploadedAudioFileTypes.MimeTypeFor(extension);
             if (!uploadedAudio.IsAvailable(selectedProvider)) throw new AiRequestException(selectedProvider == UploadedAudioTranscriptionProvider.GeminiTranscribe ? "Gemini Transcribe is unavailable. Choose Local Whisper in Settings." : "Local Whisper is unavailable. Install the local model or choose Gemini Transcribe in Settings.");
-            var result = await uploadedAudio.TranscribeAsync(selectedProvider, input, file.FileName, file.ContentType, cancellationToken: cancellationToken);
-            if (string.IsNullOrWhiteSpace(result.Text)) throw new AiRequestException("The audio did not contain a usable transcript.");
+            var result = await uploadedAudio.TranscribeAsync(selectedProvider, input, file.FileName, mimeType, cancellationToken: cancellationToken);
+            if (string.IsNullOrWhiteSpace(result.Text))
+            {
+                throw new AiRequestException(selectedProvider == UploadedAudioTranscriptionProvider.GeminiTranscribe
+                    ? "Gemini Transcribe returned no transcript for this recording. Try again or choose Local Whisper in Settings."
+                    : "The audio did not contain a usable transcript.");
+            }
             var transcript = result.Text.Trim();
             var truncated = transcript.Length > AttachmentContentExtractor.MaxNormalizedCharacters;
             if (truncated) transcript = transcript[..AttachmentContentExtractor.MaxNormalizedCharacters];
-            attachment = attachmentStore.Add(userId, resolvedConversationId, new AttachmentDraft(Path.GetFileName(file.FileName), ConversationAttachmentKind.Audio, file.ContentType, transcript, truncated, selectedProvider.ToString()));
+            attachment = attachmentStore.Add(userId, resolvedConversationId, new AttachmentDraft(Path.GetFileName(file.FileName), ConversationAttachmentKind.Audio, mimeType, transcript, truncated, selectedProvider.ToString()));
         }
         return Ok(new ConversationAttachmentUploadResponse(resolvedConversationId, attachment));
     }
@@ -125,9 +131,7 @@ public sealed class ChatController(
 
     private static void ValidateAudioType(string extension, UploadedAudioTranscriptionProvider provider)
     {
-        var allowed = provider == UploadedAudioTranscriptionProvider.LocalWhisper
-            ? extension == ".wav"
-            : extension is ".wav" or ".mp3" or ".m4a" or ".ogg" or ".flac";
+        var allowed = UploadedAudioFileTypes.IsSupported(extension, provider);
         if (!allowed) throw new AiRequestException(provider == UploadedAudioTranscriptionProvider.LocalWhisper ? "Local Whisper uploaded audio supports PCM WAV files only." : "Gemini Transcribe supports WAV, MP3, M4A, OGG, and FLAC uploads in this demo.");
     }
 }

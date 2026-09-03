@@ -6,18 +6,18 @@ Accepted — Day 12 final speech pass
 
 ## Decision
 
-CRAB models live microphone dictation and future uploaded-audio transcription
-as separate provider choices.
+At Day 12, CRAB modeled live microphone dictation and the then-future
+uploaded-audio transcription as separate provider choices.
 
 Live dictation supports browser `SpeechRecognition` for near-real-time interim
 and final text, with local multilingual Whisper as the private/offline
 alternative. Browser language selection maps to `vi-VN` or `en-US`; Whisper
 keeps `auto`, `vi`, and `en`.
 
-Uploaded audio will support Gemini Transcribe (`gemini-3.5-transcribe`) and
-Local Whisper through a narrow backend seam. The seam is prepared in Day 12,
-but attachment upload, temporary attachment state, provenance, and RAG remain
-Day 13 work.
+Uploaded audio was planned to support Gemini Transcribe (`gemini-3.5-transcribe`)
+and Local Whisper through a narrow backend seam. Day 13 implemented that seam
+as temporary conversation attachments with provenance; it remains explicitly
+separate from RAG.
 
 Provider selection is a harmless browser UI preference. Audio and transcripts
 are not persisted by the speech path. Regardless of provider, speech produces

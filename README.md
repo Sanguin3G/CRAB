@@ -291,12 +291,15 @@ Local Whisper demo; the multilingual GGML Whisper small model is stored under
 `artifacts/models/whisper/` and ignored by Git. Speech only updates the
 editable composer—it never sends a message automatically.
 
-Settings also prepares a separate uploaded-audio provider choice for Day 13:
-Gemini Transcribe (`gemini-3.5-transcribe`) or Local Whisper. This does not add
-attachment upload in Day 12. With a configured `AI:ApiKey`, use
-`./scripts/gemini-transcribe-smoke.ps1 .\synthetic.wav` for an explicit,
-quota-consuming synthetic-audio smoke test; normal builds and tests never call
-Gemini transcription.
+Settings selects the uploaded-audio attachment provider: Gemini Transcribe
+(`gemini-3.5-transcribe`) or Local Whisper. Gemini accepts the bounded WAV,
+MP3, M4A, OGG, and FLAC attachment types; Local Whisper intentionally accepts
+PCM WAV only. CRAB uploads audio to Gemini Files only for transcription through
+the Gemini Interactions API, deletes that temporary provider file immediately,
+and retains only the conversation-owned transcript. With a configured
+`AI:ApiKey`, use `./scripts/gemini-transcribe-smoke.ps1 .\synthetic.m4a` for an
+explicit, quota-consuming synthetic-audio smoke test; normal builds and tests
+never call Gemini transcription.
 
 ## Git workflow
 

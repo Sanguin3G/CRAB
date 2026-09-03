@@ -212,6 +212,11 @@ builder.Services.AddHttpClient<ICrmClient, MockCrmClient>((serviceProvider, clie
         client.BaseAddress = baseUri;
     }
 });
+builder.Services.AddHttpClient("GeminiTranscribe", client =>
+{
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
+    client.Timeout = TimeSpan.FromSeconds(90);
+});
 
 var app = builder.Build();
 
@@ -269,7 +274,7 @@ if (geminiSpeechArgumentIndex >= 0)
     var audioPath = args.Skip(geminiSpeechArgumentIndex + 1).FirstOrDefault();
     if (string.IsNullOrWhiteSpace(audioPath))
     {
-        throw new InvalidOperationException("Pass a WAV path after --verify-gemini-transcribe.");
+        throw new InvalidOperationException("Pass a supported Gemini audio path after --verify-gemini-transcribe.");
     }
 
     if (!File.Exists(audioPath))
@@ -286,8 +291,14 @@ if (geminiSpeechArgumentIndex >= 0)
         throw new InvalidOperationException("Gemini Transcribe is not configured. Set AI:ApiKey through user secrets or an environment variable.");
     }
 
+    var extension = Path.GetExtension(audioPath);
+    if (!UploadedAudioFileTypes.IsSupported(extension, Crab.Contracts.Speech.UploadedAudioTranscriptionProvider.GeminiTranscribe))
+    {
+        throw new InvalidOperationException("Gemini transcription smoke tests support WAV, MP3, M4A, OGG, and FLAC files.");
+    }
+
     await using var audio = File.OpenRead(audioPath);
-    var result = await provider.TranscribeAsync(audio, Path.GetFileName(audioPath), "audio/wav");
+    var result = await provider.TranscribeAsync(audio, Path.GetFileName(audioPath), UploadedAudioFileTypes.MimeTypeFor(extension));
     if (string.IsNullOrWhiteSpace(result.Text))
     {
         throw new InvalidOperationException("Gemini Transcribe returned an empty transcript.");

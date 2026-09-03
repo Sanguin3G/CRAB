@@ -3,17 +3,36 @@ using Crab.Api.Speech;
 using Crab.Contracts.Speech;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace Crab.Api.Tests;
 
 public sealed class SpeechProviderTests
 {
+    [Theory]
+    [InlineData(".m4a", "audio/m4a")]
+    [InlineData(".MP3", "audio/mpeg")]
+    [InlineData(".wav", "audio/wav")]
+    public void Gemini_audio_extensions_resolve_to_canonical_mime_types(string extension, string mimeType)
+    {
+        Assert.True(UploadedAudioFileTypes.IsSupported(extension, UploadedAudioTranscriptionProvider.GeminiTranscribe));
+        Assert.Equal(mimeType, UploadedAudioFileTypes.MimeTypeFor(extension));
+    }
+
+    [Fact]
+    public void Local_whisper_keeps_its_pcm_wav_boundary()
+    {
+        Assert.True(UploadedAudioFileTypes.IsSupported(".wav", UploadedAudioTranscriptionProvider.LocalWhisper));
+        Assert.False(UploadedAudioFileTypes.IsSupported(".m4a", UploadedAudioTranscriptionProvider.LocalWhisper));
+    }
+
     [Fact]
     public void Gemini_provider_is_unavailable_without_a_configured_gemini_key()
     {
         var provider = new GeminiTranscribeAudioProvider(
             Options.Create(new AiOptions { Provider = "Gemini" }),
             Options.Create(new SpeechOptions()),
+            new TestHttpClientFactory(),
             NullLogger<GeminiTranscribeAudioProvider>.Instance);
 
         Assert.False(provider.IsAvailable);
@@ -68,5 +87,25 @@ public sealed class SpeechProviderTests
             InvocationCount++;
             return Task.FromResult(new SpeechTranscriptionResult(text, language));
         }
+    }
+
+    [Fact]
+    public void Gemini_interaction_step_content_is_extracted_without_logging_the_transcript()
+    {
+        using var interaction = JsonDocument.Parse("""
+            {
+              "status": "completed",
+              "steps": [
+                { "type": "message", "content": [ { "type": "output_text", "text": "Synthetic transcript." } ] }
+              ]
+            }
+            """);
+
+        Assert.Equal("Synthetic transcript.", GeminiTranscribeAudioProvider.ExtractTranscript(interaction.RootElement));
+    }
+
+    private sealed class TestHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new();
     }
 }

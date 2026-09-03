@@ -2,7 +2,7 @@
 
 ## Day 13 temporary attachments
 
-Temporary attachments enter through `Crab.Api` multipart upload and are stored only in the process-local `ConversationAttachmentStore`, bound to the authenticated user and Agent conversation ID. Documents are extracted locally; audio is transcribed through the selected Gemini Transcribe or Local Whisper provider and raw bytes are discarded. The browser snapshot holds safe references only. Extracted text/transcripts are bounded untrusted user context for an Assistant turn, never CRM facts, approved Knowledge, RAG ingestion, browser storage, or durable history. Conversation deletion and sign-out remove the same attachment bucket.
+Temporary attachments enter through `Crab.Api` multipart upload and are stored only in the process-local `ConversationAttachmentStore`, bound to the authenticated user and Agent conversation ID. Documents are extracted locally. Gemini audio is uploaded transiently through Gemini Files, transcribed through the Gemini Interactions API, then deleted from Gemini before CRAB retains only the transcript; Local Whisper transcribes PCM WAV locally. The browser snapshot holds safe references only. Extracted text/transcripts are bounded untrusted user context for an Assistant turn, never CRM facts, approved Knowledge, RAG ingestion, browser storage, or durable history. Conversation deletion and sign-out remove the same attachment bucket.
 
 ## Implemented architecture
 
@@ -224,7 +224,8 @@ Browser SpeechRecognition (`vi-VN` or `en-US`) when available, or local
 Whisper.net as the selectable private/offline fallback. Browser interim text is
 presentation-only; final text is committed once to the editable composer. Local
 Whisper uses one multilingual small model with `auto`, `vi`, and `en` modes and
-transient 16 kHz mono PCM WAV audio. Uploaded-audio transcription is modeled
-separately as Gemini Transcribe (default intent for Day 13) or Local Whisper;
-there is no attachment endpoint or persistence in Day 12. Neither provider
-bypasses the human-controlled Send action.
+transient 16 kHz mono PCM WAV audio. Uploaded-audio attachments are modeled
+separately as Gemini Transcribe or Local Whisper. Gemini uses a temporary Files
+upload plus the Interactions API and deletes the provider file after each call;
+Local Whisper retains its PCM WAV-only boundary. Neither provider bypasses the
+human-controlled Send action.

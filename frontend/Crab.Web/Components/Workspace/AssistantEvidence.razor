@@ -1,7 +1,7 @@
 @using Crab.Contracts.AI
 
 <details class="crm-assistant-evidence">
-    <summary>What CRAB used <span aria-hidden="true">@Summary</span></summary>
+    <summary>What CRAB used <span aria-hidden="true">@Summary@AttachmentSummary</span></summary>
     <div class="crm-assistant-evidence-content">
         @if (McpTools.Count > 0)
         {
@@ -62,6 +62,8 @@
 
     private string Summary =>
         $"CRM {McpTools.Count} · Knowledge {Evidence.KnowledgeSources.Count}";
+
+    private string AttachmentSummary => $" · Attachments {Evidence.Attachments?.Count ?? 0}";
 
     private static string Label(CrmContextReference reference) =>
         string.IsNullOrWhiteSpace(reference.DisplayName) ? reference.Id : $"{reference.DisplayName} · {reference.Id}";

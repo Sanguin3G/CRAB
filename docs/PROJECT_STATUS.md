@@ -6,35 +6,32 @@ Temporary conversation attachments are implemented: PDF, TXT, Markdown, and sele
 
 ## Last inspected
 
-2026-08-28. This status reflects the verified Day 12 authentication,
-authorization, local speech remediation, multi-provider speech foundation, and
-composer refinement. The
+2026-09-03. This status reflects the verified Day 13 attachment implementation,
+Gemini Interactions API transcription remediation, multi-role authorization,
+and composer refinement. The
 repository uses Docker Desktop for local PostgreSQL + pgvector and Mailpit, a
 small synthetic end-to-end RAG path, a real local MCP boundary for assistant
 CRM capabilities, and human-approved RM productivity actions.
 
 ## Current milestone
 
-Day 12 implementation adds synthetic multi-role demo authentication, signed
-bearer propagation, MCP-server default-deny CRM tool authorization, user-owned
-ephemeral Assistant session deletion/isolation, and a local multilingual
-Whisper.net speech endpoint plus a browser SpeechRecognition provider. Browser
-dictation is the interactive default when the browser exposes the API; local
-Whisper remains the private/offline fallback. Normal automated speech tests use
-fake services and do not call Whisper or Gemini. The multilingual Whisper small
-artifact is installed locally; a silent in-memory smoke request validated the
-model path and endpoint, while spoken Vietnamese/English quality remains an
-explicit manual check. A separate Gemini Transcribe seam is prepared for Day
-13 audio attachments; attachments are not implemented in Day 12.
+Day 13 adds user/conversation-owned temporary attachment state with PDF, TXT,
+Markdown, and provider-bounded uploaded audio. Browser presentation keeps only
+safe attachment references. Gemini Transcribe uses a temporary Gemini Files
+upload and the current Gemini Interactions API contract, deleting the provider
+file after transcription; Local Whisper retains its WAV-only boundary. Neither
+raw audio nor attachment content becomes durable storage, CRM, approved
+Knowledge, or RAG input. Browser dictation keeps interim speech in the editable
+draft with a stable listening state, while Local Whisper remains the
+private/offline fallback. Normal automated tests use fakes and never call
+Gemini; explicit synthetic smoke tests cover the configured Gemini path.
 
-Current final-pass verification is green: Tailwind, format verification, a
-zero-warning solution build, 187 deterministic tests (145 API, 18 Mock CRM,
-24 Web), Docker configuration, and `scripts/demo-check.ps1`. An Edge manual
-pass confirmed provider settings, login, browser capability detection,
-microphone permission/device preview/input meter, click-to-toggle listening,
-compact desktop/mobile composer controls, Escape-to-close, and no 360px
-horizontal overflow. Real spoken Vietnamese/English/mixed Whisper and Gemini
-transcription remain explicit developer checks rather than fabricated claims.
+Verification on 2026-09-03: Tailwind build, format verification, zero-warning
+solution build, 196 deterministic tests (154 API, 18 Mock CRM, 24 Web), Docker
+Compose configuration, and `scripts/demo-check.ps1` passed. A synthetic 2.99
+MB M4A passed both the Gemini smoke command and CRAB's authenticated multipart
+attachment upload; the smoke retained no raw audio and deleted its temporary
+Gemini file.
 
 The final Day 12 web refinement makes About CRAB a concise, responsive product
 overview with styled Assistant, Evaluation, and Knowledge Center actions. In

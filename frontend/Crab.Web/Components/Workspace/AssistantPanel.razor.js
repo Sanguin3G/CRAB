@@ -13,7 +13,6 @@ let microphoneLevelElement;
 let microphoneLevelFrame;
 let microphoneTimeout;
 let microphoneDotNetRef;
-let microphoneInterimElement;
 let microphoneDeviceChangeHandler;
 let microphoneDeviceId;
 let microphoneUsedDefaultFallback = false;
@@ -26,6 +25,9 @@ let browserSpeechStopRequested;
 let browserSpeechAbortRequested;
 let browserSpeechCompletion;
 let browserSpeechTimeout;
+let browserSpeechRestartTimeout;
+let browserSpeechComposerInput;
+let browserSpeechDraftPrefix = '';
 
 export function scrollIntoView(element) {
     element?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
@@ -135,32 +137,78 @@ export function getBrowserSpeechCapability() {
     };
 }
 
-function publishBrowserSpeechInterim(text) {
+function publishBrowserSpeechDraft(text) {
     browserSpeechInterim = text;
-    if (!microphoneInterimElement) return;
+    if (!browserSpeechComposerInput) return;
 
-    microphoneInterimElement.textContent = text ? `Listening: ${text}` : '';
-    microphoneInterimElement.hidden = !text;
+    const transcript = [...browserSpeechFinalSegments, text].filter(Boolean).join(' ').trim();
+    const separator = browserSpeechDraftPrefix && transcript && !/\s$/.test(browserSpeechDraftPrefix) ? ' ' : '';
+    browserSpeechComposerInput.value = `${browserSpeechDraftPrefix}${separator}${transcript}`;
 }
 
 function clearBrowserSpeechState() {
     clearTimeout(browserSpeechTimeout);
+    clearTimeout(browserSpeechRestartTimeout);
     browserSpeechTimeout = undefined;
+    browserSpeechRestartTimeout = undefined;
     browserSpeechRecognition = undefined;
     browserSpeechDotNetRef = undefined;
     browserSpeechFinalSegments = [];
     browserSpeechInterim = '';
-    if (microphoneInterimElement) {
-        microphoneInterimElement.textContent = '';
-        microphoneInterimElement.hidden = true;
-    }
+    browserSpeechComposerInput = undefined;
+    browserSpeechDraftPrefix = '';
     browserSpeechError = undefined;
     browserSpeechStopRequested = false;
     browserSpeechAbortRequested = false;
     browserSpeechCompletion = undefined;
 }
 
-export function startBrowserSpeech(language, dotNetRef, selectedDeviceId) {
+async function completeBrowserSpeech() {
+    // A user can release the microphone while the browser still marks the
+    // most recent phrase as interim. Keep that phrase in the editable draft.
+    const text = [...browserSpeechFinalSegments, browserSpeechInterim].filter(Boolean).join(' ').trim();
+    const error = browserSpeechError;
+    const completion = browserSpeechCompletion;
+    const dotNetRefAtEnd = browserSpeechDotNetRef;
+    const wasAborted = browserSpeechAbortRequested;
+    clearBrowserSpeechState();
+
+    if (completion) {
+        if (wasAborted || !error) {
+            completion.resolve(wasAborted ? '' : text);
+        } else {
+            completion.reject(new Error(`browser-speech-error:${error}`));
+        }
+        return;
+    }
+
+    if (!wasAborted && dotNetRefAtEnd) {
+        try {
+            await dotNetRefAtEnd.invokeMethodAsync('OnBrowserSpeechEnded', text, error || null);
+        } catch {
+            // The Blazor circuit may close before the recognition callback returns.
+        }
+    }
+}
+
+function resumeBrowserSpeechAfterNaturalEnd(recognition) {
+    browserSpeechRestartTimeout = setTimeout(async () => {
+        browserSpeechRestartTimeout = undefined;
+        if (browserSpeechStopRequested || browserSpeechAbortRequested || browserSpeechRecognition !== recognition) {
+            await completeBrowserSpeech();
+            return;
+        }
+
+        try {
+            recognition.start();
+        } catch (error) {
+            browserSpeechError = error?.name || 'unknown';
+            await completeBrowserSpeech();
+        }
+    }, 150);
+}
+
+export function startBrowserSpeech(language, dotNetRef, selectedDeviceId, composerInput) {
     const Recognition = browserSpeechConstructor();
     if (typeof Recognition !== 'function') {
         throw new Error('browser-speech-error:unsupported');
@@ -175,6 +223,8 @@ export function startBrowserSpeech(language, dotNetRef, selectedDeviceId) {
     browserSpeechError = undefined;
     browserSpeechStopRequested = false;
     browserSpeechAbortRequested = false;
+    browserSpeechComposerInput = composerInput;
+    browserSpeechDraftPrefix = composerInput?.value || '';
     const recognition = new Recognition();
     browserSpeechRecognition = recognition;
     recognition.continuous = true;
@@ -196,36 +246,21 @@ export function startBrowserSpeech(language, dotNetRef, selectedDeviceId) {
                 interim = interim ? `${interim} ${text}` : text;
             }
         }
-        publishBrowserSpeechInterim(interim);
+        publishBrowserSpeechDraft(interim);
     };
     recognition.onerror = event => {
         if (browserSpeechAbortRequested || event.error === 'aborted') return;
-        browserSpeechError = event.error || 'unknown';
+        // Chrome emits no-speech as a normal end-of-utterance condition. Keep
+        // the composed draft visible and continue listening while held/toggled.
+        browserSpeechError = event.error === 'no-speech' ? undefined : event.error || 'unknown';
     };
     recognition.onend = async () => {
-        const text = browserSpeechFinalSegments.join(' ').trim();
-        const error = browserSpeechError;
-        const completion = browserSpeechCompletion;
-        const dotNetRefAtEnd = browserSpeechDotNetRef;
-        const wasAborted = browserSpeechAbortRequested;
-        clearBrowserSpeechState();
-
-        if (completion) {
-            if (wasAborted || !error) {
-                completion.resolve(wasAborted ? '' : text);
-            } else {
-                completion.reject(new Error(`browser-speech-error:${error}`));
-            }
+        if (!browserSpeechStopRequested && !browserSpeechAbortRequested && !browserSpeechError) {
+            resumeBrowserSpeechAfterNaturalEnd(recognition);
             return;
         }
 
-        if (!wasAborted && dotNetRefAtEnd) {
-            try {
-                await dotNetRefAtEnd.invokeMethodAsync('OnBrowserSpeechEnded', text, error || null);
-            } catch {
-                // The Blazor circuit may close before the recognition callback returns.
-            }
-        }
+        await completeBrowserSpeech();
     };
 
     try {
@@ -256,6 +291,12 @@ export function stopBrowserSpeech() {
     return new Promise((resolve, reject) => {
         browserSpeechCompletion = { resolve, reject };
         browserSpeechStopRequested = true;
+        if (browserSpeechRestartTimeout) {
+            clearTimeout(browserSpeechRestartTimeout);
+            browserSpeechRestartTimeout = undefined;
+            void completeBrowserSpeech();
+            return;
+        }
         try {
             browserSpeechRecognition.stop();
         } catch (error) {
@@ -272,6 +313,12 @@ export function cancelBrowserSpeech() {
         browserSpeechCompletion = { resolve, reject: resolve };
         browserSpeechAbortRequested = true;
         browserSpeechStopRequested = true;
+        if (browserSpeechRestartTimeout) {
+            clearTimeout(browserSpeechRestartTimeout);
+            browserSpeechRestartTimeout = undefined;
+            void completeBrowserSpeech();
+            return;
+        }
         try {
             browserSpeechRecognition.abort();
         } catch {
@@ -281,9 +328,8 @@ export function cancelBrowserSpeech() {
     });
 }
 
-export function initializeMicrophone(levelElement, interimElement, dotNetRef) {
+export function initializeMicrophone(levelElement, dotNetRef) {
     microphoneLevelElement = levelElement;
-    microphoneInterimElement = interimElement;
     microphoneDotNetRef = dotNetRef;
     observeMicrophoneDevices();
 }
@@ -469,5 +515,4 @@ export async function disposeMicrophone() {
     microphoneDeviceChangeHandler = undefined;
     microphoneDotNetRef = undefined;
     microphoneLevelElement = undefined;
-    microphoneInterimElement = undefined;
 }

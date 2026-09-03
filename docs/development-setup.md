@@ -331,17 +331,20 @@ after transcription. The microphone quick controls select the physical input,
 language, and hold-to-record behavior; opening the controls starts the local
 input-level preview.
 
-The uploaded-audio transcription preference is intentionally separate from
-live dictation. It currently prepares the Day 13 seam only: Gemini Transcribe
-(`gemini-3.5-transcribe`) or Local Whisper. No audio attachment upload exists
-in Day 12. If `AI:ApiKey` is configured, an explicit smoke test can be run with
-a small synthetic WAV; it is never part of normal tests:
+The uploaded-audio transcription preference is separate from live dictation.
+It selects the provider for temporary conversation audio attachments: Gemini
+Transcribe (`gemini-3.5-transcribe`) or Local Whisper. Gemini accepts CRAB's
+bounded WAV, MP3, M4A, OGG, and FLAC types; Local Whisper intentionally accepts
+PCM WAV only. If `AI:ApiKey` is configured, an explicit smoke test can be run
+with a small synthetic supported audio file; it is never part of normal tests:
 
 ```powershell
-./scripts/gemini-transcribe-smoke.ps1 .\path\to\synthetic.wav
+./scripts/gemini-transcribe-smoke.ps1 .\path\to\synthetic.m4a
 ```
 
-The smoke path uses the existing `AI:ApiKey` user secret and sends bytes
-transiently to the provider. Do not use customer recordings. Gemini Developer
-API availability and content handling depend on current provider terms and
-limits; this is not a production banking privacy claim.
+The Gemini smoke path uploads bytes transiently through Gemini Files, invokes
+the Gemini Interactions API, and deletes the temporary provider file before it
+returns. CRAB retains only the process-local transcript. Do not use customer
+recordings. Gemini Developer API availability and content handling depend on
+current provider terms and limits; this is not a production banking privacy
+claim.

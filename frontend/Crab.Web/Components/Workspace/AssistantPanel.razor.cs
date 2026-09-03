@@ -103,7 +103,7 @@ public partial class AssistantPanel : IAsyncDisposable
     private bool messagesChanged;
     private MicrophoneInterop? microphone;
     private ElementReference inputLevelElement;
-    private ElementReference interimSpeechElement;
+    private ElementReference composerInputElement;
     private IReadOnlyList<MicrophoneDevice> microphones = [];
     private string? selectedMicrophone;
     private string speechLanguage = "auto";
@@ -319,7 +319,7 @@ public partial class AssistantPanel : IAsyncDisposable
             scrollInterop = new AssistantScrollInterop(Js);
             microphone = new MicrophoneInterop(Js);
             componentReference = DotNetObjectReference.Create(this);
-            await microphone.InitializeAsync(inputLevelElement, interimSpeechElement, componentReference);
+            await microphone.InitializeAsync(inputLevelElement, componentReference);
             var nearBottom = await scrollInterop.InitializeConversationScrollAsync(componentReference, messagesElement);
             showJumpToLatest = !nearBottom;
 
@@ -515,7 +515,8 @@ public partial class AssistantPanel : IAsyncDisposable
             await microphone!.StartBrowserSpeechAsync(
                 SpeechInputCatalog.BrowserLanguage(speechLanguage),
                 componentReference,
-                selectedMicrophone);
+                selectedMicrophone,
+                composerInputElement);
         }
         else
         {

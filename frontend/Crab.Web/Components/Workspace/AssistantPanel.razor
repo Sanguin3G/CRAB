@@ -274,6 +274,7 @@
                     </div>
                 }
                 <textarea id="assistant-message"
+                          @ref="composerInputElement"
                           value="@composer.Message"
                           @oninput="UpdateMessage"
                           @onkeydown="HandleComposerKeyDownAsync"
@@ -283,7 +284,10 @@
                           class="crm-assistant-input"
                            disabled="@(composer.IsInputDisabled || IsMeasurementMode)"
                            aria-describedby="assistant-message-help"></textarea>
-                <p @ref="interimSpeechElement" class="crm-assistant-speech-interim" aria-live="off" hidden></p>
+                @if (isRecording && UsesBrowserSpeech)
+                {
+                    <p class="crm-assistant-speech-live-status" role="status">Listening — your draft updates as you speak.</p>
+                }
                 <div class="crm-assistant-composer-toolbar">
                     <button type="button"
                             class="crm-assistant-tool-button crm-assistant-attachment-button"

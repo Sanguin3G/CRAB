@@ -27,6 +27,18 @@
                 </ul>
             </section>
         }
+        @if (Evidence.Attachments is { Count: > 0 })
+        {
+            <section>
+                <strong>Attachments</strong>
+                <ul>
+                    @foreach (var attachment in Evidence.Attachments)
+                    {
+                        <li @key="attachment.AttachmentId">@attachment.FileName @(attachment.IsTruncated ? "(limited)" : "")</li>
+                    }
+                </ul>
+            </section>
+        }
         @if (Evidence.Context is { } context && (context.Customer is not null || context.Opportunity is not null || context.Campaign is not null))
         {
             <section>

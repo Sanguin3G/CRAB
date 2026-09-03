@@ -4338,6 +4338,39 @@ a {
     box-shadow: 0 5px 18px rgb(22 36 36 / 0.1), 0 0 0 3px color-mix(in srgb, var(--assistant-accent) 13%, transparent);
 }
 
+.crm-assistant-active-attachments,.crm-assistant-message-attachments {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:0 0 8px;
+}
+
+.crm-assistant-attachment-chip {
+    display:inline-flex;
+    max-width:100%;
+    min-width:0;
+    align-items:center;
+    gap:5px;
+    border:1px solid var(--border-soft);
+    border-radius:999px;
+    padding:4px 7px;
+    background:var(--surface-secondary);
+    color:var(--text-muted);
+    font-size:.7rem;
+}
+
+.crm-assistant-attachment-chip>svg { width:14px; height:14px; flex:none; color:var(--assistant-accent-strong); }
+.crm-assistant-attachment-chip>span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crm-assistant-attachment-chip button { display:inline-flex; padding:1px; border:0; background:transparent; color:var(--text-subtle); cursor:pointer; }
+.crm-assistant-attachment-chip button svg { width:13px; height:13px; }
+.crm-assistant-attachment-menu { position:absolute; z-index:8; inset-block-end:48px; inset-inline-start:0; width:min(280px,calc(100vw - 44px)); border:1px solid var(--border-strong); border-radius:12px; padding:6px; background:var(--surface-primary); box-shadow:var(--shadow-surface); display:grid; gap:3px; }
+.crm-assistant-attachment-menu-item { display:grid; gap:2px; padding:9px; border-radius:8px; color:var(--text-primary); cursor:pointer; font-size:.76rem; }
+.crm-assistant-attachment-menu-item:hover,.crm-assistant-attachment-menu-item:focus-within { background:var(--surface-inset); }
+.crm-assistant-attachment-menu-item span,.crm-assistant-attachment-menu small { color:var(--text-subtle); font-size:.68rem; }
+.crm-assistant-attachment-menu small { padding:4px 9px 5px; }
+.crm-assistant-attachment-status { margin:7px 0 0; color:var(--text-muted); font-size:.72rem; }
+.crm-assistant-attachment-status.is-error { color:var(--status-danger); }
+
 .crm-assistant-input {
     display: block;
     width: 100%;

@@ -1,4 +1,5 @@
 using Crab.Api.AI;
+using Crab.Api.Attachments;
 using Crab.Api.Configuration;
 using Crab.Api.Integrations.Crm;
 using Crab.Api.Knowledge;
@@ -719,6 +720,7 @@ public sealed class CrabAgentServiceTests
             new ServiceCollection().BuildServiceProvider(),
             auditStore ?? new NullAiAuditStore(),
             new CrmContextSnapshotService(crm, loggerFactory.CreateLogger<CrmContextSnapshotService>()),
+            new ConversationAttachmentStore(TimeProvider.System),
             TimeProvider.System);
     }
 

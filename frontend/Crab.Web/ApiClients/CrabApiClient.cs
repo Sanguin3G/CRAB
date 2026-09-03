@@ -179,6 +179,32 @@ public sealed class CrabApiClient(HttpClient httpClient, DemoAuthSession authSes
         return await ReadJsonAsync<ChatResponse>(response, cancellationToken);
     }
 
+    public async Task<ConversationAttachmentUploadResponse> UploadAttachmentAsync(
+        Stream input,
+        string fileName,
+        string mimeType,
+        Guid? conversationId,
+        UploadedAudioTranscriptionProvider provider,
+        CancellationToken cancellationToken = default)
+    {
+        using var content = new MultipartFormDataContent();
+        using var file = new StreamContent(input);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(string.IsNullOrWhiteSpace(mimeType) ? "application/octet-stream" : mimeType);
+        content.Add(file, "file", fileName);
+        if (conversationId is Guid id) content.Add(new StringContent(id.ToString("D")), "conversationId");
+        content.Add(new StringContent(provider.ToString()), "provider");
+        using var response = await PostAsync("/api/chat/attachments", content, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return await ReadJsonAsync<ConversationAttachmentUploadResponse>(response, cancellationToken);
+    }
+
+    public async Task DeleteAttachmentAsync(Guid conversationId, Guid attachmentId, CancellationToken cancellationToken = default)
+    {
+        using var response = await DeleteAsync($"/api/chat/attachments/{conversationId:D}/{attachmentId:D}", cancellationToken);
+        if (response.StatusCode is System.Net.HttpStatusCode.NoContent or System.Net.HttpStatusCode.NotFound) return;
+        await EnsureSuccessAsync(response);
+    }
+
     public async Task<bool> HasConversationSessionAsync(Guid conversationId, CancellationToken cancellationToken = default)
     {
         using var response = await GetAsync($"/api/chat/sessions/{conversationId:D}", cancellationToken);

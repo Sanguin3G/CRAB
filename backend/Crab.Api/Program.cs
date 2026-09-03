@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Crab.Api.Speech;
+using Crab.Api.Attachments;
 using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,6 +53,8 @@ builder.Services.AddSingleton<ISpeechTranscriptionService, WhisperSpeechTranscri
 builder.Services.AddSingleton<IUploadedAudioTranscriptionProvider, GeminiTranscribeAudioProvider>();
 builder.Services.AddSingleton<IUploadedAudioTranscriptionProvider, LocalWhisperUploadedAudioProvider>();
 builder.Services.AddSingleton<IUploadedAudioTranscriptionService, UploadedAudioTranscriptionService>();
+builder.Services.AddSingleton<IConversationAttachmentStore, ConversationAttachmentStore>();
+builder.Services.AddSingleton<IAttachmentContentExtractor, AttachmentContentExtractor>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

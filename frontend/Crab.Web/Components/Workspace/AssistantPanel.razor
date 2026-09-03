@@ -172,6 +172,15 @@
                     <p class="crm-assistant-chat-role">@(message.IsUser ? "You" : "CRAB Assistant")</p>
                     @if (message.IsUser)
                     {
+                        @if (message.Attachments is { Count: > 0 })
+                        {
+                            <div class="crm-assistant-message-attachments" aria-label="Attachments used with this message">
+                                @foreach (var attachment in message.Attachments)
+                                {
+                                    <span @key="attachment.AttachmentId" class="crm-assistant-attachment-chip"><CrabIcon Name="@(attachment.Kind == ConversationAttachmentKind.Audio ? "microphone" : "book")" /> @attachment.FileName</span>
+                                }
+                            </div>
+                        }
                         <p class="crm-assistant-chat-text">@message.Text</p>
                     }
                     else
@@ -251,6 +260,19 @@
         <div class="crm-assistant-composer" aria-busy="@composer.IsBusy">
             <label for="assistant-message" class="crm-assistant-label">Message</label>
             <div class="crm-assistant-composer-shell" @onkeydown="HandleComposerShellKeyDownAsync">
+                @if (ConversationState.ActiveAttachments.Count > 0)
+                {
+                    <div class="crm-assistant-active-attachments" aria-label="Active temporary attachments">
+                        @foreach (var attachment in ConversationState.ActiveAttachments)
+                        {
+                            <span @key="attachment.AttachmentId" class="crm-assistant-attachment-chip">
+                                <CrabIcon Name="@(attachment.Kind == ConversationAttachmentKind.Audio ? "microphone" : "book")" />
+                                <span title="@attachment.FileName">@attachment.FileName</span>
+                                <button type="button" aria-label="Stop using @attachment.FileName" title="Temporary conversation attachment" @onclick="() => RemoveAttachmentAsync(attachment)"><CrabIcon Name="close" /></button>
+                            </span>
+                        }
+                    </div>
+                }
                 <textarea id="assistant-message"
                           value="@composer.Message"
                           @oninput="UpdateMessage"
@@ -265,11 +287,28 @@
                 <div class="crm-assistant-composer-toolbar">
                     <button type="button"
                             class="crm-assistant-tool-button crm-assistant-attachment-button"
-                            aria-label="Add attachment (coming later)"
-                            title="Attachments are planned for a later milestone"
-                            disabled>
+                            aria-label="Add attachment"
+                            aria-expanded="@attachmentMenuOpen"
+                            aria-controls="assistant-attachment-menu"
+                            title="Add temporary conversation attachment"
+                            @onclick="ToggleAttachmentMenuAsync"
+                            disabled="@(composer.IsBusy || attachmentUploading || IsMeasurementMode)">
                         <CrabIcon Name="plus" CssClass="crm-assistant-tool-icon" />
                     </button>
+                    @if (attachmentMenuOpen)
+                    {
+                        <div id="assistant-attachment-menu" class="crm-assistant-attachment-menu" role="dialog" aria-label="Add temporary conversation attachment">
+                            <label class="crm-assistant-attachment-menu-item" for="assistant-upload-audio">
+                                <strong>🎵 Upload audio</strong><span>Transcribe for this conversation</span>
+                            </label>
+                            <InputFile id="assistant-upload-audio" class="crm-sr-only" OnChange="UploadAudioAsync" accept=".wav,.mp3,.m4a,.ogg,.flac" />
+                            <label class="crm-assistant-attachment-menu-item" for="assistant-upload-document">
+                                <strong>📄 Attach document</strong><span>Temporary conversation context</span>
+                            </label>
+                            <InputFile id="assistant-upload-document" class="crm-sr-only" OnChange="UploadDocumentAsync" accept=".pdf,.txt,.md" />
+                            <small>Used only in this conversation</small>
+                        </div>
+                    }
                     <div class="crm-assistant-composer-actions">
                         <div class="crm-assistant-microphone">
                             <div class="crm-assistant-mic-cluster">
@@ -371,6 +410,14 @@
                 </div>
             </div>
             <p id="assistant-message-help" class="crm-assistant-input-help">@(IsMeasurementMode ? "Measurement mode: use the benchmark controls above." : "Ctrl/⌘ + Enter to send · Maximum 2,000 characters. Synthetic CRM data only.")</p>
+            @if (attachmentUploading)
+            {
+                <p class="crm-assistant-attachment-status" role="status">Reading or transcribing attachment…</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(attachmentError))
+            {
+                <p class="crm-assistant-attachment-status is-error" role="alert">@attachmentError</p>
+            }
         </div>
     </EditForm>
 </aside>

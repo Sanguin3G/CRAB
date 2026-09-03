@@ -34,6 +34,8 @@ public sealed class AssistantWorkspaceState
 
     public List<AssistantMessage> Messages { get; } = [];
 
+    public List<ConversationAttachmentReference> ActiveAttachments { get; } = [];
+
     private Dictionary<Guid, AssistantArtifactActionState> ArtifactActions { get; } = [];
 
     public bool IsInitialized { get; private set; }
@@ -56,6 +58,7 @@ public sealed class AssistantWorkspaceState
     {
         ConversationId = null;
         Messages.Clear();
+        ActiveAttachments.Clear();
         ArtifactActions.Clear();
         Context = null;
         ConversationProfile = preferences.DefaultModel;
@@ -72,7 +75,8 @@ public sealed class AssistantWorkspaceState
             Context,
             WorkspaceCustomer,
             Messages.ToArray(),
-            ArtifactActions.ToDictionary());
+            ArtifactActions.ToDictionary(),
+            ActiveAttachments.ToArray());
 
     public void RestoreSnapshot(AssistantWorkspaceSnapshot snapshot)
     {
@@ -83,6 +87,8 @@ public sealed class AssistantWorkspaceState
         WorkspaceCustomer = snapshot.WorkspaceCustomer;
         Messages.Clear();
         Messages.AddRange(snapshot.Messages);
+        ActiveAttachments.Clear();
+        ActiveAttachments.AddRange(snapshot.ActiveAttachments ?? []);
         ArtifactActions.Clear();
         foreach (var (artifactId, actionState) in snapshot.ArtifactActions)
         {
@@ -120,7 +126,19 @@ public sealed class AssistantWorkspaceState
 
     public void AddUserMessage(string text)
     {
-        Messages.Add(AssistantMessage.User(text, ConversationProfile, ConversationReasoning));
+        Messages.Add(AssistantMessage.User(text, ConversationProfile, ConversationReasoning, ActiveAttachments.ToArray()));
+        NotifyChanged();
+    }
+
+    public void AddActiveAttachment(ConversationAttachmentReference attachment)
+    {
+        if (ActiveAttachments.All(item => item.AttachmentId != attachment.AttachmentId)) ActiveAttachments.Add(attachment);
+        NotifyChanged();
+    }
+
+    public void RemoveActiveAttachment(Guid attachmentId)
+    {
+        ActiveAttachments.RemoveAll(item => item.AttachmentId == attachmentId);
         NotifyChanged();
     }
 
@@ -165,7 +183,8 @@ public sealed record AssistantWorkspaceSnapshot(
     CrmContextSnapshot? Context,
     WorkspaceCustomerReference? WorkspaceCustomer,
     IReadOnlyList<AssistantMessage> Messages,
-    IReadOnlyDictionary<Guid, AssistantArtifactActionState> ArtifactActions);
+    IReadOnlyDictionary<Guid, AssistantArtifactActionState> ArtifactActions,
+    IReadOnlyList<ConversationAttachmentReference>? ActiveAttachments = null);
 
 public sealed record WorkspaceCustomerReference(string Id, string FullName);
 
@@ -178,13 +197,15 @@ public sealed record AssistantMessage(
     string? ModelId,
     IReadOnlyList<ChatKnowledgeSource> Sources,
     IReadOnlyList<ChatArtifact> Artifacts,
-    ChatEvidence? Evidence)
+    ChatEvidence? Evidence,
+    IReadOnlyList<ConversationAttachmentReference>? Attachments = null)
 {
     public static AssistantMessage User(
         string text,
         CrabModelProfile modelProfile,
-        ReasoningPreference reasoning) =>
-        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null, [], [], null);
+        ReasoningPreference reasoning,
+        IReadOnlyList<ConversationAttachmentReference> attachments) =>
+        new(Guid.NewGuid(), true, text, modelProfile, reasoning, null, [], [], null, attachments);
 
     public static AssistantMessage Agent(ChatResponse response) =>
         new(

@@ -13,4 +13,7 @@ public sealed class ChatRequest
     public CrabModelProfile ModelProfile { get; init; } = CrabModelProfile.Economy;
 
     public ReasoningPreference Reasoning { get; init; } = ReasoningPreference.Automatic;
+
+    /// <summary>Opaque, temporary attachment references owned by this conversation.</summary>
+    public IReadOnlyList<Guid> AttachmentIds { get; init; } = [];
 }

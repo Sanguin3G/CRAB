@@ -1,5 +1,9 @@
 # Architecture
 
+## Day 13 temporary attachments
+
+Temporary attachments enter through `Crab.Api` multipart upload and are stored only in the process-local `ConversationAttachmentStore`, bound to the authenticated user and Agent conversation ID. Documents are extracted locally; audio is transcribed through the selected Gemini Transcribe or Local Whisper provider and raw bytes are discarded. The browser snapshot holds safe references only. Extracted text/transcripts are bounded untrusted user context for an Assistant turn, never CRM facts, approved Knowledge, RAG ingestion, browser storage, or durable history. Conversation deletion and sign-out remove the same attachment bucket.
+
 ## Implemented architecture
 
 ```mermaid
@@ -30,7 +34,12 @@ flowchart LR
     Browser -->|SpeechRecognition interim/final| Web
     Browser -->|16 kHz mono PCM WAV| API
     API --> Whisper[Local Whisper.net<br/>multilingual CPU model]
-    API -.-> GeminiSpeech[Gemini Transcribe seam<br/>Day 13 uploaded audio]
+    Web -->|multipart upload| API
+    API --> Attachments[ConversationAttachmentStore<br/>process-local extracted text/transcript]
+    Attachments --> Agent
+    Attachments --> Document[PDF / TXT / Markdown extraction]
+    Attachments --> GeminiSpeech[Gemini Transcribe]
+    Attachments --> Whisper
     Whisper --> Web
     GeminiSpeech -.-> Web
     Web --> Preferences[Browser UI preferences<br/>theme/model/speech choices]

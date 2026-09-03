@@ -4,7 +4,7 @@ CRAB means **Customer Relationship Assistant for Banking**. It is a .NET 10 mock
 
 ## Current phase
 
-Day 11.5 integration hardening is complete and the final product feature freeze
+Day 13 final prototype implementation is complete and the final feature freeze
 is active. The current live `CRAB-EVAL-v1` observation passed 25 of 26 scored
 cases (96.2%); the targeted DemoCritical profile passed 8 of 8. Context
 continuity was 10/10 and Vietnamese robustness was 8/9 in the full run. The
@@ -24,6 +24,9 @@ The current implementation includes:
 - local multilingual Whisper small speech-to-text foundation from browser
   microphone capture into the editable Assistant composer; speech never sends
   automatically;
+- temporary conversation-owned PDF, TXT, Markdown, and uploaded-audio attachments;
+- Gemini Transcribe and Local Whisper uploaded-audio routing; raw audio is discarded after transcription;
+- attachment content is process-local supplemental context only: it is not CRM, approved Knowledge, or RAG ingestion;
 
 - ASP.NET Core controller-based API;
 - Blazor Web App with global Interactive Server rendering;

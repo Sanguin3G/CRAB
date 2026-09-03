@@ -82,3 +82,11 @@ knowledge sources are explicitly synthetic demo content.
 
 All identities, CRM records, and credentials in this script are synthetic demo
 data.
+
+## Day 13 attachment proof
+
+1. As Relationship Manager, choose **+ → Attach document** and add a synthetic PDF, TXT, or Markdown meeting note.
+2. Ask CRAB to compare the note with Nguyễn Văn An's current CRM record. Show CRM and Attachment provenance together.
+3. Ask a follow-up while the compact attachment chip stays active, then remove it to stop sending it as context.
+4. If the configured provider is available, choose **+ → Upload audio**, use synthetic audio only, and ask about the resulting temporary transcript.
+5. Sign out, sign in as Intern, and verify an attachment does not grant restricted MCP opportunity access.

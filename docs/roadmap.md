@@ -7,7 +7,7 @@
 - synthetic RAG knowledge, grounded-source presentation, human-approved email,
   and persisted RM follow-ups;
 - evaluation/drafting evidence, responsive RM workstation surfaces, and an
-  explicit demo workspace session.
+  explicit demo workspace session, and temporary conversation attachments.
 
 See `docs/PROJECT_STATUS.md` for the verified implementation and
 `docs/evaluation.md` for measured evidence.
@@ -22,5 +22,5 @@ See `docs/PROJECT_STATUS.md` for the verified implementation and
 4. Broader retrieval evaluation and formal multi-RM validation of drafting
    productivity.
 
-These are post-project considerations, not active product work. The feature
-freeze remains in effect.
+These are post-project considerations, not active product work. FINAL FEATURE
+FREEZE ACTIVE.

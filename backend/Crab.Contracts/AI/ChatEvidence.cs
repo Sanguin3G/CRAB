@@ -7,7 +7,25 @@ namespace Crab.Contracts.AI;
 public sealed record ChatEvidence(
     IReadOnlyList<ChatToolObservation> ToolObservations,
     IReadOnlyList<ChatKnowledgeSource> KnowledgeSources,
-    CrmContextSnapshot? Context);
+    CrmContextSnapshot? Context,
+    IReadOnlyList<ConversationAttachmentReference>? Attachments = null);
+
+/// <summary>Safe presentation metadata for a temporary conversation attachment.</summary>
+public sealed record ConversationAttachmentReference(
+    Guid AttachmentId,
+    string FileName,
+    ConversationAttachmentKind Kind,
+    string MimeType,
+    bool IsTruncated,
+    string? TranscriptionProvider = null);
+
+public enum ConversationAttachmentKind
+{
+    Document,
+    Audio
+}
+
+public sealed record ConversationAttachmentUploadResponse(Guid ConversationId, ConversationAttachmentReference Attachment);
 
 /// <summary>
 /// A logical capability used while producing a response. Tool arguments and

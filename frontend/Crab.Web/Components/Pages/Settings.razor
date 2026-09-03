@@ -107,7 +107,7 @@
 
                 <fieldset class="crm-settings-speech-group">
                     <legend>Uploaded audio transcription</legend>
-                    <p class="crm-settings-speech-helper">Used when audio attachments are enabled.</p>
+                    <p class="crm-settings-speech-helper">Used for uploaded audio attachments.</p>
                     <label class="crm-settings-speech-option @(selectedUploadedAudioProvider == UploadedAudioTranscriptionProvider.GeminiTranscribe ? "is-selected" : "") @(geminiUnavailable ? "is-unavailable" : "")">
                         <input type="radio" name="uploaded-audio-provider" value="GeminiTranscribe"
                                checked="@(selectedUploadedAudioProvider == UploadedAudioTranscriptionProvider.GeminiTranscribe)"

@@ -9,6 +9,7 @@ using Crab.Web.Preferences;
 using Crab.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using System.Diagnostics;
 
@@ -116,6 +117,9 @@ public partial class AssistantPanel : IAsyncDisposable
     private Task? microphoneStartTask;
     private string? speechError;
     private readonly BrowserSpeechTranscriptState browserSpeechTranscript = new();
+    private bool attachmentMenuOpen;
+    private bool attachmentUploading;
+    private string? attachmentError;
 
     private bool UsesBrowserSpeech =>
         liveSpeechProvider == LiveSpeechProvider.Browser && browserSpeechCapability?.Supported == true;
@@ -761,7 +765,8 @@ public partial class AssistantPanel : IAsyncDisposable
                     ConversationId = ConversationState.ConversationId,
                     Message = message,
                     ModelProfile = ConversationState.ConversationProfile,
-                    Reasoning = ConversationState.ConversationReasoning
+                    Reasoning = ConversationState.ConversationReasoning,
+                    AttachmentIds = ConversationState.ActiveAttachments.Select(item => item.AttachmentId).ToArray()
                 },
                 lifetimeCts.Token);
 
@@ -777,8 +782,12 @@ public partial class AssistantPanel : IAsyncDisposable
         }
         catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
         {
+            if (exception.Message.Contains("temporary attachments are unavailable", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var attachment in ConversationState.ActiveAttachments.ToArray()) ConversationState.RemoveActiveAttachment(attachment.AttachmentId);
+            }
             retryMessage = message;
-            errorMessage = "The assistant could not complete that request. Your current CRM context has been preserved. Check that Crab.Api and Gemini are available, then retry.";
+            errorMessage = exception is CrabApiClientException ? exception.Message : "The assistant could not complete that request. Your current CRM context has been preserved. Check that Crab.Api and Gemini are available, then retry.";
         }
         finally
         {
@@ -1216,6 +1225,11 @@ public partial class AssistantPanel : IAsyncDisposable
         }
 
         var previousConversationId = ConversationState.ConversationId;
+        if (previousConversationId is Guid conversationId)
+        {
+            try { await CrabApiClient.DeleteConversationSessionAsync(conversationId, lifetimeCts.Token); }
+            catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException) { }
+        }
         ConversationState.StartNewConversation(Preferences.Current);
         ConversationSessionStore.Remove(previousConversationId);
         await ConversationSessionInterop.ClearAsync();
@@ -1223,6 +1237,59 @@ public partial class AssistantPanel : IAsyncDisposable
         errorMessage = null;
         retryMessage = null;
         await InvokeAsync(StateHasChanged);
+    }
+
+    private Task ToggleAttachmentMenuAsync()
+    {
+        attachmentMenuOpen = !attachmentMenuOpen;
+        attachmentError = null;
+        return Task.CompletedTask;
+    }
+
+    private Task UploadDocumentAsync(InputFileChangeEventArgs args) => UploadAttachmentAsync(args.File);
+
+    private Task UploadAudioAsync(InputFileChangeEventArgs args) => UploadAttachmentAsync(args.File);
+
+    private async Task UploadAttachmentAsync(IBrowserFile file)
+    {
+        if (attachmentUploading || IsMeasurementMode) return;
+        attachmentUploading = true;
+        attachmentError = null;
+        attachmentMenuOpen = false;
+        try
+        {
+            await Preferences.EnsureLoadedAsync();
+            await using var input = file.OpenReadStream(5 * 1024 * 1024, lifetimeCts.Token);
+            var response = await CrabApiClient.UploadAttachmentAsync(
+                input,
+                file.Name,
+                file.ContentType,
+                ConversationState.ConversationId,
+                Preferences.Current.UploadedAudioTranscriptionProvider,
+                lifetimeCts.Token);
+            ConversationState.SetConversationId(response.ConversationId);
+            ConversationState.AddActiveAttachment(response.Attachment);
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or IOException)
+        {
+            attachmentError = exception.Message;
+        }
+        finally
+        {
+            attachmentUploading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task RemoveAttachmentAsync(ConversationAttachmentReference attachment)
+    {
+        var wasUsed = ConversationState.Messages.Any(message => message.Attachments?.Any(item => item.AttachmentId == attachment.AttachmentId) == true);
+        ConversationState.RemoveActiveAttachment(attachment.AttachmentId);
+        if (!wasUsed && ConversationState.ConversationId is Guid conversationId)
+        {
+            try { await CrabApiClient.DeleteAttachmentAsync(conversationId, attachment.AttachmentId, lifetimeCts.Token); }
+            catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException) { }
+        }
     }
 
     private static string ProfileLabel(CrabModelProfile profile) => CrabModelProfileCatalog.Label(profile);

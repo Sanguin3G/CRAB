@@ -1,5 +1,9 @@
 # CRAB Project Status
 
+## Day 13 final prototype implementation
+
+Temporary conversation attachments are implemented: PDF, TXT, Markdown, and selected uploaded audio are processed in `Crab.Api`, then retained only as bounded process-local extracted text or transcripts tied to an authenticated user and conversation. Browser snapshots retain safe attachment references, not content. Attachments are untrusted supplemental material, not CRM, approved Knowledge, or RAG ingestion. New Conversation and sign-out delete the server conversation and its attachment bucket. Gemini Transcribe and Local Whisper reuse the Day 12 uploaded-audio provider preference; raw upload bytes are discarded after transcription. FINAL FEATURE FREEZE ACTIVE.
+
 ## Last inspected
 
 2026-08-28. This status reflects the verified Day 12 authentication,

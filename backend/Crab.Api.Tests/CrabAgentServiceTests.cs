@@ -26,7 +26,7 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(new ChatRequest { Message = "  " }));
+        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(new ChatRequest { Message = "  " }, "rm-demo-01", RelationshipManagerToken));
 
         Assert.Empty(chatClient.Calls);
     }
@@ -37,12 +37,12 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        var first = await service.SendAsync(new ChatRequest { Message = "Xin chào" });
+        var first = await service.SendAsync(new ChatRequest { Message = "Xin chào" }, "rm-demo-01", RelationshipManagerToken);
         var second = await service.SendAsync(new ChatRequest
         {
             ConversationId = first.ConversationId,
             Message = "Bạn còn nhớ tôi không?"
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.NotEqual(Guid.Empty, first.ConversationId);
         Assert.Equal(first.ConversationId, second.ConversationId);
@@ -96,7 +96,7 @@ public sealed class CrabAgentServiceTests
         var options = new AiOptions();
 
         Assert.Equal("gemini-3.5-flash-lite", options.ResolveModel(CrabModelProfile.Economy));
-        Assert.Equal("gemini-3.6-flash", options.ResolveModel(CrabModelProfile.Demo));
+        Assert.Equal("gemini-4-hydrogen", options.ResolveModel(CrabModelProfile.Demo));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class CrabAgentServiceTests
         {
             Message = "Phân tích ngắn gọn.",
             Reasoning = ReasoningPreference.Medium
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.NotNull(chatClient.LastOptions?.Reasoning);
         Assert.Equal(ReasoningEffort.Medium, chatClient.LastOptions.Reasoning.Effort);
@@ -122,7 +122,7 @@ public sealed class CrabAgentServiceTests
         var service = CreateService(chatClient);
 
         var exception = await Assert.ThrowsAsync<AiProviderException>(() =>
-            service.SendAsync(new ChatRequest { Message = "Xin chào" }));
+            service.SendAsync(new ChatRequest { Message = "Xin chào" }, "rm-demo-01", RelationshipManagerToken));
 
         Assert.Equal("The AI provider could not complete the request.", exception.Message);
     }
@@ -168,7 +168,7 @@ public sealed class CrabAgentServiceTests
         var response = await service.SendAsync(new ChatRequest
         {
             Message = "Cho tôi xem Nguyễn Văn An."
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.True(chatClient.FunctionCallIssued);
         Assert.Equal("Nguyễn Văn An", crmClient.LastSearchQuery);
@@ -182,7 +182,7 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        await service.SendAsync(new ChatRequest { Message = "Xin chào" });
+        await service.SendAsync(new ChatRequest { Message = "Xin chào" }, "rm-demo-01", RelationshipManagerToken);
 
         var toolNames = chatClient.LastOptions!.Tools!
             .OfType<AIFunction>()
@@ -229,7 +229,7 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        await service.SendAsync(new ChatRequest { Message = "How does the Work Rail work?" });
+        await service.SendAsync(new ChatRequest { Message = "How does the Work Rail work?" }, "rm-demo-01", RelationshipManagerToken);
 
         var instructions = chatClient.LastOptions!.Instructions;
 
@@ -492,7 +492,7 @@ public sealed class CrabAgentServiceTests
         var response = await service.SendAsync(new ChatRequest
         {
             Message = "Cơ hội bảo hiểm đó phù hợp không?"
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         var source = Assert.Single(response.Sources!);
         Assert.Equal("Demo Insurance Suitability Guidance", source.Title);
@@ -522,12 +522,12 @@ public sealed class CrabAgentServiceTests
         };
         var service = CreateService(new KnowledgeToolCallingChatClient(), knowledgeSearch: knowledgeSearch);
 
-        var first = await service.SendAsync(new ChatRequest { Message = "Cơ hội bảo hiểm đó phù hợp không?" });
+        var first = await service.SendAsync(new ChatRequest { Message = "Cơ hội bảo hiểm đó phù hợp không?" }, "rm-demo-01", RelationshipManagerToken);
         var second = await service.SendAsync(new ChatRequest
         {
             ConversationId = first.ConversationId,
             Message = "Cảm ơn."
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.NotEmpty(first.Sources!);
         Assert.Empty(second.Sources!);
@@ -542,7 +542,7 @@ public sealed class CrabAgentServiceTests
     {
         var service = CreateService(new ProductivityToolCallingChatClient(toolName, arguments));
 
-        var response = await service.SendAsync(new ChatRequest { Message = "Prepare an RM work product." });
+        var response = await service.SendAsync(new ChatRequest { Message = "Prepare an RM work product." }, "rm-demo-01", RelationshipManagerToken);
 
         var artifact = Assert.Single(response.Artifacts!);
         Assert.IsType(artifactType, artifact);
@@ -552,10 +552,14 @@ public sealed class CrabAgentServiceTests
     [Fact]
     public async Task Context_snapshot_uses_the_current_server_owned_customer_reference()
     {
-        var service = CreateService(new ToolCallingChatClient());
+        var crm = new FakeCrmClient();
+        var service = CreateService(new ToolCallingChatClient(), crm);
 
-        var response = await service.SendAsync(new ChatRequest { Message = "Cho tÃ´i xem Nguyá»…n VÄƒn An." });
+        var response = await service.SendAsync(new ChatRequest { Message = "Cho tôi xem Nguyễn Văn An." }, "rm-demo-01", RelationshipManagerToken);
 
+        // Every MCP call, including the display-only context lookup, runs as the signed-in user.
+        Assert.Contains(CrmToolNames.GetCustomer, crm.McpToolCalls);
+        Assert.All(crm.McpBearerTokens, token => Assert.Equal(RelationshipManagerToken, token));
         Assert.NotNull(response.Context);
         Assert.Equal("CUS-001", response.Context.Customer!.Id);
         Assert.False(string.IsNullOrWhiteSpace(response.Context.Customer.DisplayName));
@@ -585,7 +589,7 @@ public sealed class CrabAgentServiceTests
         var auditStore = new RecordingAiAuditStore();
         var service = CreateService(new ToolCallingChatClient(), auditStore: auditStore);
 
-        await service.SendAsync(new ChatRequest { Message = "Cho tôi xem Nguyễn Văn An." });
+        await service.SendAsync(new ChatRequest { Message = "Cho tôi xem Nguyễn Văn An." }, "rm-demo-01", RelationshipManagerToken);
 
         var toolAudit = Assert.Single(auditStore.Events, auditEvent => auditEvent.EventType == "mcp_tool");
         Assert.Equal("search_customer", toolAudit.ToolName);
@@ -690,7 +694,7 @@ public sealed class CrabAgentServiceTests
             Message = "Cho tôi xem Nguyễn Văn An.",
             ModelProfile = CrabModelProfile.Economy,
             Reasoning = ReasoningPreference.Automatic
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         var evidence = Assert.IsType<ChatEvidence>(response.Evidence);
         var tool = Assert.Single(evidence.ToolObservations);
@@ -721,6 +725,7 @@ public sealed class CrabAgentServiceTests
             auditStore ?? new NullAiAuditStore(),
             new CrmContextSnapshotService(crm, loggerFactory.CreateLogger<CrmContextSnapshotService>()),
             new ConversationAttachmentStore(TimeProvider.System),
+            new DemoToolAuthorizationPolicy(),
             TimeProvider.System);
     }
 
@@ -729,6 +734,8 @@ public sealed class CrabAgentServiceTests
 
     private static string CreateRoleToken(string role) => new JwtSecurityTokenHandler().WriteToken(
         new JwtSecurityToken(claims: [new Claim(ClaimTypes.Role, role)]));
+
+    private static readonly string RelationshipManagerToken = CreateRoleToken(DemoRoles.RelationshipManager);
 
     public static IEnumerable<object[]> ProductivityArtifacts()
     {
@@ -983,6 +990,8 @@ public sealed class CrabAgentServiceTests
 
         public List<string> McpToolCalls { get; } = [];
 
+        public List<string?> McpBearerTokens { get; } = [];
+
         public Task<IReadOnlySet<string>> GetToolNamesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlySet<string>>(
                 new HashSet<string>(
@@ -1001,9 +1010,11 @@ public sealed class CrabAgentServiceTests
         public async Task<string> CallToolAsync(
             string toolName,
             IReadOnlyDictionary<string, object?> arguments,
+            string? bearerToken,
             CancellationToken cancellationToken = default)
         {
             McpToolCalls.Add(toolName);
+            McpBearerTokens.Add(bearerToken);
 
             if (McpFailure is not null)
             {

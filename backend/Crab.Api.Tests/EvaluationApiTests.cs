@@ -51,7 +51,7 @@ public sealed class EvaluationApiTests
     }
 
     private static WebApplicationFactory<Program> CreateFactory(EvaluationReport? report) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        CrabApiFactory.Create(builder =>
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IEvaluationReportReader>();

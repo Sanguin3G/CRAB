@@ -22,7 +22,7 @@ public sealed class CustomersController(ICrmClient crmClient, DemoToolAuthorizat
         [FromQuery] int limit = 25,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "search_customer"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.SearchCustomer))
         {
             return Forbid();
         }
@@ -62,7 +62,7 @@ public sealed class CustomersController(ICrmClient crmClient, DemoToolAuthorizat
         string customerId,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "get_customer"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.GetCustomer))
         {
             return Forbid();
         }

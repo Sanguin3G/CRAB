@@ -1,3 +1,4 @@
+using Crab.Api.Auth;
 using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Agents.AI;
@@ -18,23 +19,23 @@ public sealed class CrmAgentTools(
     [
         AIFunctionFactory.Create(
             SearchCustomerAsync,
-            name: "search_customer",
+            name: CrmToolNames.SearchCustomer,
             description: "Search the CRM for a synthetic customer by customer ID or name. Use this for customer facts; never invent a customer record."),
         AIFunctionFactory.Create(
             GetCustomerAsync,
-            name: "get_customer",
+            name: CrmToolNames.GetCustomer,
             description: "Retrieve the current CRM profile for a known customer ID. Use this when the RM provides or confirms a customer ID."),
         AIFunctionFactory.Create(
             GetCustomerInteractionsAsync,
-            name: "get_customer_interactions",
+            name: CrmToolNames.GetCustomerInteractions,
             description: "Retrieve recent CRM interactions for a customer. Pass a customer ID, or leave it empty when the active customer is already established in this conversation."),
         AIFunctionFactory.Create(
             GetCustomerOpportunitiesAsync,
-            name: "get_customer_opportunities",
+            name: CrmToolNames.GetCustomerOpportunities,
             description: "Retrieve current sales opportunities for a CRM customer. Optionally filter by product type such as Insurance to resolve an opportunity reference. Pass a customer ID, or leave it empty when the active customer is already established in this conversation."),
         AIFunctionFactory.Create(
             GetCustomerCampaignsAsync,
-            name: "get_customer_campaigns",
+            name: CrmToolNames.GetCustomerCampaigns,
             description: "Retrieve campaigns associated with or targeting a CRM customer. Pass a customer ID, or leave it empty when the active customer is already established in this conversation.")
     ];
 
@@ -43,7 +44,7 @@ public sealed class CrmAgentTools(
         string query,
         CancellationToken cancellationToken = default)
     {
-        LogTool("search_customer");
+        LogTool(CrmToolNames.SearchCustomer);
 
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -51,7 +52,7 @@ public sealed class CrmAgentTools(
         }
 
         var result = await crmMcpClient.CallToolAsync(
-            "search_customer",
+            CrmToolNames.SearchCustomer,
             new Dictionary<string, object?> { ["query"] = query.Trim() },
             bearerToken,
             cancellationToken);
@@ -70,7 +71,7 @@ public sealed class CrmAgentTools(
         }
 
         var result = await crmMcpClient.CallToolAsync(
-            "get_customer",
+            CrmToolNames.GetCustomer,
             new Dictionary<string, object?> { ["customerId"] = customerId.Trim() },
             bearerToken,
             cancellationToken);
@@ -91,7 +92,7 @@ public sealed class CrmAgentTools(
         }
 
         return await crmMcpClient.CallToolAsync(
-            "get_customer_interactions",
+            CrmToolNames.GetCustomerInteractions,
             new Dictionary<string, object?> { ["customerId"] = resolvedCustomerId },
             bearerToken,
             cancellationToken);
@@ -117,7 +118,7 @@ public sealed class CrmAgentTools(
         }
 
         var result = await crmMcpClient.CallToolAsync(
-            "get_customer_opportunities",
+            CrmToolNames.GetCustomerOpportunities,
             arguments,
             bearerToken,
             cancellationToken);
@@ -130,7 +131,7 @@ public sealed class CrmAgentTools(
         string? customerId = null,
         CancellationToken cancellationToken = default)
     {
-        LogTool("get_customer_campaigns");
+        LogTool(CrmToolNames.GetCustomerCampaigns);
         var resolvedCustomerId = ResolveCustomerId(customerId);
 
         if (resolvedCustomerId is null)
@@ -139,7 +140,7 @@ public sealed class CrmAgentTools(
         }
 
         var result = await crmMcpClient.CallToolAsync(
-            "get_customer_campaigns",
+            CrmToolNames.GetCustomerCampaigns,
             new Dictionary<string, object?> { ["customerId"] = resolvedCustomerId },
             bearerToken,
             cancellationToken);

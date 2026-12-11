@@ -20,7 +20,7 @@ public sealed class AuthorizationApiTests
         await using var factory = new AuthorizationWebApplicationFactory();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/customers?query=CUS-001");
-        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
 
         using var response = await client.SendAsync(request);
 
@@ -64,13 +64,13 @@ public sealed class AuthorizationApiTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", result!.Token);
     }
 
-    private sealed class AuthorizationWebApplicationFactory : WebApplicationFactory<Program>
+    private sealed class AuthorizationWebApplicationFactory : CrabApiFactory
     {
         public AuthorizationCrmClient CrmClient { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            builder.UseEnvironment("Testing");
+            base.ConfigureWebHost(builder);
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<ICrmClient>();

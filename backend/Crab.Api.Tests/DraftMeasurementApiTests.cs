@@ -154,7 +154,7 @@ public sealed class DraftMeasurementApiTests
     }
 
     private static WebApplicationFactory<Program> CreateFactory(StubDraftMeasurementService service) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        CrabApiFactory.Create(builder =>
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IDraftMeasurementService>();

@@ -40,6 +40,7 @@ public sealed class GeminiChatClientFactory(
                 .AsIChatClient()
                 .AsBuilder()
                 .UseFunctionInvocation()
+                .Use(inner => new TransientRetryChatClient(inner, logger))
                 .Build();
 
             chatClient = new AuditingChatClient(

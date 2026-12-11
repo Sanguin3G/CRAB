@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Crab.Api.Configuration;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
@@ -9,9 +10,14 @@ public sealed class McpCrmClient(
     IOptions<McpCrmOptions> options,
     ILoggerFactory loggerFactory) : ICrmMcpClient, IAsyncDisposable
 {
+    // One connection per bearer token (the MCP server authorizes by token). Tokens expire,
+    // so keep only the most recent few instead of growing with every sign-in.
+    private const int MaxCachedConnections = 16;
+
     private readonly McpCrmOptions options = options.Value;
     private readonly SemaphoreSlim connectionGate = new(1, 1);
-    private readonly Dictionary<string, McpConnection> connections = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, McpConnection> connections = new(StringComparer.Ordinal);
+    private readonly Queue<string> connectionOrder = new();
 
     public async Task<IReadOnlySet<string>> GetToolNamesAsync(CancellationToken cancellationToken = default)
     {
@@ -37,12 +43,6 @@ public sealed class McpCrmClient(
             throw new McpCrmException("The CRM MCP server could not be reached for a health probe.", exception);
         }
     }
-
-    public async Task<string> CallToolAsync(
-        string toolName,
-        IReadOnlyDictionary<string, object?> arguments,
-        CancellationToken cancellationToken = default)
-        => await CallToolAsync(toolName, arguments, null, cancellationToken);
 
     public async Task<string> CallToolAsync(
         string toolName,
@@ -128,7 +128,14 @@ public sealed class McpCrmClient(
                     client,
                     transport,
                     tools.ToDictionary(tool => tool.Name, StringComparer.Ordinal));
+                if (connections.Count >= MaxCachedConnections && connectionOrder.TryDequeue(out var oldestKey) &&
+                    connections.TryRemove(oldestKey, out var oldest))
+                {
+                    await oldest.DisposeAsync();
+                }
+
                 connections[cacheKey] = connection;
+                connectionOrder.Enqueue(cacheKey);
                 return connection;
             }
             catch

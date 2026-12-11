@@ -37,11 +37,11 @@ public sealed class AssistantSessionApiTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", result!.Token);
     }
 
-    private sealed class SessionWebApplicationFactory(Guid conversationId) : WebApplicationFactory<Program>
+    private sealed class SessionWebApplicationFactory(Guid conversationId) : CrabApiFactory
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            builder.UseEnvironment("Testing");
+            base.ConfigureWebHost(builder);
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<ICrabAgentService>();
@@ -54,14 +54,14 @@ public sealed class AssistantSessionApiTests
     {
         private bool exists = true;
 
-        public Task<ChatResponse> SendAsync(ChatRequest request, CancellationToken cancellationToken = default) =>
+        public Task<ChatResponse> SendAsync(ChatRequest request, string userId, string bearerToken, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public Task<Guid> EnsureConversationAsync(string userId, string bearerToken, CancellationToken cancellationToken = default) =>
+            Task.FromResult(conversationId);
 
         public Task<CrmConversationContext?> GetConversationContextAsync(Guid requestedConversationId, CancellationToken cancellationToken = default) =>
             Task.FromResult<CrmConversationContext?>(null);
-
-        public Task<bool> HasConversationAsync(Guid requestedConversationId) =>
-            Task.FromResult(exists && requestedConversationId == conversationId);
 
         public Task<bool> HasConversationAsync(Guid requestedConversationId, string userId) =>
             Task.FromResult(exists && requestedConversationId == conversationId && userId == ownerId);

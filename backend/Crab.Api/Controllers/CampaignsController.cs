@@ -18,7 +18,7 @@ public sealed class CampaignsController(ICrmClient crmClient, DemoToolAuthorizat
     public async Task<ActionResult<IReadOnlyList<CampaignSummary>>> GetAll(
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "get_customer_campaigns"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.GetCustomerCampaigns))
         {
             return Forbid();
         }
@@ -35,7 +35,7 @@ public sealed class CampaignsController(ICrmClient crmClient, DemoToolAuthorizat
         string campaignId,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "get_customer_campaigns"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.GetCustomerCampaigns))
         {
             return Forbid();
         }

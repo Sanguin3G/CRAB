@@ -20,7 +20,7 @@ public sealed class CustomerInteractionsController(ICrmClient crmClient, DemoToo
         string customerId,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "get_customer_interactions"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.GetCustomerInteractions))
         {
             return Forbid();
         }

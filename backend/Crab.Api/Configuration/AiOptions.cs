@@ -36,7 +36,7 @@ public sealed class AiOptions
     {
         public string Economy { get; init; } = "gemini-3.5-flash-lite";
 
-        public string Demo { get; init; } = "gemini-3.6-flash";
+        public string Demo { get; init; } = "gemini-4-hydrogen";
     }
 
     public sealed class AiPostgresOptions

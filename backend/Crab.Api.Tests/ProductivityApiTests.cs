@@ -206,7 +206,7 @@ public sealed class ProductivityApiTests
         RecordingReminderService? reminderService = null,
         RecordingAuditStore? auditStore = null,
         RecordingEmailActionStore? emailActionStore = null) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        CrabApiFactory.Create(builder =>
             builder.ConfigureServices(services =>
             {
                 if (emailSender is not null)

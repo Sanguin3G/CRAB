@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Crab.Api.Tests;
 
-public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ApiSmokeTests : IClassFixture<CrabApiFactory>
 {
     private readonly HttpClient client;
 
-    public ApiSmokeTests(WebApplicationFactory<Program> factory)
+    public ApiSmokeTests(CrabApiFactory factory)
     {
         client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {

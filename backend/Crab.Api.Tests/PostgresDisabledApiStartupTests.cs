@@ -9,8 +9,7 @@ public sealed class PostgresDisabledApiStartupTests
     [Fact]
     public async Task Api_starts_when_optional_postgres_is_disabled()
     {
-        using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder => builder.ConfigureAppConfiguration(
+        using var factory = CrabApiFactory.Create(builder => builder.ConfigureAppConfiguration(
                 (_, configuration) => configuration.AddInMemoryCollection(
                 [
                     new KeyValuePair<string, string?>("AI:Postgres:Enabled", "false"),

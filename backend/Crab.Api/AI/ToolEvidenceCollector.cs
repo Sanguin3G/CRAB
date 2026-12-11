@@ -16,8 +16,7 @@ public sealed class ToolEvidenceCollector
     {
         var kind = toolName switch
         {
-            "search_customer" or "get_customer" or "get_customer_interactions" or
-            "get_customer_opportunities" or "get_customer_campaigns" => ChatToolKind.McpCrm,
+            _ when Auth.CrmToolNames.IsCrmTool(toolName) => ChatToolKind.McpCrm,
             "search_knowledge" => ChatToolKind.Knowledge,
             _ => ChatToolKind.Presentation
         };

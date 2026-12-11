@@ -1,3 +1,4 @@
+using System.Globalization;
 using Crab.Web.ApiClients;
 using Crab.Web.Configuration;
 using Crab.Web.Components;
@@ -39,6 +40,18 @@ builder.Services.AddHttpClient<CrabApiClient>(client =>
 });
 
 var app = builder.Build();
+
+// The UI is English; keep dates and numbers independent of the server's OS locale.
+var uiCulture = CultureInfo.GetCultureInfo("en-GB");
+CultureInfo.DefaultThreadCurrentCulture = uiCulture;
+CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
+app.UseRequestLocalization(options =>
+{
+    options.SetDefaultCulture(uiCulture.Name);
+    options.SupportedCultures = [uiCulture];
+    options.SupportedUICultures = [uiCulture];
+    options.RequestCultureProviders.Clear();
+});
 
 if (!app.Environment.IsDevelopment())
 {

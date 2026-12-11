@@ -20,7 +20,7 @@ public sealed class CustomerCampaignsController(ICrmClient crmClient, DemoToolAu
         string customerId,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "get_customer_campaigns"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.GetCustomerCampaigns))
         {
             return Forbid();
         }

@@ -16,11 +16,11 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Crab.Api.Tests;
 
-public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class AuthAndSpeechApiTests : IClassFixture<CrabApiFactory>
 {
     private readonly HttpClient client;
 
-    public AuthAndSpeechApiTests(WebApplicationFactory<Program> factory) => client = factory.CreateClient();
+    public AuthAndSpeechApiTests(CrabApiFactory factory) => client = factory.CreateClient();
 
     [Theory]
     [InlineData("rm-demo", "Relationship Manager")]
@@ -53,7 +53,7 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         var tamperedToken = validToken[..^1] + (validToken[^1] == 'x' ? 'y' : 'x');
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tamperedToken);
-        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
 
         using var response = await client.SendAsync(request);
 
@@ -65,7 +65,7 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", CreateLoginToken(DateTime.UtcNow.AddMinutes(-10)));
-        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
 
         using var response = await client.SendAsync(request);
 
@@ -79,7 +79,7 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         {
             Content = new MultipartFormDataContent()
         };
-        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -88,7 +88,7 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
     public async Task Anonymous_speech_status_request_is_rejected()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/speech/status");
-        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
 
         using var response = await client.SendAsync(request);
 
@@ -102,7 +102,7 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         {
             Content = JsonContent.Create(new GeminiLiveTokenRequest("auto"))
         };
-        request.Headers.Add("X-Crab-Test-Anonymous", "true");
+        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
 
         using var response = await client.SendAsync(request);
 
@@ -309,14 +309,14 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<WebApplicationFactory<
         return wav;
     }
 
-    private sealed class SpeechWebApplicationFactory : WebApplicationFactory<Program>
+    private sealed class SpeechWebApplicationFactory : CrabApiFactory
     {
         public FakeSpeechTranscriptionService TranscriptionService { get; } = new();
         public FakeGeminiLiveTokenService LiveTokenService { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            builder.UseEnvironment("Testing");
+            base.ConfigureWebHost(builder);
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {

@@ -23,6 +23,7 @@ public sealed class CrabAgentService(
     IAiAuditStore auditStore,
     CrmContextSnapshotService contextSnapshotService,
     IConversationAttachmentStore attachmentStore,
+    DemoToolAuthorizationPolicy toolPolicy,
     TimeProvider timeProvider) : ICrabAgentService
 {
     private const int MaxMessageLength = 2000;
@@ -30,7 +31,7 @@ public sealed class CrabAgentService(
     private const int MaxCombinedAttachmentCharacters = 60_000;
     private const string AgentInstructions = """
         Bạn là CRAB Assistant, copilot cho Relationship Manager của Bank A.
-        Trả lời chủ yếu bằng tiếng Việt và hiểu cách diễn đạt tự nhiên trong nghiệp vụ ngân hàng Việt Nam.
+        Trả lời bằng ngôn ngữ mà Relationship Manager đang dùng (mặc định là tiếng Việt) và hiểu cách diễn đạt tự nhiên trong nghiệp vụ ngân hàng Việt Nam. Reply in English when the RM writes in English.
         Dùng các công cụ CRM cho dữ kiện khách hàng, cơ hội, tương tác và chiến dịch; không tự bịa hoặc suy đoán dữ liệu CRM.
         Phân biệt rõ thông tin đã biết với thông tin chưa có hoặc không thể truy cập.
         Không nói rằng một hành động đã xảy ra nếu chưa có công cụ xác nhận.
@@ -76,11 +77,6 @@ public sealed class CrabAgentService(
 
     public async Task<ContractChatResponse> SendAsync(
         ChatRequest request,
-        CancellationToken cancellationToken = default)
-        => await SendCoreAsync(request, "legacy-demo-user", null, DemoRoles.RelationshipManager, cancellationToken);
-
-    public async Task<ContractChatResponse> SendAsync(
-        ChatRequest request,
         string userId,
         string bearerToken,
         CancellationToken cancellationToken = default)
@@ -101,7 +97,7 @@ public sealed class CrabAgentService(
     private async Task<ContractChatResponse> SendCoreAsync(
         ChatRequest request,
         string userId,
-        string? bearerToken,
+        string bearerToken,
         string role,
         CancellationToken cancellationToken)
     {
@@ -162,10 +158,10 @@ public sealed class CrabAgentService(
                         timeProvider).CreateTools())
                     .ToList();
 
-                var allowedTools = new DemoToolAuthorizationPolicy().GetAllowedTools(role);
+                var allowedTools = toolPolicy.GetAllowedTools(role);
                 sessionEntry.Tools = sessionEntry.Tools
                     .Where(tool => tool is not AIFunction function ||
-                                   !IsCrmMcpTool(function.Name) ||
+                                   !CrmToolNames.IsCrmTool(function.Name) ||
                                    allowedTools.Contains(function.Name))
                     .ToList();
             }
@@ -210,7 +206,7 @@ public sealed class CrabAgentService(
                 request.Reasoning,
                 stopwatch.ElapsedMilliseconds);
 
-            var context = await contextSnapshotService.BuildAsync(sessionEntry.Session, cancellationToken);
+            var context = await contextSnapshotService.BuildAsync(sessionEntry.Session, bearerToken, cancellationToken);
 
             return new ContractChatResponse(
                 conversationId,
@@ -279,9 +275,6 @@ public sealed class CrabAgentService(
             sessionEntry.Gate.Release();
         }
     }
-
-    public Task<bool> HasConversationAsync(Guid conversationId) =>
-        HasConversationAsync(conversationId, "legacy-demo-user");
 
     public Task<bool> HasConversationAsync(Guid conversationId, string userId) =>
         Task.FromResult(conversationId != Guid.Empty && sessions.TryGetValue(conversationId, out var entry) && entry.UserId == userId);
@@ -417,7 +410,7 @@ public sealed class CrabAgentService(
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
-                    IsCrmMcpTool(toolName) ? "mcp_tool" : "tool",
+                    CrmToolNames.IsCrmTool(toolName) ? "mcp_tool" : "tool",
                     DateTimeOffset.UtcNow,
                     ToolName: toolName,
                     DurationMs: stopwatch.ElapsedMilliseconds,
@@ -438,7 +431,7 @@ public sealed class CrabAgentService(
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
-                    IsCrmMcpTool(toolName) ? "mcp_tool" : "tool",
+                    CrmToolNames.IsCrmTool(toolName) ? "mcp_tool" : "tool",
                     DateTimeOffset.UtcNow,
                     ToolName: toolName,
                     DurationMs: stopwatch.ElapsedMilliseconds,
@@ -479,13 +472,6 @@ public sealed class CrabAgentService(
         }
     }
 
-    private static bool IsCrmMcpTool(string toolName) => toolName is
-        "search_customer" or
-        "get_customer" or
-        "get_customer_interactions" or
-        "get_customer_opportunities" or
-        "get_customer_campaigns";
-
     private static ReasoningOptions? ToReasoningOptions(ReasoningPreference preference) =>
         preference switch
         {
@@ -497,7 +483,7 @@ public sealed class CrabAgentService(
             _ => throw new ArgumentOutOfRangeException(nameof(preference), preference, "Unsupported reasoning preference.")
         };
 
-    private sealed class SessionEntry(string userId = "legacy-demo-user", string role = DemoRoles.RelationshipManager)
+    private sealed class SessionEntry(string userId, string role)
     {
         public string UserId { get; } = userId;
 

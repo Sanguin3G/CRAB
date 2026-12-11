@@ -6,7 +6,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using ContractChatResponse = Crab.Contracts.AI.ChatResponse;
-using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using System.Security.Claims;
 using Crab.Api.Attachments;
 
@@ -23,6 +23,7 @@ public sealed class CrabAgentService(
     IAiAuditStore auditStore,
     CrmContextSnapshotService contextSnapshotService,
     IConversationAttachmentStore attachmentStore,
+    DemoToolAuthorizationPolicy toolPolicy,
     TimeProvider timeProvider) : ICrabAgentService
 {
     private const int MaxMessageLength = 2000;
@@ -30,7 +31,7 @@ public sealed class CrabAgentService(
     private const int MaxCombinedAttachmentCharacters = 60_000;
     private const string AgentInstructions = """
         Bạn là CRAB Assistant, copilot cho Relationship Manager của Bank A.
-        Trả lời chủ yếu bằng tiếng Việt và hiểu cách diễn đạt tự nhiên trong nghiệp vụ ngân hàng Việt Nam.
+        Trả lời bằng ngôn ngữ mà Relationship Manager đang dùng (mặc định là tiếng Việt) và hiểu cách diễn đạt tự nhiên trong nghiệp vụ ngân hàng Việt Nam. Reply in English when the RM writes in English.
         Dùng các công cụ CRM cho dữ kiện khách hàng, cơ hội, tương tác và chiến dịch; không tự bịa hoặc suy đoán dữ liệu CRM.
         Phân biệt rõ thông tin đã biết với thông tin chưa có hoặc không thể truy cập.
         Không nói rằng một hành động đã xảy ra nếu chưa có công cụ xác nhận.
@@ -38,6 +39,43 @@ public sealed class CrabAgentService(
         Khi cần dữ kiện CRM, hãy gọi công cụ CRM thay vì yêu cầu người dùng lặp lại mã khách hàng nếu ngữ cảnh hiện tại đã có khách hàng đang hoạt động.
         Trả lời ngắn gọn, thực tế và phù hợp với công việc CRM. Ưu tiên thông tin có ích cho quyết định, trạng thái hiện tại và bước tiếp theo; chỉ nêu mã nội bộ khi cần để phân biệt dữ kiện.
         """;
+
+    // The base instructions are Vietnamese, which pulls smaller models towards Vietnamese replies.
+    // An explicit per-turn hint keeps English conversations in English.
+    internal const string EnglishTurnInstructions =
+        "Language for this turn: the RM wrote in English. Write the entire reply in English, " +
+        "including headings, work-product titles, and email drafts. Keep customer names and CRM values unchanged.";
+
+    // Words that are unambiguous in English and do not occur as plain-ASCII Vietnamese words or names.
+    private static readonly HashSet<string> EnglishMarkerWords = new(StringComparer.Ordinal)
+    {
+        "the", "is", "are", "what", "show", "me", "his", "her", "their", "for", "of", "and",
+        "please", "you", "with", "about", "which", "how", "does", "next", "best", "draft",
+    };
+
+    /// <summary>
+    /// True when most lower-case words are plain ASCII and at least one common English word appears.
+    /// Vietnamese names with diacritics (e.g. "Nguyễn Văn An") do not tip the balance.
+    /// </summary>
+    internal static bool IsLikelyEnglish(string message)
+    {
+        var words = message
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.Trim('.', ',', '?', '!', ':', ';', '"', '\'', '(', ')'))
+            .Where(word => word.Any(char.IsLetter))
+            .ToArray();
+        if (words.Length < 2)
+        {
+            return false;
+        }
+
+        // Capitalised words are usually names, so only lower-case words count as Vietnamese text.
+        var nonAscii = words.Count(word => char.IsLower(word[0]) && word.Any(c => c > 127));
+        // Names are capitalised, so only the first word may be matched case-insensitively.
+        return nonAscii * 10 < words.Length * 3 &&
+               words.Select((word, index) => index == 0 ? word.ToLowerInvariant() : word)
+                   .Any(word => EnglishMarkerWords.Contains(word.Split('\'')[0]));
+    }
 
     private const string GroundingInstructions = """
         Grounding rules:
@@ -76,11 +114,6 @@ public sealed class CrabAgentService(
 
     public async Task<ContractChatResponse> SendAsync(
         ChatRequest request,
-        CancellationToken cancellationToken = default)
-        => await SendCoreAsync(request, "legacy-demo-user", null, DemoRoles.RelationshipManager, cancellationToken);
-
-    public async Task<ContractChatResponse> SendAsync(
-        ChatRequest request,
         string userId,
         string bearerToken,
         CancellationToken cancellationToken = default)
@@ -94,14 +127,14 @@ public sealed class CrabAgentService(
         var role = ExtractRole(bearerToken) ?? string.Empty;
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(role)) throw new AiRequestException("A valid authenticated conversation is required.");
         var conversationId = Guid.NewGuid();
-        sessions.TryAdd(conversationId, new SessionEntry(userId, role));
+        AddSession(conversationId, userId, role);
         return Task.FromResult(conversationId);
     }
 
     private async Task<ContractChatResponse> SendCoreAsync(
         ChatRequest request,
         string userId,
-        string? bearerToken,
+        string bearerToken,
         string role,
         CancellationToken cancellationToken)
     {
@@ -114,9 +147,9 @@ public sealed class CrabAgentService(
         if (conversationId == Guid.Empty)
         {
             conversationId = Guid.NewGuid();
-            sessionEntry = sessions.GetOrAdd(conversationId, _ => new SessionEntry(userId, role));
+            sessionEntry = AddSession(conversationId, userId, role);
         }
-        else if (!sessions.TryGetValue(conversationId, out sessionEntry!))
+        else if (!TryGetLiveSession(conversationId, out sessionEntry!))
         {
             throw new AiRequestException("This conversation is no longer available.");
         }
@@ -162,10 +195,10 @@ public sealed class CrabAgentService(
                         timeProvider).CreateTools())
                     .ToList();
 
-                var allowedTools = new DemoToolAuthorizationPolicy().GetAllowedTools(role);
+                var allowedTools = toolPolicy.GetAllowedTools(role);
                 sessionEntry.Tools = sessionEntry.Tools
                     .Where(tool => tool is not AIFunction function ||
-                                   !IsCrmMcpTool(function.Name) ||
+                                   !CrmToolNames.IsCrmTool(function.Name) ||
                                    allowedTools.Contains(function.Name))
                     .ToList();
             }
@@ -196,8 +229,16 @@ public sealed class CrabAgentService(
                     Reasoning = ToReasoningOptions(request.Reasoning)
                 });
 
+            // Run-level ChatOptions.Instructions do not override the agent's own instructions, so the
+            // language hint travels with the user turn.
+            var userMessage = BuildUserMessage(request.Message, attachments);
+            if (IsLikelyEnglish(request.Message))
+            {
+                userMessage += $"\n\n[{EnglishTurnInstructions}]";
+            }
+
             var response = await sessionEntry.Agent.RunAsync(
-                BuildUserMessage(request.Message, attachments),
+                userMessage,
                 sessionEntry.Session,
                 runOptions,
                 cancellationToken);
@@ -210,7 +251,7 @@ public sealed class CrabAgentService(
                 request.Reasoning,
                 stopwatch.ElapsedMilliseconds);
 
-            var context = await contextSnapshotService.BuildAsync(sessionEntry.Session, cancellationToken);
+            var context = await contextSnapshotService.BuildAsync(sessionEntry.Session, bearerToken, cancellationToken);
 
             return new ContractChatResponse(
                 conversationId,
@@ -262,7 +303,7 @@ public sealed class CrabAgentService(
         Guid conversationId,
         CancellationToken cancellationToken = default)
     {
-        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var sessionEntry))
+        if (!TryGetLiveSession(conversationId, out var sessionEntry))
         {
             return null;
         }
@@ -280,15 +321,12 @@ public sealed class CrabAgentService(
         }
     }
 
-    public Task<bool> HasConversationAsync(Guid conversationId) =>
-        HasConversationAsync(conversationId, "legacy-demo-user");
-
     public Task<bool> HasConversationAsync(Guid conversationId, string userId) =>
-        Task.FromResult(conversationId != Guid.Empty && sessions.TryGetValue(conversationId, out var entry) && entry.UserId == userId);
+        Task.FromResult(TryGetLiveSession(conversationId, out var entry) && entry.UserId == userId);
 
     public async Task<bool> DeleteConversationAsync(Guid conversationId, string userId)
     {
-        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var sessionEntry))
+        if (!TryGetLiveSession(conversationId, out var sessionEntry))
         {
             return false;
         }
@@ -417,7 +455,7 @@ public sealed class CrabAgentService(
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
-                    IsCrmMcpTool(toolName) ? "mcp_tool" : "tool",
+                    CrmToolNames.IsCrmTool(toolName) ? "mcp_tool" : "tool",
                     DateTimeOffset.UtcNow,
                     ToolName: toolName,
                     DurationMs: stopwatch.ElapsedMilliseconds,
@@ -438,7 +476,7 @@ public sealed class CrabAgentService(
             await auditStore.RecordAsync(
                 new AiAuditEvent(
                     conversationId,
-                    IsCrmMcpTool(toolName) ? "mcp_tool" : "tool",
+                    CrmToolNames.IsCrmTool(toolName) ? "mcp_tool" : "tool",
                     DateTimeOffset.UtcNow,
                     ToolName: toolName,
                     DurationMs: stopwatch.ElapsedMilliseconds,
@@ -479,13 +517,6 @@ public sealed class CrabAgentService(
         }
     }
 
-    private static bool IsCrmMcpTool(string toolName) => toolName is
-        "search_customer" or
-        "get_customer" or
-        "get_customer_interactions" or
-        "get_customer_opportunities" or
-        "get_customer_campaigns";
-
     private static ReasoningOptions? ToReasoningOptions(ReasoningPreference preference) =>
         preference switch
         {
@@ -497,9 +528,80 @@ public sealed class CrabAgentService(
             _ => throw new ArgumentOutOfRangeException(nameof(preference), preference, "Unsupported reasoning preference.")
         };
 
-    private sealed class SessionEntry(string userId = "legacy-demo-user", string role = DemoRoles.RelationshipManager)
+    private SessionEntry AddSession(Guid conversationId, string userId, string role)
+    {
+        RemoveIdleSessions();
+        var entry = new SessionEntry(userId, role, timeProvider.GetUtcNow());
+        sessions[conversationId] = entry;
+        return entry;
+    }
+
+    /// <summary>Finds a conversation that has not idled out, and marks it as used now.</summary>
+    private bool TryGetLiveSession(Guid conversationId, out SessionEntry entry)
+    {
+        entry = null!;
+        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var found))
+        {
+            return false;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        if (now - found.LastActivity > aiOptions.ConversationIdleTimeout && found.Gate.CurrentCount == 1)
+        {
+            EvictSession(conversationId, found);
+            return false;
+        }
+
+        found.LastActivity = now;
+        entry = found;
+        return true;
+    }
+
+    /// <summary>
+    /// Drops conversations idle past the timeout, then the least recently used ones while over the cap.
+    /// A conversation with a turn in progress (gate held) is never evicted.
+    /// </summary>
+    private void RemoveIdleSessions()
+    {
+        var cutoff = timeProvider.GetUtcNow() - aiOptions.ConversationIdleTimeout;
+        var idle = sessions
+            .Where(pair => pair.Value.Gate.CurrentCount == 1)
+            .OrderBy(pair => pair.Value.LastActivity)
+            .ToList();
+        var excess = sessions.Count + 1 - aiOptions.MaxConversations;
+
+        foreach (var (conversationId, entry) in idle)
+        {
+            if (entry.LastActivity >= cutoff && excess <= 0)
+            {
+                break;
+            }
+
+            if (EvictSession(conversationId, entry))
+            {
+                excess--;
+            }
+        }
+    }
+
+    private bool EvictSession(Guid conversationId, SessionEntry entry)
+    {
+        if (!sessions.TryRemove(new KeyValuePair<Guid, SessionEntry>(conversationId, entry)))
+        {
+            return false;
+        }
+
+        entry.IsDeleted = true;
+        attachmentStore.RemoveConversation(conversationId);
+        logger.LogInformation("CRAB conversation evicted from memory. ConversationId={ConversationId}", conversationId);
+        return true;
+    }
+
+    private sealed class SessionEntry(string userId, string role, DateTimeOffset createdAt)
     {
         public string UserId { get; } = userId;
+
+        public DateTimeOffset LastActivity { get; set; } = createdAt;
 
         public string Role { get; } = role;
         public SemaphoreSlim Gate { get; } = new(1, 1);

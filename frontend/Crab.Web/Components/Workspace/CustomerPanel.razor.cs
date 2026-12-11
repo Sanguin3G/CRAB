@@ -17,6 +17,10 @@ public partial class CustomerPanel : IAsyncDisposable
     [Parameter]
     public string? InitialCustomerId { get; set; }
 
+    /// <summary>Runs the "maturing within 30 days" search on first load (Home's "View all").</summary>
+    [Parameter]
+    public bool ShowMaturingOnLoad { get; set; }
+
     private readonly CancellationTokenSource lifetimeCts = new();
     private readonly CustomerSearchModel searchModel = new();
     private static readonly IReadOnlyList<(string Key, string Label)> tabs =
@@ -52,9 +56,18 @@ public partial class CustomerPanel : IAsyncDisposable
     private bool isLoadingOpportunities;
     private bool isLoadingCampaigns;
     private string? loadedInitialCustomerId;
+    private bool maturingSearchStarted;
 
     protected override async Task OnParametersSetAsync()
     {
+        if (ShowMaturingOnLoad && !maturingSearchStarted && string.IsNullOrWhiteSpace(InitialCustomerId))
+        {
+            maturingSearchStarted = true;
+            searchModel.MaturingWithinThirtyDays = true;
+            await ExecuteSearchAsync();
+            return;
+        }
+
         var customerId = InitialCustomerId?.Trim();
         if (string.IsNullOrWhiteSpace(customerId) ||
             string.Equals(customerId, loadedInitialCustomerId, StringComparison.OrdinalIgnoreCase))

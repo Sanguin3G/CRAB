@@ -24,7 +24,7 @@
                 <InputCheckbox @bind-Value="searchModel.MaturingWithinThirtyDays" class="crm-checkbox" />
                 <span>Products maturing within 30 days</span>
             </label>
-            <p class="crm-helper-text">Search uses synthetic local CRM data. Submit explicitly to query by ID, name, or maturity window.</p>
+            <p class="crm-helper-text">Searches the synthetic local CRM by customer ID, name, or upcoming maturity.</p>
         </div>
     </EditForm>
 
@@ -45,6 +45,9 @@
 
     <CustomerRecordHeader Customer="selectedCustomer" IsLoading="isLoadingCustomer" />
 
+    @* Record tabs only make sense once a record is open; the header above explains the empty state. *@
+    @if (selectedCustomer is not null || isLoadingCustomer)
+    {
     <div class="crm-tabs-wrap">
         <div role="tablist" aria-label="Customer sections" class="crm-tabs">
             @foreach (var tab in tabs)
@@ -93,4 +96,5 @@
                                    OnRetry="RetryCampaignsAsync" />
         }
     </div>
+    }
 </section>

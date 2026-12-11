@@ -43,7 +43,7 @@
                         <div class="crm-data-heading">
                             <div>
                                 <h4 class="crm-data-title">@opportunity.Title</h4>
-                                <p class="crm-data-subtitle">@opportunity.Id · @opportunity.ProductType</p>
+                                <p class="crm-data-subtitle">@opportunity.Id · @CrmLabels.DisplayLabel(opportunity.ProductType)</p>
                             </div>
                             <StatusBadge Label="@opportunity.Stage" Tone="info" />
                         </div>

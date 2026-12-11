@@ -16,6 +16,12 @@ public sealed class AiOptions
 
     public AiPostgresOptions Postgres { get; init; } = new();
 
+    /// <summary>Conversations idle for longer than this are dropped from memory, with their attachments.</summary>
+    public TimeSpan ConversationIdleTimeout { get; init; } = TimeSpan.FromHours(2);
+
+    /// <summary>Upper bound on in-memory conversations; the least recently used idle ones go first.</summary>
+    public int MaxConversations { get; init; } = 500;
+
     public string ResolveModel(CrabModelProfile profile) =>
         profile switch
         {
@@ -36,7 +42,7 @@ public sealed class AiOptions
     {
         public string Economy { get; init; } = "gemini-3.5-flash-lite";
 
-        public string Demo { get; init; } = "gemini-3.6-flash";
+        public string Demo { get; init; } = "gemini-4-hydrogen";
     }
 
     public sealed class AiPostgresOptions

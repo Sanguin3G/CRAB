@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Crab.Api.AI;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using Crab.Contracts.Crm;
 using Crab.Contracts.Campaigns;
 using Crab.Contracts.Customers;
@@ -305,7 +305,7 @@ public sealed class CustomerApiTests
         StubCrmClient stub,
         StubMcpCrmClient? mcpClient = null)
     {
-        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        return CrabApiFactory.Create(builder =>
         {
             if (mcpClient is not null)
             {
@@ -356,6 +356,7 @@ public sealed class CustomerApiTests
         public Task<string> CallToolAsync(
             string toolName,
             IReadOnlyDictionary<string, object?> arguments,
+            string? bearerToken,
             CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }

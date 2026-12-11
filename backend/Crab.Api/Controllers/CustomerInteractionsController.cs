@@ -1,5 +1,5 @@
-using Crab.Api.Auth;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Auth;
+using Crab.Integration.Crm;
 using Crab.Contracts.Customers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +20,7 @@ public sealed class CustomerInteractionsController(ICrmClient crmClient, DemoToo
         string customerId,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "get_customer_interactions"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.GetCustomerInteractions))
         {
             return Forbid();
         }

@@ -1,3 +1,4 @@
+using Crab.Integration.Auth;
 using System.Text.Json;
 using Crab.Contracts.AI;
 using Crab.Contracts.Campaigns;
@@ -15,6 +16,7 @@ public sealed class CrmContextSnapshotService(
 
     public async Task<CrmContextSnapshot> BuildAsync(
         AgentSession session,
+        string? bearerToken,
         CancellationToken cancellationToken = default)
     {
         var context = CrmConversationContextState.Copy(session);
@@ -30,8 +32,9 @@ public sealed class CrmContextSnapshotService(
         try
         {
             var customerResult = await crmMcpClient.CallToolAsync(
-                "get_customer",
+                CrmToolNames.GetCustomer,
                 new Dictionary<string, object?> { ["customerId"] = context.ActiveCustomerId },
+                bearerToken,
                 cancellationToken);
             var currentCustomer = JsonSerializer.Deserialize<CustomerDetails>(customerResult, JsonOptions);
             customer = currentCustomer is null
@@ -41,8 +44,9 @@ public sealed class CrmContextSnapshotService(
             if (!string.IsNullOrWhiteSpace(context.ActiveOpportunityId))
             {
                 var opportunitiesResult = await crmMcpClient.CallToolAsync(
-                    "get_customer_opportunities",
+                    CrmToolNames.GetCustomerOpportunities,
                     new Dictionary<string, object?> { ["customerId"] = context.ActiveCustomerId },
+                    bearerToken,
                     cancellationToken);
                 var activeOpportunity = JsonSerializer.Deserialize<IReadOnlyList<CustomerOpportunity>>(
                     opportunitiesResult,
@@ -62,8 +66,9 @@ public sealed class CrmContextSnapshotService(
             if (!string.IsNullOrWhiteSpace(context.ActiveCampaignId))
             {
                 var campaignsResult = await crmMcpClient.CallToolAsync(
-                    "get_customer_campaigns",
+                    CrmToolNames.GetCustomerCampaigns,
                     new Dictionary<string, object?> { ["customerId"] = context.ActiveCustomerId },
+                    bearerToken,
                     cancellationToken);
                 var activeCampaign = JsonSerializer.Deserialize<IReadOnlyList<CampaignSummary>>(
                     campaignsResult,

@@ -1,5 +1,5 @@
-using Crab.Api.Auth;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Auth;
+using Crab.Integration.Crm;
 using Crab.Contracts.Customers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +22,7 @@ public sealed class CustomersController(ICrmClient crmClient, DemoToolAuthorizat
         [FromQuery] int limit = 25,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "search_customer"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.SearchCustomer))
         {
             return Forbid();
         }
@@ -62,7 +62,7 @@ public sealed class CustomersController(ICrmClient crmClient, DemoToolAuthorizat
         string customerId,
         CancellationToken cancellationToken = default)
     {
-        if (!authorizationPolicy.CanInvoke(User, "get_customer"))
+        if (!authorizationPolicy.CanInvoke(User, CrmToolNames.GetCustomer))
         {
             return Forbid();
         }

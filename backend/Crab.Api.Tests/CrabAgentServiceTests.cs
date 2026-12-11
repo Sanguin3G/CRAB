@@ -1,7 +1,7 @@
 using Crab.Api.AI;
 using Crab.Api.Attachments;
 using Crab.Api.Configuration;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using Crab.Api.Knowledge;
 using Crab.Contracts.AI;
 using Crab.Contracts.Campaigns;
@@ -10,11 +10,12 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Crab.Api.Auth;
+using Crab.Integration.Auth;
 
 namespace Crab.Api.Tests;
 
@@ -26,7 +27,7 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(new ChatRequest { Message = "  " }));
+        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(new ChatRequest { Message = "  " }, "rm-demo-01", RelationshipManagerToken));
 
         Assert.Empty(chatClient.Calls);
     }
@@ -37,12 +38,12 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        var first = await service.SendAsync(new ChatRequest { Message = "Xin chào" });
+        var first = await service.SendAsync(new ChatRequest { Message = "Xin chào" }, "rm-demo-01", RelationshipManagerToken);
         var second = await service.SendAsync(new ChatRequest
         {
             ConversationId = first.ConversationId,
             Message = "Bạn còn nhớ tôi không?"
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.NotEqual(Guid.Empty, first.ConversationId);
         Assert.Equal(first.ConversationId, second.ConversationId);
@@ -64,6 +65,40 @@ public sealed class CrabAgentServiceTests
             new ChatRequest { ConversationId = created.ConversationId, Message = "Restore this" },
             "rm-demo-01",
             "signed-token"));
+    }
+
+    [Fact]
+    public async Task Idle_conversations_expire_while_active_ones_stay()
+    {
+        var clock = new ManualClock();
+        var service = CreateService(new FakeChatClient(), timeProvider: clock);
+        var active = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+        var idle = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+
+        clock.Advance(TimeSpan.FromMinutes(90));
+        Assert.True(await service.HasConversationAsync(active, "rm-demo-01"));
+
+        clock.Advance(TimeSpan.FromMinutes(45));
+        Assert.True(await service.HasConversationAsync(active, "rm-demo-01"));
+        Assert.False(await service.HasConversationAsync(idle, "rm-demo-01"));
+        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(
+            new ChatRequest { ConversationId = idle, Message = "Still there?" }, "rm-demo-01", RelationshipManagerToken));
+    }
+
+    [Fact]
+    public async Task Least_recently_used_conversation_is_dropped_at_the_cap()
+    {
+        var clock = new ManualClock();
+        var service = CreateService(new FakeChatClient(), timeProvider: clock, aiOptions: new AiOptions { MaxConversations = 2 });
+        var oldest = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var middle = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var newest = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+
+        Assert.False(await service.HasConversationAsync(oldest, "rm-demo-01"));
+        Assert.True(await service.HasConversationAsync(middle, "rm-demo-01"));
+        Assert.True(await service.HasConversationAsync(newest, "rm-demo-01"));
     }
 
     [Fact]
@@ -90,13 +125,38 @@ public sealed class CrabAgentServiceTests
             "signed-token"));
     }
 
+    [Theory]
+    [InlineData("Show me Nguyễn Văn An's profile and open opportunities.", true)]
+    [InlineData("What is the best next step for his term deposit?", true)]
+    [InlineData("Cho tôi xem Nguyễn Văn An.", false)]
+    [InlineData("Anh ấy đang ở chiến dịch nào?", false)]
+    [InlineData("Show me Nguyễn Văn An's profile.", true)]
+    [InlineData("Cho tôi xem cơ hội của anh ấy và draft email.", false)]
+    [InlineData("cho toi xem khach hang", false)]
+    [InlineData("CUS-001", false)]
+    public void English_detection_ignores_vietnamese_names(string message, bool expected) =>
+        Assert.Equal(expected, CrabAgentService.IsLikelyEnglish(message));
+
     [Fact]
-    public async Task Economy_and_demo_profiles_resolve_to_allowlisted_model_ids()
+    public async Task English_turns_get_an_explicit_language_instruction()
+    {
+        var chatClient = new FakeChatClient();
+        var service = CreateService(chatClient);
+
+        var english = await service.SendAsync(new ChatRequest { Message = "Show me Nguyễn Văn An's profile." }, "rm-demo-01", RelationshipManagerToken);
+        Assert.Contains(CrabAgentService.EnglishTurnInstructions, chatClient.Calls[^1][^1].Text, StringComparison.Ordinal);
+
+        await service.SendAsync(new ChatRequest { ConversationId = english.ConversationId, Message = "Cho tôi xem chiến dịch." }, "rm-demo-01", RelationshipManagerToken);
+        Assert.DoesNotContain(CrabAgentService.EnglishTurnInstructions, chatClient.Calls[^1][^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Economy_and_demo_profiles_resolve_to_allowlisted_model_ids()
     {
         var options = new AiOptions();
 
         Assert.Equal("gemini-3.5-flash-lite", options.ResolveModel(CrabModelProfile.Economy));
-        Assert.Equal("gemini-3.6-flash", options.ResolveModel(CrabModelProfile.Demo));
+        Assert.Equal("gemini-4-hydrogen", options.ResolveModel(CrabModelProfile.Demo));
     }
 
     [Fact]
@@ -109,7 +169,7 @@ public sealed class CrabAgentServiceTests
         {
             Message = "Phân tích ngắn gọn.",
             Reasoning = ReasoningPreference.Medium
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.NotNull(chatClient.LastOptions?.Reasoning);
         Assert.Equal(ReasoningEffort.Medium, chatClient.LastOptions.Reasoning.Effort);
@@ -122,53 +182,22 @@ public sealed class CrabAgentServiceTests
         var service = CreateService(chatClient);
 
         var exception = await Assert.ThrowsAsync<AiProviderException>(() =>
-            service.SendAsync(new ChatRequest { Message = "Xin chào" }));
+            service.SendAsync(new ChatRequest { Message = "Xin chào" }, "rm-demo-01", RelationshipManagerToken));
 
         Assert.Equal("The AI provider could not complete the request.", exception.Message);
     }
 
     [Fact]
-    public async Task Customer_tool_calls_icrmclient_and_sets_active_customer_context()
-    {
-        var crmClient = new FakeCrmClient();
-        var sessionAgent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await sessionAgent.CreateSessionAsync();
-        var tools = new CrmAgentTools(
-            crmClient,
-            session,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
-
-        var result = await tools.SearchCustomerAsync("Nguyễn Văn An");
-
-        Assert.Contains("CUS-001", result);
-        Assert.Equal("Nguyễn Văn An", crmClient.LastSearchQuery);
-        Assert.Equal("CUS-001", crmClient.LastCustomerId);
-
-        var campaigns = await tools.GetCustomerCampaignsAsync();
-
-        Assert.Contains("CMP-INS-001", campaigns);
-        Assert.Equal("CUS-001", crmClient.LastCampaignCustomerId);
-    }
-
-    [Fact]
     public async Task Agent_framework_dispatches_customer_tool_through_mcp()
     {
-        var chatClient = new ToolCallingChatClient();
+        var chatClient = ToolCallingChatClient.SearchCustomer();
         var crmClient = new FakeCrmClient();
         var service = CreateService(chatClient, crmClient);
 
         var response = await service.SendAsync(new ChatRequest
         {
             Message = "Cho tôi xem Nguyễn Văn An."
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.True(chatClient.FunctionCallIssued);
         Assert.Equal("Nguyễn Văn An", crmClient.LastSearchQuery);
@@ -182,7 +211,7 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        await service.SendAsync(new ChatRequest { Message = "Xin chào" });
+        await service.SendAsync(new ChatRequest { Message = "Xin chào" }, "rm-demo-01", RelationshipManagerToken);
 
         var toolNames = chatClient.LastOptions!.Tools!
             .OfType<AIFunction>()
@@ -229,7 +258,7 @@ public sealed class CrabAgentServiceTests
         var chatClient = new FakeChatClient();
         var service = CreateService(chatClient);
 
-        await service.SendAsync(new ChatRequest { Message = "How does the Work Rail work?" });
+        await service.SendAsync(new ChatRequest { Message = "How does the Work Rail work?" }, "rm-demo-01", RelationshipManagerToken);
 
         var instructions = chatClient.LastOptions!.Instructions;
 
@@ -245,26 +274,16 @@ public sealed class CrabAgentServiceTests
     public async Task Customer_read_tools_use_mcp_client_and_active_customer_context()
     {
         var crmClient = new FakeCrmClient();
-        var sessionAgent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await sessionAgent.CreateSessionAsync();
-        var tools = new CrmAgentTools(
-            crmClient,
-            session,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+        var (tools, session) = await CreateCrmToolsAsync(crmClient);
 
-        await tools.SearchCustomerAsync("Nguyễn Văn An");
+        var found = await tools.SearchCustomerAsync("Nguyễn Văn An");
         var interactions = await tools.GetCustomerInteractionsAsync();
         var opportunities = await tools.GetCustomerOpportunitiesAsync();
         var campaigns = await tools.GetCustomerCampaignsAsync();
 
+        Assert.Contains("CUS-001", found);
+        Assert.Equal("Nguyễn Văn An", crmClient.LastSearchQuery);
+        Assert.Equal("CUS-001", GetContext(session).ActiveCustomerId);
         Assert.Equal("CUS-001", crmClient.LastInteractionsCustomerId);
         Assert.Equal("CUS-001", crmClient.LastOpportunitiesCustomerId);
         Assert.Equal("CUS-001", crmClient.LastCampaignCustomerId);
@@ -284,20 +303,7 @@ public sealed class CrabAgentServiceTests
                 new CustomerOpportunity("OPP-002", "Family protection review", "Insurance", "Discovery", 120000000m, "VND", new DateOnly(2026, 9, 19), "Collect protection priorities.")
             ]
         };
-        var agent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await agent.CreateSessionAsync();
-        var tools = new CrmAgentTools(
-            crmClient,
-            session,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+        var (tools, session) = await CreateCrmToolsAsync(crmClient);
 
         await tools.SearchCustomerAsync("Nguyễn Văn An");
         await tools.GetCustomerOpportunitiesAsync();
@@ -320,22 +326,9 @@ public sealed class CrabAgentServiceTests
                 new CustomerOpportunity("OPP-001", "Term deposit renewal", "TermDeposit", "Qualified", 350000000m, "VND", new DateOnly(2026, 9, 3), "Compare renewal terms.")
             ]
         };
-        var agent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await agent.CreateSessionAsync();
-        var tools = new CrmAgentTools(
-            crmClient,
-            session,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+        var (tools, session) = await CreateCrmToolsAsync(crmClient);
 
-        await tools.SearchCustomerAsync("Nguyá»…n VÄƒn An");
+        await tools.SearchCustomerAsync("Nguyễn Văn An");
         var result = await tools.GetCustomerOpportunitiesAsync(productType: "Insurance");
 
         Assert.Contains("No opportunity matching", result);
@@ -346,20 +339,7 @@ public sealed class CrabAgentServiceTests
     public async Task Campaign_selection_sets_active_campaign_only_when_unambiguous()
     {
         var crmClient = new FakeCrmClient();
-        var agent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await agent.CreateSessionAsync();
-        var tools = new CrmAgentTools(
-            crmClient,
-            session,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+        var (tools, session) = await CreateCrmToolsAsync(crmClient);
 
         await tools.SearchCustomerAsync("Nguyễn Văn An");
         await tools.GetCustomerCampaignsAsync();
@@ -379,20 +359,7 @@ public sealed class CrabAgentServiceTests
                 new CampaignSummary("CMP-TD-001", "Tái tục tiền gửi", "Term deposit renewal", "Active", new DateOnly(2026, 8, 1), new DateOnly(2026, 10, 1), "TD-001")
             ]
         };
-        var agent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await agent.CreateSessionAsync();
-        var tools = new CrmAgentTools(
-            crmClient,
-            session,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+        var (tools, session) = await CreateCrmToolsAsync(crmClient);
 
         await tools.SearchCustomerAsync("Nguyễn Văn An");
         await tools.GetCustomerCampaignsAsync();
@@ -404,20 +371,7 @@ public sealed class CrabAgentServiceTests
     public async Task Mcp_failure_does_not_replace_active_customer_context()
     {
         var crmClient = new FakeCrmClient();
-        var agent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await agent.CreateSessionAsync();
-        var tools = new CrmAgentTools(
-            crmClient,
-            session,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+        var (tools, session) = await CreateCrmToolsAsync(crmClient);
 
         await tools.SearchCustomerAsync("Nguyễn Văn An");
         crmClient.McpFailure = new McpCrmException("MCP unavailable for test.");
@@ -445,20 +399,12 @@ public sealed class CrabAgentServiceTests
                     0.22)
             ]
         };
-        var agent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var session = await agent.CreateSessionAsync();
+        var session = await CreateSessionAsync();
         var tools = new KnowledgeAgentTools(
             knowledgeSearch,
             Guid.NewGuid(),
             new KnowledgeEvidenceCollector(),
-            LoggerFactory.Create(_ => { }).CreateLogger<KnowledgeAgentTools>());
+            NullLogger<KnowledgeAgentTools>.Instance);
 
         var result = await tools.SearchKnowledgeAsync("cơ hội bảo hiểm có phù hợp không");
 
@@ -471,28 +417,13 @@ public sealed class CrabAgentServiceTests
     [Fact]
     public async Task Knowledge_tool_sources_are_returned_structurally_for_the_current_agent_run()
     {
-        var knowledgeSearch = new FakeKnowledgeSearch
-        {
-            Results =
-            [
-                new KnowledgeSearchResult(
-                    Guid.NewGuid(),
-                    "Demo suitability content.",
-                    "Demo Insurance Suitability Guidance",
-                    "guidance/insurance-suitability-guidance.md",
-                    "Evidence",
-                    "INS-001",
-                    "insurance",
-                    0,
-                    0.22)
-            ]
-        };
-        var service = CreateService(new KnowledgeToolCallingChatClient(), knowledgeSearch: knowledgeSearch);
+        var knowledgeSearch = new FakeKnowledgeSearch { Results = [SuitabilityGuidance()] };
+        var service = CreateService(ToolCallingChatClient.SearchKnowledge(), knowledgeSearch: knowledgeSearch);
 
         var response = await service.SendAsync(new ChatRequest
         {
             Message = "Cơ hội bảo hiểm đó phù hợp không?"
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         var source = Assert.Single(response.Sources!);
         Assert.Equal("Demo Insurance Suitability Guidance", source.Title);
@@ -504,30 +435,15 @@ public sealed class CrabAgentServiceTests
     [Fact]
     public async Task Knowledge_sources_are_not_carried_into_a_later_turn_without_a_knowledge_tool_call()
     {
-        var knowledgeSearch = new FakeKnowledgeSearch
-        {
-            Results =
-            [
-                new KnowledgeSearchResult(
-                    Guid.NewGuid(),
-                    "Demo suitability content.",
-                    "Demo Insurance Suitability Guidance",
-                    "guidance/insurance-suitability-guidance.md",
-                    "Evidence",
-                    "INS-001",
-                    "insurance",
-                    0,
-                    0.22)
-            ]
-        };
-        var service = CreateService(new KnowledgeToolCallingChatClient(), knowledgeSearch: knowledgeSearch);
+        var knowledgeSearch = new FakeKnowledgeSearch { Results = [SuitabilityGuidance()] };
+        var service = CreateService(ToolCallingChatClient.SearchKnowledge(), knowledgeSearch: knowledgeSearch);
 
-        var first = await service.SendAsync(new ChatRequest { Message = "Cơ hội bảo hiểm đó phù hợp không?" });
+        var first = await service.SendAsync(new ChatRequest { Message = "Cơ hội bảo hiểm đó phù hợp không?" }, "rm-demo-01", RelationshipManagerToken);
         var second = await service.SendAsync(new ChatRequest
         {
             ConversationId = first.ConversationId,
             Message = "Cảm ơn."
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         Assert.NotEmpty(first.Sources!);
         Assert.Empty(second.Sources!);
@@ -540,9 +456,9 @@ public sealed class CrabAgentServiceTests
         IReadOnlyDictionary<string, object?> arguments,
         Type artifactType)
     {
-        var service = CreateService(new ProductivityToolCallingChatClient(toolName, arguments));
+        var service = CreateService(new ToolCallingChatClient(toolName, arguments, "Structured work product ready."));
 
-        var response = await service.SendAsync(new ChatRequest { Message = "Prepare an RM work product." });
+        var response = await service.SendAsync(new ChatRequest { Message = "Prepare an RM work product." }, "rm-demo-01", RelationshipManagerToken);
 
         var artifact = Assert.Single(response.Artifacts!);
         Assert.IsType(artifactType, artifact);
@@ -552,10 +468,14 @@ public sealed class CrabAgentServiceTests
     [Fact]
     public async Task Context_snapshot_uses_the_current_server_owned_customer_reference()
     {
-        var service = CreateService(new ToolCallingChatClient());
+        var crm = new FakeCrmClient();
+        var service = CreateService(ToolCallingChatClient.SearchCustomer(), crm);
 
-        var response = await service.SendAsync(new ChatRequest { Message = "Cho tÃ´i xem Nguyá»…n VÄƒn An." });
+        var response = await service.SendAsync(new ChatRequest { Message = "Cho tôi xem Nguyễn Văn An." }, "rm-demo-01", RelationshipManagerToken);
 
+        // Every MCP call, including the display-only context lookup, runs as the signed-in user.
+        Assert.Contains(CrmToolNames.GetCustomer, crm.McpToolCalls);
+        Assert.All(crm.McpBearerTokens, token => Assert.Equal(RelationshipManagerToken, token));
         Assert.NotNull(response.Context);
         Assert.Equal("CUS-001", response.Context.Customer!.Id);
         Assert.False(string.IsNullOrWhiteSpace(response.Context.Customer.DisplayName));
@@ -571,7 +491,7 @@ public sealed class CrabAgentServiceTests
             new FakeKnowledgeSearch(),
             Guid.NewGuid(),
             collector,
-            LoggerFactory.Create(_ => { }).CreateLogger<KnowledgeAgentTools>());
+            NullLogger<KnowledgeAgentTools>.Instance);
 
         var result = await tools.SearchKnowledgeAsync("Ngân hàng có gói tài trợ mua du thuyền không?");
 
@@ -583,9 +503,9 @@ public sealed class CrabAgentServiceTests
     public async Task Agent_mcp_function_invocation_is_recorded_without_exposing_tool_payloads()
     {
         var auditStore = new RecordingAiAuditStore();
-        var service = CreateService(new ToolCallingChatClient(), auditStore: auditStore);
+        var service = CreateService(ToolCallingChatClient.SearchCustomer(), auditStore: auditStore);
 
-        await service.SendAsync(new ChatRequest { Message = "Cho tôi xem Nguyễn Văn An." });
+        await service.SendAsync(new ChatRequest { Message = "Cho tôi xem Nguyễn Văn An." }, "rm-demo-01", RelationshipManagerToken);
 
         var toolAudit = Assert.Single(auditStore.Events, auditEvent => auditEvent.EventType == "mcp_tool");
         Assert.Equal("search_customer", toolAudit.ToolName);
@@ -602,7 +522,7 @@ public sealed class CrabAgentServiceTests
             new FakeChatClient(),
             new AiOptions(),
             auditStore,
-            LoggerFactory.Create(_ => { }).CreateLogger<AuditingChatClient>());
+            NullLogger<AuditingChatClient>.Instance);
 
         await client.GetResponseAsync(
             [new ChatMessage(ChatRole.User, "hello")],
@@ -623,6 +543,8 @@ public sealed class CrabAgentServiceTests
         Assert.Equal("gemini-3.5-flash-lite", audit.ModelId);
         Assert.True(audit.Success);
         Assert.NotNull(audit.DurationMs);
+        Assert.Equal(120, audit.InputTokens);
+        Assert.Equal(35, audit.OutputTokens);
     }
 
     [Fact]
@@ -633,7 +555,7 @@ public sealed class CrabAgentServiceTests
             new FakeChatClient { Failure = new InvalidOperationException("provider secret") },
             new AiOptions(),
             auditStore,
-            LoggerFactory.Create(_ => { }).CreateLogger<AuditingChatClient>());
+            NullLogger<AuditingChatClient>.Instance);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             client.GetResponseAsync([new ChatMessage(ChatRole.User, "hello")]));
@@ -647,26 +569,8 @@ public sealed class CrabAgentServiceTests
     public async Task Crm_context_isolated_between_sessions()
     {
         var crmClient = new FakeCrmClient();
-        var agent = new ChatClientAgent(
-            new FakeChatClient(),
-            "test agent",
-            "test_agent",
-            "test",
-            [],
-            LoggerFactory.Create(_ => { }),
-            new ServiceCollection().BuildServiceProvider());
-        var sessionA = await agent.CreateSessionAsync();
-        var sessionB = await agent.CreateSessionAsync();
-        var toolsA = new CrmAgentTools(
-            crmClient,
-            sessionA,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
-        var toolsB = new CrmAgentTools(
-            crmClient,
-            sessionB,
-            Guid.NewGuid(),
-            LoggerFactory.Create(_ => { }).CreateLogger<CrmAgentTools>());
+        var (toolsA, _) = await CreateCrmToolsAsync(crmClient);
+        var (toolsB, _) = await CreateCrmToolsAsync(crmClient);
 
         await toolsA.SearchCustomerAsync("Nguyễn Văn An");
         var emptyForB = await toolsB.GetCustomerCampaignsAsync();
@@ -683,14 +587,14 @@ public sealed class CrabAgentServiceTests
     public async Task Mcp_tool_use_is_returned_as_safe_turn_evidence()
     {
         var crmClient = new FakeCrmClient();
-        var service = CreateService(new ToolCallingChatClient(), crmClient);
+        var service = CreateService(ToolCallingChatClient.SearchCustomer(), crmClient);
 
         var response = await service.SendAsync(new ChatRequest
         {
             Message = "Cho tôi xem Nguyễn Văn An.",
             ModelProfile = CrabModelProfile.Economy,
             Reasoning = ReasoningPreference.Automatic
-        });
+        }, "rm-demo-01", RelationshipManagerToken);
 
         var evidence = Assert.IsType<ChatEvidence>(response.Evidence);
         var tool = Assert.Single(evidence.ToolObservations);
@@ -705,30 +609,62 @@ public sealed class CrabAgentServiceTests
         IChatClient chatClient,
         FakeCrmClient? crmClient = null,
         IAiAuditStore? auditStore = null,
-        IKnowledgeSearch? knowledgeSearch = null)
+        IKnowledgeSearch? knowledgeSearch = null,
+        TimeProvider? timeProvider = null,
+        AiOptions? aiOptions = null)
     {
         var crm = crmClient ?? new FakeCrmClient();
-        var loggerFactory = LoggerFactory.Create(_ => { });
+        var loggerFactory = NullLoggerFactory.Instance;
 
         return new CrabAgentService(
             new FakeGeminiChatClientFactory(chatClient),
             crm,
             knowledgeSearch ?? new FakeKnowledgeSearch(),
-            Options.Create(new AiOptions()),
+            Options.Create(aiOptions ?? new AiOptions()),
             loggerFactory.CreateLogger<CrabAgentService>(),
             loggerFactory,
             new ServiceCollection().BuildServiceProvider(),
             auditStore ?? new NullAiAuditStore(),
             new CrmContextSnapshotService(crm, loggerFactory.CreateLogger<CrmContextSnapshotService>()),
-            new ConversationAttachmentStore(TimeProvider.System),
-            TimeProvider.System);
+            new ConversationAttachmentStore(timeProvider ?? TimeProvider.System),
+            new DemoToolAuthorizationPolicy(),
+            timeProvider ?? TimeProvider.System);
     }
+
+    private static async Task<AgentSession> CreateSessionAsync() =>
+        await new ChatClientAgent(
+            new FakeChatClient(),
+            "test agent",
+            "test_agent",
+            "test",
+            [],
+            NullLoggerFactory.Instance,
+            new ServiceCollection().BuildServiceProvider()).CreateSessionAsync();
+
+    private static async Task<(CrmAgentTools Tools, AgentSession Session)> CreateCrmToolsAsync(FakeCrmClient crmClient)
+    {
+        var session = await CreateSessionAsync();
+        return (new CrmAgentTools(crmClient, session, Guid.NewGuid(), NullLogger<CrmAgentTools>.Instance), session);
+    }
+
+    private static KnowledgeSearchResult SuitabilityGuidance() => new(
+        Guid.NewGuid(),
+        "Demo suitability content.",
+        "Demo Insurance Suitability Guidance",
+        "guidance/insurance-suitability-guidance.md",
+        "Evidence",
+        "INS-001",
+        "insurance",
+        0,
+        0.22);
 
     private static CrmConversationContext GetContext(AgentSession session) =>
         session.StateBag.GetValue<CrmConversationContext>("crab.crm.conversation-context") ?? new CrmConversationContext();
 
     private static string CreateRoleToken(string role) => new JwtSecurityTokenHandler().WriteToken(
         new JwtSecurityToken(claims: [new Claim(ClaimTypes.Role, role)]));
+
+    private static readonly string RelationshipManagerToken = CreateRoleToken(DemoRoles.RelationshipManager);
 
     public static IEnumerable<object[]> ProductivityArtifacts()
     {
@@ -774,7 +710,7 @@ public sealed class CrabAgentServiceTests
             "propose_reminder",
             new Dictionary<string, object?>
             {
-                ["title"] = "Call Nguyá»…n VÄƒn An",
+                ["title"] = "Call Nguyễn Văn An",
                 ["dueAtUtc"] = new DateTimeOffset(2030, 1, 2, 2, 0, 0, TimeSpan.Zero),
                 ["note"] = "Discuss protection priorities."
             },
@@ -787,7 +723,33 @@ public sealed class CrabAgentServiceTests
         public IChatClient Create() => chatClient;
     }
 
-    private sealed class FakeChatClient : IChatClient
+    private abstract class FakeChatClientBase : IChatClient
+    {
+        public abstract Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default);
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "response");
+            await Task.CompletedTask;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+
+        protected static Task<Microsoft.Extensions.AI.ChatResponse> Reply(params AIContent[] contents) =>
+            Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(new ChatMessage(ChatRole.Assistant, contents)));
+    }
+
+    private sealed class FakeChatClient : FakeChatClientBase
     {
         public List<List<ChatMessage>> Calls { get; } = [];
 
@@ -795,7 +757,7 @@ public sealed class CrabAgentServiceTests
 
         public ChatOptions? LastOptions { get; private set; }
 
-        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
+        public override Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
             CancellationToken cancellationToken = default)
@@ -808,157 +770,49 @@ public sealed class CrabAgentServiceTests
                 return Task.FromException<Microsoft.Extensions.AI.ChatResponse>(Failure);
             }
 
-            var text = Calls.Count == 1 ? "Đã nhận yêu cầu đầu tiên." : "Tôi vẫn nhớ ngữ cảnh cuộc trò chuyện.";
-            return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
-                new ChatMessage(ChatRole.Assistant, text)));
-        }
-
-        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
-        {
-            yield return new ChatResponseUpdate(ChatRole.Assistant, "response");
-            await Task.CompletedTask;
-        }
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose()
-        {
+            var response = new Microsoft.Extensions.AI.ChatResponse(new ChatMessage(
+                ChatRole.Assistant,
+                Calls.Count == 1 ? "Đã nhận yêu cầu đầu tiên." : "Tôi vẫn nhớ ngữ cảnh cuộc trò chuyện."))
+            {
+                Usage = new UsageDetails { InputTokenCount = 120, OutputTokenCount = 35 }
+            };
+            return Task.FromResult(response);
         }
     }
 
-    private sealed class ToolCallingChatClient : IChatClient
+    /// <summary>Requests one tool call, then answers with fixed text once the tool result is in the history.</summary>
+    private sealed class ToolCallingChatClient(
+        string toolName,
+        IReadOnlyDictionary<string, object?> arguments,
+        string answer) : FakeChatClientBase
     {
+        public static ToolCallingChatClient SearchCustomer() => new(
+            CrmToolNames.SearchCustomer,
+            new Dictionary<string, object?> { ["query"] = "Nguyễn Văn An" },
+            "CRM result includes CUS-001.");
+
+        public static ToolCallingChatClient SearchKnowledge() => new(
+            "search_knowledge",
+            new Dictionary<string, object?> { ["query"] = "cơ hội bảo hiểm có phù hợp không" },
+            "Grounded suitability response.");
+
         public bool FunctionCallIssued { get; private set; }
 
-        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
+        public override Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var messageList = messages.ToList();
-            var hasFunctionResult = messageList
-                .SelectMany(message => message.Contents)
-                .OfType<FunctionResultContent>()
-                .Any();
-
-            if (!hasFunctionResult)
+            if (messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().Any())
             {
-                FunctionCallIssued = true;
-                var arguments = new Dictionary<string, object?>
-                {
-                    ["query"] = "Nguyễn Văn An"
-                };
-                var call = new FunctionCallContent("call-1", "search_customer", arguments);
-                return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
-                    new ChatMessage(ChatRole.Assistant, [call])));
+                return Reply(new TextContent(answer));
             }
 
-            return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
-                new ChatMessage(ChatRole.Assistant, "CRM result includes CUS-001.")));
-        }
-
-        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
-        {
-            yield return new ChatResponseUpdate(ChatRole.Assistant, "response");
-            await Task.CompletedTask;
-        }
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose()
-        {
-        }
-    }
-
-    private sealed class KnowledgeToolCallingChatClient : IChatClient
-    {
-        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            var hasFunctionResult = messages
-                .SelectMany(message => message.Contents)
-                .OfType<FunctionResultContent>()
-                .Any();
-
-            if (!hasFunctionResult)
-            {
-                var call = new FunctionCallContent(
-                    "knowledge-call-1",
-                    "search_knowledge",
-                    new Dictionary<string, object?> { ["query"] = "cơ hội bảo hiểm có phù hợp không" });
-                return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
-                    new ChatMessage(ChatRole.Assistant, [call])));
-            }
-
-            return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
-                new ChatMessage(ChatRole.Assistant, "Grounded suitability response.")));
-        }
-
-        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
-        {
-            yield return new ChatResponseUpdate(ChatRole.Assistant, "response");
-            await Task.CompletedTask;
-        }
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose()
-        {
-        }
-    }
-
-    private sealed class ProductivityToolCallingChatClient(
-        string toolName,
-        IReadOnlyDictionary<string, object?> arguments) : IChatClient
-    {
-        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            var hasFunctionResult = messages
-                .SelectMany(message => message.Contents)
-                .OfType<FunctionResultContent>()
-                .Any();
-
-            if (!hasFunctionResult)
-            {
-                var call = new FunctionCallContent(
-                    "productivity-call-1",
-                    toolName,
-                    arguments.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
-                return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
-                    new ChatMessage(ChatRole.Assistant, [call])));
-            }
-
-            return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
-                new ChatMessage(ChatRole.Assistant, "Structured work product ready.")));
-        }
-
-        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
-        {
-            yield return new ChatResponseUpdate(ChatRole.Assistant, "response");
-            await Task.CompletedTask;
-        }
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose()
-        {
+            FunctionCallIssued = true;
+            return Reply(new FunctionCallContent(
+                "call-1",
+                toolName,
+                arguments.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)));
         }
     }
 
@@ -983,6 +837,8 @@ public sealed class CrabAgentServiceTests
 
         public List<string> McpToolCalls { get; } = [];
 
+        public List<string?> McpBearerTokens { get; } = [];
+
         public Task<IReadOnlySet<string>> GetToolNamesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlySet<string>>(
                 new HashSet<string>(
@@ -1001,9 +857,11 @@ public sealed class CrabAgentServiceTests
         public async Task<string> CallToolAsync(
             string toolName,
             IReadOnlyDictionary<string, object?> arguments,
+            string? bearerToken,
             CancellationToken cancellationToken = default)
         {
             McpToolCalls.Add(toolName);
+            McpBearerTokens.Add(bearerToken);
 
             if (McpFailure is not null)
             {
@@ -1146,6 +1004,15 @@ public sealed class CrabAgentServiceTests
             arguments.TryGetValue(name, out var value) && value is not null
                 ? value.ToString() ?? string.Empty
                 : string.Empty;
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        private DateTimeOffset now = new(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public void Advance(TimeSpan by) => now += by;
     }
 
     private sealed class FakeKnowledgeSearch : IKnowledgeSearch

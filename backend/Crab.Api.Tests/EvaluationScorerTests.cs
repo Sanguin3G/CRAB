@@ -92,7 +92,7 @@ public sealed class EvaluationScorerTests
         var earlierEvidence = new ChatEvidence(
             [new ChatToolObservation("search_customer", ChatToolKind.McpCrm, true)],
             [],
-            new CrmContextSnapshot(new CrmContextReference("CUS-001", "NguyÃ¡Â»â€¦n VÃ„Æ’n An"), null, null));
+            new CrmContextSnapshot(new CrmContextReference("CUS-001", "Nguyễn Văn An"), null, null));
         var finalTurnEvidence = new ChatEvidence([], [], earlierEvidence.Context);
         var response = new ChatResponse(
             Guid.NewGuid(),

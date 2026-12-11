@@ -1,4 +1,5 @@
 using Crab.Api.AI;
+using Crab.Integration.Auth;
 using Crab.Api.Configuration;
 using Crab.Contracts.Crm;
 using Microsoft.AspNetCore.Authorization;
@@ -15,15 +16,6 @@ public sealed class McpController(
     IOptions<McpCrmOptions> options,
     ILogger<McpController> logger) : ControllerBase
 {
-    private static readonly string[] RequiredCrmTools =
-    [
-        "search_customer",
-        "get_customer",
-        "get_customer_interactions",
-        "get_customer_opportunities",
-        "get_customer_campaigns"
-    ];
-
     /// <summary>Returns safe live status for the CRM MCP capability boundary.</summary>
     [HttpGet("status")]
     [ProducesResponseType<CrmMcpStatus>(StatusCodes.Status200OK)]
@@ -39,7 +31,7 @@ public sealed class McpController(
         try
         {
             var toolNames = await mcpClient.ProbeToolNamesAsync(cancellationToken);
-            var available = RequiredCrmTools.All(toolNames.Contains);
+            var available = CrmToolNames.All.All(toolNames.Contains);
             return Ok(CreateStatus(configured: true, available, toolNames.Count));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -59,5 +51,5 @@ public sealed class McpController(
             configured,
             available,
             discoveredToolCount,
-            RequiredCrmTools.Length);
+            CrmToolNames.All.Count);
 }

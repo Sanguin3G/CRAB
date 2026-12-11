@@ -28,17 +28,17 @@
     else if (reminders is not null)
     {
         <div class="crm-home-summary" aria-label="Current follow-up workload">
-            <a href="/today" class="crm-home-metric crm-home-metric-overdue">
+            <a href="/today?filter=overdue" class="crm-home-metric @(overdueCount > 0 ? "crm-home-metric-overdue" : "")">
                 <span>Overdue</span>
                 <strong>@overdueCount</strong>
                 <small>needs attention</small>
             </a>
-            <a href="/today" class="crm-home-metric">
+            <a href="/today?filter=today" class="crm-home-metric">
                 <span>Due today</span>
                 <strong>@dueTodayCount</strong>
                 <small>active follow-ups</small>
             </a>
-            <a href="/today" class="crm-home-metric">
+            <a href="/today?filter=upcoming" class="crm-home-metric">
                 <span>Upcoming</span>
                 <strong>@upcomingCount</strong>
                 <small>planned touchpoints</small>
@@ -76,6 +76,43 @@
                                     }
                                     <button type="button" class="crm-assistant-work-rail-open" @onclick="() => OpenInAssistantAsync(item)">Ask CRAB</button>
                                 </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="crm-home-focus crm-home-maturing" aria-labelledby="home-maturing-heading">
+                <div class="crm-home-section-heading">
+                    <div>
+                        <p class="crm-eyebrow">From CRM</p>
+                        <h2 id="home-maturing-heading">Maturing in the next 30 days</h2>
+                    </div>
+                    <a href="/workspace?maturing=30" class="crm-assistant-work-rail-view-all">View all</a>
+                </div>
+                @if (maturingCustomers is null)
+                {
+                    <p class="crm-home-empty">Maturity data is unavailable right now.</p>
+                }
+                else if (maturingCustomers.Count == 0)
+                {
+                    <p class="crm-home-empty">No customer products mature in the next 30 days.</p>
+                }
+                else
+                {
+                    <div class="crm-home-focus-list">
+                        @foreach (var customer in maturingCustomers)
+                        {
+                            <article @key="customer.Id" class="crm-home-focus-item crm-home-maturing-item">
+                                <time datetime="@customer.NearestMaturityDate?.ToString("yyyy-MM-dd")">
+                                    <strong>@MaturityLabel(customer.NearestMaturityDate)</strong>
+                                    <span>@customer.NearestMaturityDate?.ToString("dd MMM")</span>
+                                </time>
+                                <div>
+                                    <a href="@CustomerHref(customer.Id)" title="Open @customer.FullName's record"><strong>@customer.FullName</strong></a>
+                                    <span>@customer.Segment · @customer.Id</span>
+                                </div>
+                                <button type="button" class="crm-assistant-work-rail-open" @onclick="() => PrepareRenewal(customer)">Ask CRAB</button>
                             </article>
                         }
                     </div>

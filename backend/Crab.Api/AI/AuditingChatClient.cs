@@ -23,12 +23,12 @@ public sealed class AuditingChatClient(
         try
         {
             var response = await inner.GetResponseAsync(messages, options, cancellationToken);
-            await RecordAsync(conversationId, modelId, stopwatch, success: true, errorType: null, cancellationToken);
+            await RecordAsync(conversationId, modelId, stopwatch, success: true, errorType: null, response.Usage, cancellationToken);
             return response;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await RecordAsync(conversationId, modelId, stopwatch, success: false, exception.GetType().Name, cancellationToken);
+            await RecordAsync(conversationId, modelId, stopwatch, success: false, exception.GetType().Name, usage: null, cancellationToken);
             throw;
         }
     }
@@ -51,11 +51,17 @@ public sealed class AuditingChatClient(
                 updates.Add(update);
             }
 
-            await RecordAsync(conversationId, modelId, stopwatch, success: true, errorType: null, cancellationToken);
+            var usage = new UsageDetails();
+            foreach (var content in updates.SelectMany(update => update.Contents).OfType<UsageContent>())
+            {
+                usage.Add(content.Details);
+            }
+
+            await RecordAsync(conversationId, modelId, stopwatch, success: true, errorType: null, usage, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await RecordAsync(conversationId, modelId, stopwatch, success: false, exception.GetType().Name, cancellationToken);
+            await RecordAsync(conversationId, modelId, stopwatch, success: false, exception.GetType().Name, usage: null, cancellationToken);
             throw;
         }
 
@@ -76,9 +82,12 @@ public sealed class AuditingChatClient(
         Stopwatch stopwatch,
         bool success,
         string? errorType,
+        UsageDetails? usage,
         CancellationToken cancellationToken)
     {
         stopwatch.Stop();
+        var inputTokens = ToInt(usage?.InputTokenCount);
+        var outputTokens = ToInt(usage?.OutputTokenCount);
 
         await auditStore.RecordAsync(
             new AiAuditEvent(
@@ -90,16 +99,23 @@ public sealed class AuditingChatClient(
                 modelId,
                 DurationMs: stopwatch.ElapsedMilliseconds,
                 Success: success,
-                ErrorType: errorType),
+                ErrorType: errorType,
+                InputTokens: inputTokens,
+                OutputTokens: outputTokens),
             cancellationToken);
 
         logger.LogInformation(
-            "LLM call audited. ConversationId={ConversationId}, ModelId={ModelId}, Success={Success}, DurationMs={DurationMs}",
+            "LLM call audited. ConversationId={ConversationId}, ModelId={ModelId}, Success={Success}, DurationMs={DurationMs}, InputTokens={InputTokens}, OutputTokens={OutputTokens}",
             conversationId,
             modelId,
             success,
-            stopwatch.ElapsedMilliseconds);
+            stopwatch.ElapsedMilliseconds,
+            inputTokens,
+            outputTokens);
     }
+
+    private static int? ToInt(long? count) =>
+        count is { } value ? (int)Math.Min(value, int.MaxValue) : null;
 
     private static Guid ParseConversationId(ChatOptions? options)
     {

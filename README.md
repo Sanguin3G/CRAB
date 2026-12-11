@@ -1,64 +1,82 @@
 # CRAB
 
-**Customer Relationship Assistant for Banking** is a .NET 10 prototype for a
-relationship manager working with a small, synthetic CRM workspace. It shows
-how an Assistant can combine current CRM facts, approved guidance, and
-temporary supporting material without blurring their trust boundaries.
+**Customer Relationship Assistant for Banking.** CRAB is a .NET 10 prototype
+of a workstation for bank relationship managers (RMs): a CRM workspace with a
+Gemini-powered assistant. The assistant looks up customers through an MCP
+server, answers product questions from approved knowledge only, and drafts
+emails and next steps that the RM approves before anything is sent.
 
-> This is a synthetic development demo, not a Bank A system or a production
-> banking product.
+> Every customer, account and document here is synthetic. This is a learning
+> project, not a production banking system.
 
-![CRAB Assistant with CRM evidence and temporary PDF/audio context](docs/images/crab-assistant-workspace.png)
+![CRAB Assistant answering in English with CRM context, a Next Best Action and an email draft waiting for approval](docs/images/assistant.png)
 
-*The final Assistant workspace: CRM-grounded response, active temporary
-attachments, and the Work / Follow-ups / Evidence rail.*
+*The Assistant after two questions about a synthetic customer. The context
+strip shows who is in focus. The Work Rail on the right holds the generated
+Next Best Action and an email draft awaiting approval.*
 
-## What CRAB keeps distinct
+## What it does
 
-| Source | Role in a response | Storage/lifecycle |
-| --- | --- | --- |
-| CRM | Current synthetic operational facts | Mock CRM owns the source data |
-| Knowledge | Approved synthetic guidance | PostgreSQL + pgvector retrieval only |
-| Attachments | User-provided supporting material | Process-local, conversation-owned, never RAG |
-| Conversation | Current references and work products | Process-local; cleared on sign-out, New Conversation, or restart |
+- **CRM workspace.** Search customers; view holdings, interactions,
+  opportunities and campaigns. Home flags overdue follow-ups and products
+  maturing in the next 30 days.
+- **Grounded assistant.** It reads CRM data only through five read-only MCP
+  tools. Product and policy answers come from a pgvector knowledge base, and
+  when nothing matches it says so. Each reply lists the tools and sources it
+  used.
+- **Human-approved actions.** The model has no tool that sends or saves
+  anything. Next Best Action, email, call-script and reminder drafts each need
+  an RM click.
+- **Roles that hold.** Relationship Manager, Branch Manager and Intern demo
+  sign-ins. The MCP server re-checks every call against a role/tool policy, so
+  an Intern can't read opportunities even if the model asks.
+- **Speech and attachments.** Dictation through the browser, Gemini Live or
+  local Whisper. PDF, text and audio attachments are kept per conversation as
+  untrusted context, never as CRM facts.
+- **Measured.** A 26-case live evaluation set (latest: 25/26), plus a timed
+  drafting study: 82.8% less drafting time in one internal run.
 
-Attachments never become CRM facts or Knowledge. Their text is untrusted user
-content, and they do not change roles, MCP capabilities, or approval rules.
+| | |
+| --- | --- |
+| ![Home with follow-up counters and the maturing-soon list](docs/images/home.png) | ![Customer workspace with a record open and the docked Assistant](docs/images/workspace.png) |
+| *Home: follow-ups and products maturing soon* | *Workspace: customer record with the Assistant docked* |
+| ![Relationship Insights with pipeline, product mix and recent activity](docs/images/insights.png) | ![Knowledge Center listing the synthetic guidance documents](docs/images/knowledge.png) |
+| *Insights: computed in code, no LLM involved* | *Knowledge Center: the documents the Assistant can cite* |
 
-## Delivered prototype
+## Stack
 
-- Multi-role synthetic demo sign-in for Relationship Manager, Intern, and
-  Branch Manager. The API issues signed short-lived tokens; the MCP server
-  independently enforces a default-deny role-to-tool policy.
-- CRM-backed Assistant with safe evidence, approved-Knowledge retrieval, Next
-  Best Action, editable email/call-script drafts, and explicit email/reminder
-  confirmation boundaries.
-- Live dictation that always produces editable text: Browser
-  SpeechRecognition (fast default), Gemini Live (selected-device multilingual
-  streaming), or Local Whisper (local/private alternative).
-- Temporary PDF, TXT, Markdown, and audio attachments. Uploaded audio uses the
-  independently selected Gemini Transcribe or Local Whisper provider; raw audio
-  is discarded after transcription.
-- F5/route resume for the current process-local conversation, responsive
-  Assistant layouts, and an Evaluation page with reviewable demo evidence.
+| Layer | Choice |
+| --- | --- |
+| UI | Blazor Web App (Interactive Server), Tailwind CSS v4 |
+| API | ASP.NET Core 10, demo JWT auth, EF Core 10 |
+| AI | Microsoft Agent Framework, `Microsoft.Extensions.AI`, Google Gemini (`gemini-3.5-flash-lite` / `gemini-4-hydrogen`) |
+| Tools | Model Context Protocol server (stateless HTTP) |
+| Data | Mock CRM on SQLite; PostgreSQL 18 + pgvector for knowledge, audit and reminders |
+| Other | Whisper.net, MailKit + Mailpit, PdfPig, xUnit |
 
-## Local run
+```text
+Crab.Web ─► Crab.Api ─► ICrmClient ─► Crab.MockCrm (SQLite)
+               │
+               ├─► Agent ─► Crab.McpServer (role check) ─► ICrmClient
+               ├─► Knowledge search (pgvector)
+               └─► Email / reminders, only after RM approval
+```
 
-Prerequisites: .NET SDK 10.0.301 (or compatible .NET 10 feature band), Node,
-Docker Desktop, Git, and a trusted ASP.NET Core development certificate.
+## Run it
+
+You need the .NET 10 SDK, Node.js, Docker and a trusted dev certificate.
 
 ```powershell
 npm ci --prefix frontend/Crab.Web
-dotnet restore CRAB.sln
-
-Copy-Item .env.example .env
-# Set CRAB_POSTGRES_PASSWORD in the ignored .env file.
+Copy-Item .env.example .env      # set CRAB_POSTGRES_PASSWORD
 docker compose up -d
-
 powershell -ExecutionPolicy Bypass -File scripts/setup-demo-auth.ps1
+dotnet user-secrets --project backend/Crab.Api set "AI:ApiKey" "<gemini-key>"
 ```
 
-Run the local services in separate terminals:
+See [development setup](docs/development-setup.md) for the database secret,
+migrations and knowledge ingestion. Then start each service in its own
+terminal:
 
 ```powershell
 dotnet watch --project backend/Crab.MockCrm --launch-profile https
@@ -67,63 +85,51 @@ dotnet watch --project backend/Crab.Api --launch-profile https
 dotnet watch --project frontend/Crab.Web --launch-profile https
 ```
 
-Open <https://localhost:7201>. The documented synthetic demo account is
-`rm-demo` / `crab-rm-2026`. See [development setup](docs/development-setup.md)
-for Gemini, Whisper, Docker, smoke-test, and troubleshooting details.
+Open <https://localhost:7201> and sign in as `rm-demo` / `crab-rm-2026`.
 
-## Verification
+**A five-minute tour:**
 
-The final deterministic checkpoint is **205 tests**:
+1. Open a customer from Home's "Maturing in the next 30 days" list.
+2. Ask the Assistant *"Show me Nguyễn Văn An's open opportunities"*. It
+   answers in the language you write in.
+3. Ask for the best next step and a follow-up email, then edit and
+   **Approve & Send**. The email arrives in Mailpit at <http://127.0.0.1:8025>.
+4. Sign in as `intern-demo` / `crab-intern-2026` and ask for the same
+   opportunities. CRAB explains that the role has no access, and the MCP
+   server would reject the call anyway.
 
-- 162 API tests
-- 18 Mock CRM tests
-- 25 Web tests
+## Tests
+
+The suite has 224 deterministic tests (API 176, Web 30, Mock CRM 18). They
+use fakes and never call Gemini:
 
 ```powershell
-npm run css:build --prefix frontend/Crab.Web
+dotnet test CRAB.sln
 dotnet format CRAB.sln --verify-no-changes
-dotnet build CRAB.sln --no-restore
-dotnet test CRAB.sln --no-build
-docker compose config --quiet
-powershell -ExecutionPolicy Bypass -File scripts/demo-check.ps1
 ```
 
-`CRAB-EVAL-v1` is an explicit, quota-consuming observation rather than a normal
-test. The latest full observation was 25/26; its DemoCritical subset was 8/8.
-`CRAB-DRAFT-v1`'s 82.8% drafting-time reduction is an historical internal
-single-user result, not formal RM validation and not evidence for later speech
-or attachment work.
+Live-model evaluation is a separate, explicit step; see
+[evaluation](docs/evaluation.md).
 
-## Architecture and boundaries
+## Docs
 
-```text
-Crab.Web -> Crab.Api -> ICrmClient/HTTP -> Crab.MockCrm -> SQLite
-                         |
-                         +-> Agent -> MCP CRM capabilities
-                         +-> approved Knowledge retrieval
-                         +-> process-local conversation attachments
-```
+- [Architecture](docs/architecture.md): components, an Assistant turn, MCP,
+  RAG, auth, and what is stored where.
+- [Development setup](docs/development-setup.md): configuration, ports,
+  diagnostics and troubleshooting.
+- [Evaluation](docs/evaluation.md): CRAB-EVAL-v1 and the drafting study.
+- [Decisions](docs/decisions.md): why it is built this way.
 
-CRM access remains behind `ICrmClient`; the Web app never accesses Mock CRM or
-SQLite directly. Gemini Live sends selected-microphone PCM directly to Gemini
-using a short-lived constrained token from the API—never the API key. Uploaded
-audio follows a separate attachment path.
+## Limits
 
-## Documentation by purpose
+These are deliberately out of scope:
 
-- [Project status](docs/PROJECT_STATUS.md) — verified final state and historical checkpoints
-- [Architecture](docs/architecture.md) — component ownership and data flow
-- [Scope](docs/scope.md) — current product boundary and deliberate exclusions
-- [Development setup](docs/development-setup.md) — configuration and operations
-- [Demo script](docs/demo-script.md) — presenter flow
-- [Evaluation](docs/evaluation.md) — evaluation and drafting methodology
-- [Post-freeze outlook](docs/roadmap.md) — deferred work only
+- a real bank CRM adapter;
+- production identity and compliance;
+- durable chat or file history;
+- OCR and vision;
+- RAG over attachments;
+- CRM write operations.
 
-## Intentional limits
-
-CRAB has no real-bank adapter, production IAM/compliance controls, durable chat
-or file retention, production Knowledge publishing workflow, images/vision/OCR,
-or attachment RAG. It stores no raw microphone audio, uploaded raw audio, or
-attachment content in browser storage.
-
-**FINAL FEATURE FREEZE ACTIVE.**
+Conversations live in server memory. They end with sign-out, a restart, or
+after two idle hours.

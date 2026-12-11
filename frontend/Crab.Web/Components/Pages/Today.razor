@@ -30,7 +30,7 @@
     else if (reminders is not null)
     {
         <section class="crm-today-summary" aria-label="Follow-up summary">
-            <a href="/today?filter=overdue" class="crm-today-summary-card @(SelectedFilter == "overdue" ? "is-selected" : "")">
+            <a href="/today?filter=overdue" class="crm-today-summary-card @(SelectedFilter == "overdue" ? "is-selected" : "") @(GlobalOverdueCount > 0 ? "is-alert" : "")">
                 <strong>@GlobalOverdueCount</strong>
                 <span>Overdue</span>
             </a>

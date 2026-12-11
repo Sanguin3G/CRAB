@@ -1,3 +1,4 @@
+using Crab.Contracts.Customers;
 using Crab.Contracts.Reminders;
 using Crab.Web.ApiClients;
 using Microsoft.AspNetCore.Components;
@@ -14,6 +15,7 @@ public partial class Home : IAsyncDisposable
 
     private readonly CancellationTokenSource lifetimeCts = new();
     private IReadOnlyList<ReminderSummary>? reminders;
+    private IReadOnlyList<CustomerSummary>? maturingCustomers = [];
     private IReadOnlyDictionary<string, string> customerNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private bool isLoading;
     private string? errorMessage;
@@ -51,8 +53,10 @@ public partial class Home : IAsyncDisposable
         errorMessage = null;
         try
         {
+            var maturing = LoadMaturingCustomersAsync(lifetimeCts.Token);
             reminders = await CrabApiClient.GetActiveRemindersAsync(lifetimeCts.Token);
             customerNames = await LoadCustomerNamesAsync(reminders, lifetimeCts.Token);
+            maturingCustomers = await maturing;
         }
         catch (OperationCanceledException) when (lifetimeCts.IsCancellationRequested)
         {
@@ -73,6 +77,46 @@ public partial class Home : IAsyncDisposable
             ? item.CustomerName
             : $"{item.CustomerName} ({item.Reminder.CustomerId})";
         var prompt = $"M\u1edf h\u1ed3 s\u01a1 kh\u00e1ch h\u00e0ng {customerReference}. T\u00f4i c\u1ea7n theo d\u00f5i: {item.Reminder.Title}";
+        Navigation.NavigateTo($"/assistant?prompt={Uri.EscapeDataString(prompt)}");
+    }
+
+    private async Task<IReadOnlyList<CustomerSummary>?> LoadMaturingCustomersAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var customers = await CrabApiClient.SearchCustomersAsync(null, maturingWithinThirtyDays: true, limit: 25, cancellationToken);
+            return customers
+                .Where(customer => customer.NearestMaturityDate is not null)
+                .OrderBy(customer => customer.NearestMaturityDate)
+                .Take(5)
+                .ToArray();
+        }
+        catch (Exception exception) when (exception is CrabApiClientException or HttpRequestException)
+        {
+            // Follow-ups are the primary content; a CRM hiccup should not hide them.
+            return null;
+        }
+    }
+
+    private string MaturityLabel(DateOnly? maturityDate)
+    {
+        if (maturityDate is not { } date)
+        {
+            return "No date";
+        }
+
+        var days = date.DayNumber - DateOnly.FromDateTime(CurrentLocalTime.Date).DayNumber;
+        return days switch
+        {
+            <= 0 => "Today",
+            1 => "Tomorrow",
+            _ => $"In {days} days"
+        };
+    }
+
+    private void PrepareRenewal(CustomerSummary customer)
+    {
+        var prompt = $"Prepare a maturity conversation for {customer.FullName} ({customer.Id}): what matures, open opportunities, and a suggested next step.";
         Navigation.NavigateTo($"/assistant?prompt={Uri.EscapeDataString(prompt)}");
     }
 

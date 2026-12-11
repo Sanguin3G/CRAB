@@ -18,7 +18,7 @@
             <CrabIcon Name="refresh" />
             @(isLoading ? "Reloading..." : "Reload latest report")
         </button>
-        <a class="crm-control" href="/evaluation/drafting" title="Run an explicit CRAB-DRAFT-v1 productivity measurement">Run drafting measurement</a>
+        <a class="crm-control whitespace-nowrap" href="/evaluation/drafting" title="Run an explicit CRAB-DRAFT-v1 productivity measurement">Drafting measurement</a>
     </header>
 
     <details class="crm-evaluation-methodology">
@@ -36,7 +36,7 @@
     else if (emptyState)
     {
         <section class="crm-evaluation-empty" aria-labelledby="evaluation-empty-heading">
-            <CrabIcon Name="check" CssClass="h-7 w-7" />
+            <CrabIcon Name="chart" CssClass="h-7 w-7" />
             <div>
                 <h2 id="evaluation-empty-heading" class="crm-surface-title">No completed evaluation report yet</h2>
                 <p>Run <code>dotnet run --project tools/Crab.Evaluation -- --profile full</code> after the local CRAB services are ready. The report appears here only after the run completes.</p>

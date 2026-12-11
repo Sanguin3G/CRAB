@@ -17,6 +17,9 @@ public partial class Workspace
     [SupplyParameterFromQuery(Name = "customerId")]
     public string? CustomerId { get; set; }
 
+    [SupplyParameterFromQuery(Name = "maturing")]
+    public int? MaturingWithinDays { get; set; }
+
     private AssistantLayoutMode assistantLayoutMode = AssistantLayoutMode.Docked;
 
     private Task SetWorkspaceCustomerAsync(CustomerDetails? customer)

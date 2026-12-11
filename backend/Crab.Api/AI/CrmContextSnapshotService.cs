@@ -1,4 +1,3 @@
-using Crab.Api.Auth;
 using Crab.Integration.Auth;
 using System.Text.Json;
 using Crab.Contracts.AI;

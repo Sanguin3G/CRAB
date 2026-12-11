@@ -1,4 +1,3 @@
-using Crab.Api.Configuration;
 using Crab.Integration.Configuration;
 using Crab.Integration.Crm;
 using Crab.Contracts.Crm;

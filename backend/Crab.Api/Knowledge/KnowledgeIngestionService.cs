@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Crab.Api.Knowledge;

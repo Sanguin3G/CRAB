@@ -1,7 +1,6 @@
 using Crab.Api.AI;
 using Crab.Api.Attachments;
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Crab.Integration.Crm;
 using Crab.Api.Knowledge;
 using Crab.Contracts.AI;
@@ -16,7 +15,6 @@ using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Crab.Api.Auth;
 using Crab.Integration.Auth;
 
 namespace Crab.Api.Tests;

@@ -1,4 +1,3 @@
-using Crab.Integration.Configuration;
 namespace Crab.Api.Configuration;
 
 /// <summary>Single-RM demo ownership until CRAB has authenticated users.</summary>

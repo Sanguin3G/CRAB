@@ -1,9 +1,7 @@
-using Crab.Integration.Auth;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Crab.Api.Configuration;
 using Crab.Integration.Configuration;
 using Crab.Contracts.Auth;
 using Microsoft.Extensions.Options;

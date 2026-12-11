@@ -2,7 +2,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Crab.Contracts.Speech;
 using Microsoft.Extensions.Options;
 

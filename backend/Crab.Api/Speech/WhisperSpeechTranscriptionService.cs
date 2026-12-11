@@ -1,5 +1,4 @@
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Microsoft.Extensions.Options;
 using Whisper.net;
 using Whisper.net.Wave;

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Crab.Api.Speech;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

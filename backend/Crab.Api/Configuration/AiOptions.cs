@@ -1,4 +1,3 @@
-using Crab.Integration.Configuration;
 using Crab.Contracts.AI;
 
 namespace Crab.Api.Configuration;

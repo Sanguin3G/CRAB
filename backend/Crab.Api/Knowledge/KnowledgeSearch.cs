@@ -1,5 +1,4 @@
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Crab.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;

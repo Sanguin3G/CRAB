@@ -1,7 +1,6 @@
 using Google.GenAI;
 using Google.GenAI.Types;
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Crab.Api.Knowledge;

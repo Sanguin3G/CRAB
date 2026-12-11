@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Microsoft.Extensions.AI;
 
 namespace Crab.Api.AI;

@@ -1,4 +1,3 @@
-using Crab.Integration.Configuration;
 namespace Crab.Api.Configuration;
 
 public sealed class EmailOptions

@@ -1,4 +1,3 @@
-using Crab.Integration.Configuration;
 namespace Crab.Api.Configuration;
 
 /// <summary>Configuration for reading developer-published CRAB evaluation snapshots.</summary>

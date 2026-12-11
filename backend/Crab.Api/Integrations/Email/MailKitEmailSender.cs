@@ -1,5 +1,4 @@
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;

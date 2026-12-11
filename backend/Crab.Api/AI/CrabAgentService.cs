@@ -1,13 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Crab.Api.Configuration;
-using Crab.Integration.Configuration;
 using Crab.Contracts.AI;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using ContractChatResponse = Crab.Contracts.AI.ChatResponse;
-using Crab.Api.Auth;
 using Crab.Integration.Auth;
 using System.Security.Claims;
 using Crab.Api.Attachments;

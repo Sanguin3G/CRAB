@@ -9,8 +9,6 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Crab.McpServer;
-using Crab.Api.Auth;
-using Crab.Integration.Auth;
 using System.Net.Http.Headers;
 
 namespace Crab.Api.Tests;

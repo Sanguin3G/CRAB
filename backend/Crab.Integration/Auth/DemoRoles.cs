@@ -1,4 +1,4 @@
-namespace Crab.Api.Auth;
+namespace Crab.Integration.Auth;
 
 public static class DemoRoles
 {

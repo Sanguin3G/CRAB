@@ -1,4 +1,5 @@
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Api.Speech;
 using Crab.Contracts.Speech;
 using Microsoft.Extensions.Logging.Abstractions;

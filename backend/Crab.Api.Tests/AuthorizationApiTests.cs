@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using Crab.Contracts.Auth;
 using Crab.Contracts.Campaigns;
 using Crab.Contracts.Customers;

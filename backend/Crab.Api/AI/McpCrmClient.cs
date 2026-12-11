@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;

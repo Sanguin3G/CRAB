@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Contracts.Evaluation;
 using Microsoft.Extensions.Options;
 

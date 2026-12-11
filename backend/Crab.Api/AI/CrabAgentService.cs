@@ -1,12 +1,14 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Contracts.AI;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using ContractChatResponse = Crab.Contracts.AI.ChatResponse;
 using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using System.Security.Claims;
 using Crab.Api.Attachments;
 
@@ -127,7 +129,7 @@ public sealed class CrabAgentService(
         var role = ExtractRole(bearerToken) ?? string.Empty;
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(role)) throw new AiRequestException("A valid authenticated conversation is required.");
         var conversationId = Guid.NewGuid();
-        sessions.TryAdd(conversationId, new SessionEntry(userId, role));
+        AddSession(conversationId, userId, role);
         return Task.FromResult(conversationId);
     }
 
@@ -147,9 +149,9 @@ public sealed class CrabAgentService(
         if (conversationId == Guid.Empty)
         {
             conversationId = Guid.NewGuid();
-            sessionEntry = sessions.GetOrAdd(conversationId, _ => new SessionEntry(userId, role));
+            sessionEntry = AddSession(conversationId, userId, role);
         }
-        else if (!sessions.TryGetValue(conversationId, out sessionEntry!))
+        else if (!TryGetLiveSession(conversationId, out sessionEntry!))
         {
             throw new AiRequestException("This conversation is no longer available.");
         }
@@ -303,7 +305,7 @@ public sealed class CrabAgentService(
         Guid conversationId,
         CancellationToken cancellationToken = default)
     {
-        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var sessionEntry))
+        if (!TryGetLiveSession(conversationId, out var sessionEntry))
         {
             return null;
         }
@@ -322,11 +324,11 @@ public sealed class CrabAgentService(
     }
 
     public Task<bool> HasConversationAsync(Guid conversationId, string userId) =>
-        Task.FromResult(conversationId != Guid.Empty && sessions.TryGetValue(conversationId, out var entry) && entry.UserId == userId);
+        Task.FromResult(TryGetLiveSession(conversationId, out var entry) && entry.UserId == userId);
 
     public async Task<bool> DeleteConversationAsync(Guid conversationId, string userId)
     {
-        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var sessionEntry))
+        if (!TryGetLiveSession(conversationId, out var sessionEntry))
         {
             return false;
         }
@@ -528,9 +530,80 @@ public sealed class CrabAgentService(
             _ => throw new ArgumentOutOfRangeException(nameof(preference), preference, "Unsupported reasoning preference.")
         };
 
-    private sealed class SessionEntry(string userId, string role)
+    private SessionEntry AddSession(Guid conversationId, string userId, string role)
+    {
+        RemoveIdleSessions();
+        var entry = new SessionEntry(userId, role, timeProvider.GetUtcNow());
+        sessions[conversationId] = entry;
+        return entry;
+    }
+
+    /// <summary>Finds a conversation that has not idled out, and marks it as used now.</summary>
+    private bool TryGetLiveSession(Guid conversationId, out SessionEntry entry)
+    {
+        entry = null!;
+        if (conversationId == Guid.Empty || !sessions.TryGetValue(conversationId, out var found))
+        {
+            return false;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        if (now - found.LastActivity > aiOptions.ConversationIdleTimeout && found.Gate.CurrentCount == 1)
+        {
+            EvictSession(conversationId, found);
+            return false;
+        }
+
+        found.LastActivity = now;
+        entry = found;
+        return true;
+    }
+
+    /// <summary>
+    /// Drops conversations idle past the timeout, then the least recently used ones while over the cap.
+    /// A conversation with a turn in progress (gate held) is never evicted.
+    /// </summary>
+    private void RemoveIdleSessions()
+    {
+        var cutoff = timeProvider.GetUtcNow() - aiOptions.ConversationIdleTimeout;
+        var idle = sessions
+            .Where(pair => pair.Value.Gate.CurrentCount == 1)
+            .OrderBy(pair => pair.Value.LastActivity)
+            .ToList();
+        var excess = sessions.Count + 1 - aiOptions.MaxConversations;
+
+        foreach (var (conversationId, entry) in idle)
+        {
+            if (entry.LastActivity >= cutoff && excess <= 0)
+            {
+                break;
+            }
+
+            if (EvictSession(conversationId, entry))
+            {
+                excess--;
+            }
+        }
+    }
+
+    private bool EvictSession(Guid conversationId, SessionEntry entry)
+    {
+        if (!sessions.TryRemove(new KeyValuePair<Guid, SessionEntry>(conversationId, entry)))
+        {
+            return false;
+        }
+
+        entry.IsDeleted = true;
+        attachmentStore.RemoveConversation(conversationId);
+        logger.LogInformation("CRAB conversation evicted from memory. ConversationId={ConversationId}", conversationId);
+        return true;
+    }
+
+    private sealed class SessionEntry(string userId, string role, DateTimeOffset createdAt)
     {
         public string UserId { get; } = userId;
+
+        public DateTimeOffset LastActivity { get; set; } = createdAt;
 
         public string Role { get; } = role;
         public SemaphoreSlim Gate { get; } = new(1, 1);

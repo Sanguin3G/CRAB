@@ -1,7 +1,8 @@
 using Crab.Api.AI;
 using Crab.Api.Attachments;
 using Crab.Api.Configuration;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Configuration;
+using Crab.Integration.Crm;
 using Crab.Api.Knowledge;
 using Crab.Contracts.AI;
 using Crab.Contracts.Campaigns;
@@ -16,6 +17,7 @@ using System.Text.Json;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Crab.Api.Auth;
+using Crab.Integration.Auth;
 
 namespace Crab.Api.Tests;
 
@@ -65,6 +67,40 @@ public sealed class CrabAgentServiceTests
             new ChatRequest { ConversationId = created.ConversationId, Message = "Restore this" },
             "rm-demo-01",
             "signed-token"));
+    }
+
+    [Fact]
+    public async Task Idle_conversations_expire_while_active_ones_stay()
+    {
+        var clock = new ManualClock();
+        var service = CreateService(new FakeChatClient(), timeProvider: clock);
+        var active = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+        var idle = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+
+        clock.Advance(TimeSpan.FromMinutes(90));
+        Assert.True(await service.HasConversationAsync(active, "rm-demo-01"));
+
+        clock.Advance(TimeSpan.FromMinutes(45));
+        Assert.True(await service.HasConversationAsync(active, "rm-demo-01"));
+        Assert.False(await service.HasConversationAsync(idle, "rm-demo-01"));
+        await Assert.ThrowsAsync<AiRequestException>(() => service.SendAsync(
+            new ChatRequest { ConversationId = idle, Message = "Still there?" }, "rm-demo-01", RelationshipManagerToken));
+    }
+
+    [Fact]
+    public async Task Least_recently_used_conversation_is_dropped_at_the_cap()
+    {
+        var clock = new ManualClock();
+        var service = CreateService(new FakeChatClient(), timeProvider: clock, aiOptions: new AiOptions { MaxConversations = 2 });
+        var oldest = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var middle = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var newest = await service.EnsureConversationAsync("rm-demo-01", RelationshipManagerToken);
+
+        Assert.False(await service.HasConversationAsync(oldest, "rm-demo-01"));
+        Assert.True(await service.HasConversationAsync(middle, "rm-demo-01"));
+        Assert.True(await service.HasConversationAsync(newest, "rm-demo-01"));
     }
 
     [Fact]
@@ -509,6 +545,8 @@ public sealed class CrabAgentServiceTests
         Assert.Equal("gemini-3.5-flash-lite", audit.ModelId);
         Assert.True(audit.Success);
         Assert.NotNull(audit.DurationMs);
+        Assert.Equal(120, audit.InputTokens);
+        Assert.Equal(35, audit.OutputTokens);
     }
 
     [Fact]
@@ -573,7 +611,9 @@ public sealed class CrabAgentServiceTests
         IChatClient chatClient,
         FakeCrmClient? crmClient = null,
         IAiAuditStore? auditStore = null,
-        IKnowledgeSearch? knowledgeSearch = null)
+        IKnowledgeSearch? knowledgeSearch = null,
+        TimeProvider? timeProvider = null,
+        AiOptions? aiOptions = null)
     {
         var crm = crmClient ?? new FakeCrmClient();
         var loggerFactory = NullLoggerFactory.Instance;
@@ -582,15 +622,15 @@ public sealed class CrabAgentServiceTests
             new FakeGeminiChatClientFactory(chatClient),
             crm,
             knowledgeSearch ?? new FakeKnowledgeSearch(),
-            Options.Create(new AiOptions()),
+            Options.Create(aiOptions ?? new AiOptions()),
             loggerFactory.CreateLogger<CrabAgentService>(),
             loggerFactory,
             new ServiceCollection().BuildServiceProvider(),
             auditStore ?? new NullAiAuditStore(),
             new CrmContextSnapshotService(crm, loggerFactory.CreateLogger<CrmContextSnapshotService>()),
-            new ConversationAttachmentStore(TimeProvider.System),
+            new ConversationAttachmentStore(timeProvider ?? TimeProvider.System),
             new DemoToolAuthorizationPolicy(),
-            TimeProvider.System);
+            timeProvider ?? TimeProvider.System);
     }
 
     private static async Task<AgentSession> CreateSessionAsync() =>
@@ -732,7 +772,13 @@ public sealed class CrabAgentServiceTests
                 return Task.FromException<Microsoft.Extensions.AI.ChatResponse>(Failure);
             }
 
-            return Reply(new TextContent(Calls.Count == 1 ? "Đã nhận yêu cầu đầu tiên." : "Tôi vẫn nhớ ngữ cảnh cuộc trò chuyện."));
+            var response = new Microsoft.Extensions.AI.ChatResponse(new ChatMessage(
+                ChatRole.Assistant,
+                Calls.Count == 1 ? "Đã nhận yêu cầu đầu tiên." : "Tôi vẫn nhớ ngữ cảnh cuộc trò chuyện."))
+            {
+                Usage = new UsageDetails { InputTokenCount = 120, OutputTokenCount = 35 }
+            };
+            return Task.FromResult(response);
         }
     }
 
@@ -960,6 +1006,15 @@ public sealed class CrabAgentServiceTests
             arguments.TryGetValue(name, out var value) && value is not null
                 ? value.ToString() ?? string.Empty
                 : string.Empty;
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        private DateTimeOffset now = new(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public void Advance(TimeSpan by) => now += by;
     }
 
     private sealed class FakeKnowledgeSearch : IKnowledgeSearch

@@ -1,4 +1,4 @@
-namespace Crab.Api.Integrations.Crm.Contracts;
+namespace Crab.Integration.Crm.Contracts;
 
 public sealed record MockCampaignResponse(
     string CampaignId,

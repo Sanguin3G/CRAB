@@ -2,9 +2,12 @@ using System.Text.Json.Serialization;
 using Crab.Api.AI;
 using Crab.Api.Attachments;
 using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Api.Evaluation;
 using Crab.Api.Hosting;
+using Crab.Integration.Hosting;
 using Crab.Api.Insights;
 using Crab.Api.Integrations.Email;
 using Crab.Api.Knowledge;
@@ -50,6 +53,8 @@ services.AddOptions<AiOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.Models.Economy), "AI:Models:Economy is required.")
     .Validate(options => !string.IsNullOrWhiteSpace(options.Models.Demo), "AI:Models:Demo is required.")
     .Validate(options => Enum.IsDefined(options.DefaultProfile), "AI:DefaultProfile is not supported.")
+    .Validate(options => options.ConversationIdleTimeout > TimeSpan.Zero, "AI:ConversationIdleTimeout must be positive.")
+    .Validate(options => options.MaxConversations > 0, "AI:MaxConversations must be positive.")
     .ValidateOnStart();
 services.AddOptions<AiOptions.KnowledgeOptions>()
     .Bind(configuration.GetSection(AiOptions.KnowledgeOptions.SectionName))

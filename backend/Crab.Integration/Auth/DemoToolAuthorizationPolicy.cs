@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Crab.Api.Auth;
+namespace Crab.Integration.Auth;
 
 public sealed class DemoToolAuthorizationPolicy
 {

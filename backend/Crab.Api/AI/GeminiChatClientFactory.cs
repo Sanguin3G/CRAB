@@ -2,6 +2,7 @@ using Google.GenAI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 
 namespace Crab.Api.AI;
 

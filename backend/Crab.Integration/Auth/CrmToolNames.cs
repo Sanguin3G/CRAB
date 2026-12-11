@@ -1,4 +1,4 @@
-namespace Crab.Api.Auth;
+namespace Crab.Integration.Auth;
 
 /// <summary>The CRM read capabilities exposed by Crab.McpServer and gated by role.</summary>
 public static class CrmToolNames

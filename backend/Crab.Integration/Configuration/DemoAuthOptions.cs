@@ -1,4 +1,4 @@
-namespace Crab.Api.Configuration;
+namespace Crab.Integration.Configuration;
 
 public sealed class DemoAuthOptions
 {

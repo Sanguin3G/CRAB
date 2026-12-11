@@ -1,5 +1,5 @@
-using Crab.Api.Auth;
-using Crab.Api.Hosting;
+using Crab.Integration.Auth;
+using Crab.Integration.Hosting;
 using Crab.McpServer.Auth;
 using Crab.McpServer.Tools;
 

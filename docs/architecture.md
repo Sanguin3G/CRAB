@@ -23,6 +23,7 @@ flowchart LR
 | `Crab.Api` | Auth, normalized endpoints, `ICrmClient`, the Agent, RAG, audit, email, reminders | Exposes EF entities or raw provider errors |
 | `Crab.McpServer` | Stateless MCP server with the five read-only CRM tools, guarded by role | Keeps conversation memory or reads SQLite |
 | `Crab.MockCrm` | Synthetic CRM API, EF Core entities, migrations, seed data | Pretends to be a real bank system |
+| `Crab.Integration` | `ICrmClient` + `MockCrmClient`, demo JWT validation, roles and the tool policy, shared by API and MCP server | Knows about the Agent, EF or the UI |
 | `Crab.Contracts` | Dependency-free public DTOs shared by Web and API | Depends on anything else |
 | `tools/Crab.Evaluation` | Explicit, quota-consuming evaluation runs | Runs as part of `dotnet test` |
 
@@ -145,7 +146,7 @@ score is never treated as a suitability decision.
 | Data | Where | Lifetime |
 | --- | --- | --- |
 | CRM records | Mock CRM SQLite | Seeded synthetic data |
-| Conversation and active entity references | `AgentSession` in API memory | Until New Conversation, sign-out or restart |
+| Conversation and active entity references | `AgentSession` in API memory | Until New Conversation, sign-out, restart or 2 hours idle (`AI:ConversationIdleTimeout`; at most `AI:MaxConversations`, oldest idle dropped first) |
 | Resume handle | One opaque ID in `sessionStorage` | Browser session |
 | UI preferences | `localStorage` (`crab.user-preferences.v1`) | Persistent; theme, model, reasoning only |
 | Audit, knowledge, reminders, email ledger, drafting runs | PostgreSQL | Persistent; metadata only, no prompts or CRM payloads |

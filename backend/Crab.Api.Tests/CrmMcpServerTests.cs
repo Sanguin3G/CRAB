@@ -1,4 +1,4 @@
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using Crab.Contracts.Campaigns;
 using Crab.Contracts.Customers;
 using Microsoft.AspNetCore.Hosting;
@@ -10,6 +10,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Crab.McpServer;
 using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using System.Net.Http.Headers;
 
 namespace Crab.Api.Tests;

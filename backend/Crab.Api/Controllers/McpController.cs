@@ -1,6 +1,8 @@
 using Crab.Api.AI;
 using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Contracts.Crm;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

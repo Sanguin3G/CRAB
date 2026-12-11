@@ -1,4 +1,4 @@
-using Crab.Api.Auth;
+using Crab.Integration.Auth;
 
 namespace Crab.McpServer.Auth;
 

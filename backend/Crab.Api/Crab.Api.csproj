@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Crab.Contracts\Crab.Contracts.csproj" />
+    <ProjectReference Include="..\Crab.Integration\Crab.Integration.csproj" />
   </ItemGroup>
 
 </Project>

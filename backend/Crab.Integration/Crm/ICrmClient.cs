@@ -1,7 +1,7 @@
 using Crab.Contracts.Customers;
 using Crab.Contracts.Campaigns;
 
-namespace Crab.Api.Integrations.Crm;
+namespace Crab.Integration.Crm;
 
 public interface ICrmClient
 {

@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Text.Json;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using ModelContextProtocol.Server;
-using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using Crab.McpServer.Auth;
 
 namespace Crab.McpServer.Tools;

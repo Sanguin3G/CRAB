@@ -1,4 +1,4 @@
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Crab.Api.Middleware;

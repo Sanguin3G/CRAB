@@ -1,5 +1,6 @@
 using Crab.Api.AI;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Api.Persistence;
 using Crab.Contracts.Reminders;
 using Microsoft.EntityFrameworkCore;

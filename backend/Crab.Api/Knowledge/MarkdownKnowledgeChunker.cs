@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Crab.Api.Knowledge;

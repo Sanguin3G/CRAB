@@ -1,15 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Crab.Api.Configuration;
-using Crab.Api.Integrations.Crm.Contracts;
+using Crab.Integration.Configuration;
+using Crab.Integration.Crm.Contracts;
 using Crab.Contracts.Customers;
 using Crab.Contracts.Campaigns;
 using Crab.Contracts.Sources;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 
-namespace Crab.Api.Integrations.Crm;
+namespace Crab.Integration.Crm;
 
 public sealed class MockCrmClient(
     HttpClient httpClient,

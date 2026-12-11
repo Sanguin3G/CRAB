@@ -1,5 +1,7 @@
 using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Crab.Api.Tests;

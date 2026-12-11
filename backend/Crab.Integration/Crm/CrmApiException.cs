@@ -1,4 +1,4 @@
-namespace Crab.Api.Integrations.Crm;
+namespace Crab.Integration.Crm;
 
 public abstract class CrmApiException(string message, Exception? innerException = null)
     : Exception(message, innerException);

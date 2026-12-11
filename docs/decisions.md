@@ -61,7 +61,10 @@ user still gets the answer.
 
 **Why.** It is observable without creating a second copy of customer data.
 
-**Cost.** No token counts yet. Audit can't replay a conversation.
+**Cost.** Audit can't replay a conversation.
+
+> 2026-12-11: LLM events now also record input and output token counts from
+> the provider's usage data.
 
 ## 5. CRM tools behind a standalone MCP server (2026-08)
 
@@ -72,9 +75,10 @@ MCP client. Conversation context stays in the API and holds references only.
 **Why.** It is a real protocol boundary that can be tested independently, with
 no database access from MCP.
 
-**Cost.** One more process. `Crab.McpServer` references the `Crab.Api` project
-for `ICrmClient`. A shared integration library would remove that reference;
-this is deferred.
+**Cost.** One more process.
+
+> 2026-12-11: The shared CRM client and demo-auth types moved into
+> `Crab.Integration`. The MCP server no longer references `Crab.Api`.
 
 ## 6. Humans approve every side effect (2026-08)
 

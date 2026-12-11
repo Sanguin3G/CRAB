@@ -1,5 +1,5 @@
 using Crab.Api.Insights;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using Crab.Api.Reminders;
 using Crab.Contracts.Campaigns;
 using Crab.Contracts.Customers;

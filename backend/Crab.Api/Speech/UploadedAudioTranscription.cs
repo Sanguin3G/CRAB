@@ -1,4 +1,5 @@
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Contracts.Speech;
 using Google.GenAI;
 using Google.GenAI.Types;

@@ -100,7 +100,7 @@ Open <https://localhost:7201> and sign in as `rm-demo` / `crab-rm-2026`.
 
 ## Tests
 
-The suite has 221 deterministic tests (API 174, Web 29, Mock CRM 18). They
+The suite has 224 deterministic tests (API 176, Web 30, Mock CRM 18). They
 use fakes and never call Gemini:
 
 ```powershell
@@ -131,4 +131,5 @@ These are deliberately out of scope:
 - RAG over attachments;
 - CRM write operations.
 
-Conversations live in server memory and end with sign-out or a restart.
+Conversations live in server memory. They end with sign-out, a restart, or
+after two idle hours.

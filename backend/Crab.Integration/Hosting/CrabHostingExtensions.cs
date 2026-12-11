@@ -1,13 +1,16 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
-using Crab.Api.Configuration;
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Configuration;
+using Crab.Integration.Crm;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
-namespace Crab.Api.Hosting;
+namespace Crab.Integration.Hosting;
 
 /// <summary>Service registrations shared by Crab.Api and Crab.McpServer.</summary>
 public static class CrabHostingExtensions

@@ -1,4 +1,5 @@
 using Crab.Api.Configuration;
+using Crab.Integration.Configuration;
 using Crab.Api.Knowledge;
 using Microsoft.Extensions.Options;
 

@@ -1,4 +1,4 @@
-namespace Crab.Api.Integrations.Crm.Contracts;
+namespace Crab.Integration.Crm.Contracts;
 
 internal sealed record MockInteractionResponse(
     string InteractionId,

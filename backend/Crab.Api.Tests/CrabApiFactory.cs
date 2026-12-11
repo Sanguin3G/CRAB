@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Crab.Api.Auth;
+using Crab.Integration.Auth;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;

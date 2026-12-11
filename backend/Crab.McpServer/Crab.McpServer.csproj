@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Crab.Api\Crab.Api.csproj" />
+    <ProjectReference Include="..\Crab.Integration\Crab.Integration.csproj" />
   </ItemGroup>
 
 </Project>

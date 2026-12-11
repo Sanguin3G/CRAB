@@ -1,3 +1,4 @@
+using Crab.Integration.Configuration;
 using Crab.Contracts.AI;
 
 namespace Crab.Api.Configuration;
@@ -15,6 +16,12 @@ public sealed class AiOptions
     public AiModelOptions Models { get; init; } = new();
 
     public AiPostgresOptions Postgres { get; init; } = new();
+
+    /// <summary>Conversations idle for longer than this are dropped from memory, with their attachments.</summary>
+    public TimeSpan ConversationIdleTimeout { get; init; } = TimeSpan.FromHours(2);
+
+    /// <summary>Upper bound on in-memory conversations; the least recently used idle ones go first.</summary>
+    public int MaxConversations { get; init; } = 500;
 
     public string ResolveModel(CrabModelProfile profile) =>
         profile switch

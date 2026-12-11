@@ -1,4 +1,4 @@
-using Crab.Api.Integrations.Crm;
+using Crab.Integration.Crm;
 using Crab.Api.Reminders;
 using Crab.Contracts.Insights;
 using Crab.Contracts.Reminders;

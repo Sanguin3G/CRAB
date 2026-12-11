@@ -91,6 +91,31 @@ public sealed class CrabAgentServiceTests
             "signed-token"));
     }
 
+    [Theory]
+    [InlineData("Show me Nguyễn Văn An's profile and open opportunities.", true)]
+    [InlineData("What is the best next step for his term deposit?", true)]
+    [InlineData("Cho tôi xem Nguyễn Văn An.", false)]
+    [InlineData("Anh ấy đang ở chiến dịch nào?", false)]
+    [InlineData("Show me Nguyễn Văn An's profile.", true)]
+    [InlineData("Cho tôi xem cơ hội của anh ấy và draft email.", false)]
+    [InlineData("cho toi xem khach hang", false)]
+    [InlineData("CUS-001", false)]
+    public void English_detection_ignores_vietnamese_names(string message, bool expected) =>
+        Assert.Equal(expected, CrabAgentService.IsLikelyEnglish(message));
+
+    [Fact]
+    public async Task English_turns_get_an_explicit_language_instruction()
+    {
+        var chatClient = new FakeChatClient();
+        var service = CreateService(chatClient);
+
+        var english = await service.SendAsync(new ChatRequest { Message = "Show me Nguyễn Văn An's profile." }, "rm-demo-01", RelationshipManagerToken);
+        Assert.Contains(CrabAgentService.EnglishTurnInstructions, chatClient.Calls[^1][^1].Text, StringComparison.Ordinal);
+
+        await service.SendAsync(new ChatRequest { ConversationId = english.ConversationId, Message = "Cho tôi xem chiến dịch." }, "rm-demo-01", RelationshipManagerToken);
+        Assert.DoesNotContain(CrabAgentService.EnglishTurnInstructions, chatClient.Calls[^1][^1].Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Economy_and_demo_profiles_resolve_to_allowlisted_model_ids()
     {

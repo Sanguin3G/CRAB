@@ -55,7 +55,7 @@
                         @foreach (var item in summary.OpportunitiesByStage)
                         {
                             <div class="crm-insights-bar-row">
-                                <span>@DisplayLabel(item.Label)</span>
+                                <span>@CrmLabels.DisplayLabel(item.Label)</span>
                                 <div class="crm-insights-bar-track"><span style="width: @((item.Count * 100 / MaxCount(summary.OpportunitiesByStage)) + "%")"></span></div>
                                 <strong>@item.Count</strong>
                             </div>
@@ -90,7 +90,7 @@
                         @foreach (var item in summary.OpportunitiesByProduct)
                         {
                             <div class="crm-insights-bar-row">
-                                <span>@DisplayLabel(item.Label)</span>
+                                <span>@CrmLabels.DisplayLabel(item.Label)</span>
                                 <div class="crm-insights-bar-track"><span style="width: @((item.Count * 100 / MaxCount(summary.OpportunitiesByProduct)) + "%")"></span></div>
                                 <strong>@item.Count</strong>
                             </div>

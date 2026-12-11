@@ -40,6 +40,43 @@ public sealed class CrabAgentService(
         Trả lời ngắn gọn, thực tế và phù hợp với công việc CRM. Ưu tiên thông tin có ích cho quyết định, trạng thái hiện tại và bước tiếp theo; chỉ nêu mã nội bộ khi cần để phân biệt dữ kiện.
         """;
 
+    // The base instructions are Vietnamese, which pulls smaller models towards Vietnamese replies.
+    // An explicit per-turn hint keeps English conversations in English.
+    internal const string EnglishTurnInstructions =
+        "Language for this turn: the RM wrote in English. Write the entire reply in English, " +
+        "including headings, work-product titles, and email drafts. Keep customer names and CRM values unchanged.";
+
+    // Words that are unambiguous in English and do not occur as plain-ASCII Vietnamese words or names.
+    private static readonly HashSet<string> EnglishMarkerWords = new(StringComparer.Ordinal)
+    {
+        "the", "is", "are", "what", "show", "me", "his", "her", "their", "for", "of", "and",
+        "please", "you", "with", "about", "which", "how", "does", "next", "best", "draft",
+    };
+
+    /// <summary>
+    /// True when most lower-case words are plain ASCII and at least one common English word appears.
+    /// Vietnamese names with diacritics (e.g. "Nguyễn Văn An") do not tip the balance.
+    /// </summary>
+    internal static bool IsLikelyEnglish(string message)
+    {
+        var words = message
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.Trim('.', ',', '?', '!', ':', ';', '"', '\'', '(', ')'))
+            .Where(word => word.Any(char.IsLetter))
+            .ToArray();
+        if (words.Length < 2)
+        {
+            return false;
+        }
+
+        // Capitalised words are usually names, so only lower-case words count as Vietnamese text.
+        var nonAscii = words.Count(word => char.IsLower(word[0]) && word.Any(c => c > 127));
+        // Names are capitalised, so only the first word may be matched case-insensitively.
+        return nonAscii * 10 < words.Length * 3 &&
+               words.Select((word, index) => index == 0 ? word.ToLowerInvariant() : word)
+                   .Any(word => EnglishMarkerWords.Contains(word.Split('\'')[0]));
+    }
+
     private const string GroundingInstructions = """
         Grounding rules:
         - Use CRM tools for current customer, opportunity, interaction, campaign, and holding facts.
@@ -192,8 +229,16 @@ public sealed class CrabAgentService(
                     Reasoning = ToReasoningOptions(request.Reasoning)
                 });
 
+            // Run-level ChatOptions.Instructions do not override the agent's own instructions, so the
+            // language hint travels with the user turn.
+            var userMessage = BuildUserMessage(request.Message, attachments);
+            if (IsLikelyEnglish(request.Message))
+            {
+                userMessage += $"\n\n[{EnglishTurnInstructions}]";
+            }
+
             var response = await sessionEntry.Agent.RunAsync(
-                BuildUserMessage(request.Message, attachments),
+                userMessage,
                 sessionEntry.Session,
                 runOptions,
                 cancellationToken);

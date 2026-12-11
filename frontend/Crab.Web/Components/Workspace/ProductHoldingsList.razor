@@ -26,7 +26,7 @@
                         <div class="crm-data-heading">
                             <div>
                                 <h4 class="crm-data-title">@holding.ProductName</h4>
-                                <p class="crm-data-subtitle">@holding.ProductCode · @holding.ProductType</p>
+                                <p class="crm-data-subtitle">@holding.ProductCode · @CrmLabels.DisplayLabel(holding.ProductType)</p>
                             </div>
                             <div class="crm-data-badges">
                                 <StatusBadge Label="@holding.Status" Tone="@(string.Equals(holding.Status, "Active", StringComparison.OrdinalIgnoreCase) ? "success" : "neutral")" />

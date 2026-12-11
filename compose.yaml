@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: crab_app
       POSTGRES_PASSWORD: ${CRAB_POSTGRES_PASSWORD:?Set CRAB_POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${CRAB_POSTGRES_PORT:-5433}:5432"
     volumes:
       - crab-postgres-data:/var/lib/postgresql
     healthcheck:
@@ -20,8 +20,8 @@ services:
   mailpit:
     image: axllent/mailpit:v1.30.7
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:${CRAB_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${CRAB_MAILPIT_UI_PORT:-8025}:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 5s

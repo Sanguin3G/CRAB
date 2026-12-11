@@ -23,7 +23,6 @@ using Crab.Api.Attachments;
 using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Configuration.AddUserSecrets<Program>(optional: true);
 
 if (builder.Environment.IsEnvironment("Testing"))
 {

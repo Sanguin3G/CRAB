@@ -72,36 +72,18 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<CrabApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Anonymous_speech_request_is_rejected()
+    [Theory]
+    [InlineData("POST", "/api/speech/transcribe")]
+    [InlineData("GET", "/api/speech/status")]
+    [InlineData("POST", "/api/speech/live-token")]
+    public async Task Anonymous_speech_requests_are_rejected(string method, string path)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/speech/transcribe")
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (method == "POST")
         {
-            Content = new MultipartFormDataContent()
-        };
-        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
-        using var response = await client.SendAsync(request);
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
+            request.Content = JsonContent.Create(new GeminiLiveTokenRequest("auto"));
+        }
 
-    [Fact]
-    public async Task Anonymous_speech_status_request_is_rejected()
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/speech/status");
-        request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
-
-        using var response = await client.SendAsync(request);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Anonymous_gemini_live_token_request_is_rejected()
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/speech/live-token")
-        {
-            Content = JsonContent.Create(new GeminiLiveTokenRequest("auto"))
-        };
         request.Headers.Add(CrabApiFactory.AnonymousHeader, "true");
 
         using var response = await client.SendAsync(request);
@@ -195,56 +177,25 @@ public sealed class AuthAndSpeechApiTests : IClassFixture<CrabApiFactory>
         Assert.Equal("auto", factory.TranscriptionService.LastLanguage);
     }
 
-    [Fact]
-    public async Task Authorized_empty_audio_is_rejected_without_invoking_transcription()
+    [Theory]
+    [InlineData("empty", "auto")]
+    [InlineData("not-a-wav", "en")]
+    [InlineData("truncated", "auto")]
+    [InlineData("over-60-seconds", "vi")]
+    public async Task Unusable_audio_is_rejected_without_invoking_transcription(string audio, string language)
     {
+        byte[] wav = audio switch
+        {
+            "empty" => [],
+            "not-a-wav" => [1, 2, 3],
+            "truncated" => CreatePcmWav(seconds: 1)[..100],
+            "over-60-seconds" => CreatePcmWav(seconds: 61),
+            _ => throw new ArgumentOutOfRangeException(nameof(audio))
+        };
         await using var factory = new SpeechWebApplicationFactory();
         using var speechClient = factory.CreateClient();
         await AuthenticateAsync(speechClient);
-        using var content = CreateAudioRequest([], "auto");
-
-        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(0, factory.TranscriptionService.InvocationCount);
-    }
-
-    [Fact]
-    public async Task Authorized_invalid_wav_is_rejected_without_invoking_transcription()
-    {
-        await using var factory = new SpeechWebApplicationFactory();
-        using var speechClient = factory.CreateClient();
-        await AuthenticateAsync(speechClient);
-        using var content = CreateAudioRequest([1, 2, 3], "en");
-
-        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(0, factory.TranscriptionService.InvocationCount);
-    }
-
-    [Fact]
-    public async Task Authorized_truncated_wav_is_rejected_without_invoking_transcription()
-    {
-        await using var factory = new SpeechWebApplicationFactory();
-        using var speechClient = factory.CreateClient();
-        await AuthenticateAsync(speechClient);
-        var completeWav = CreatePcmWav(seconds: 1);
-        using var content = CreateAudioRequest(completeWav[..100], "auto");
-
-        using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(0, factory.TranscriptionService.InvocationCount);
-    }
-
-    [Fact]
-    public async Task Authorized_wav_over_60_seconds_is_rejected_without_invoking_transcription()
-    {
-        await using var factory = new SpeechWebApplicationFactory();
-        using var speechClient = factory.CreateClient();
-        await AuthenticateAsync(speechClient);
-        using var content = CreateAudioRequest(CreatePcmWav(seconds: 61), "vi");
+        using var content = CreateAudioRequest(wav, language);
 
         using var response = await speechClient.PostAsync("/api/speech/transcribe", content);
 
